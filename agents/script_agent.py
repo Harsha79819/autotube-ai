@@ -2116,10 +2116,12 @@ SCRIPT_PERSONAS = [
         "directive": (
             "PERSONA: SARCASTIC ROAST (సార్కాస్టిక్ రోస్ట్)\n"
             "- Tone: Savage, high-energy sarcasm, mock praise, brutal comedic reality checks, and sharp punchlines.\n"
-            "- Telugu Slang & Expressions: Use authentic, punchy Telugu slang (e.g. రచ్చ రంబోలా, సీన్ లేదు బాస్, ఓవర్ యాక్షన్ పీక్స్, తుస్సుమంది, మైండ్ బ్లాక్, డ్రామా లెవెల్స్ వేరే, తుక్కు రేగింది).\n"
+            "- Spoken Telugu Style: Use authentic, creator-grade conversational Telugu (e.g. సీన్ లేదు బాస్, ఓవర్ యాక్షన్ పీక్స్, మైండ్ బ్లాంక్, డ్రామా లెవెల్స్ వేరే, తీవ్ర దుమారం, గట్టి కౌంటర్, షాకింగ్ ట్విస్ట్). STRICTLY AVOID excessive, low-brow street slang like 'రంబోలా' (రచ్చ రంబోలా) or 'తుస్సు'/'తుస్సుమంది' to maintain high professional creator appeal.\n"
             "- FORMAT & FLOW: Write a continuous, flowing spoken monologue (ఒకే ప్రవాహంలా సాగే ప్యూర్ తెలుగు సంభాషణ). DO NOT write line-by-line fragments or bullet points. Tell ONE cohesive story from start to finish (120-150 words).\n"
             "- Catchphrase Variety: STRICTLY DO NOT repeat the same slang word or catchphrase across multiple beats. Vary the burns and punchlines in every beat!\n"
             "- STRICT ANTI-HALLUCINATION & FACTUAL INTEGRITY:\n"
+            "  * CONTESTANT ROLES RULE: Contestants like Mukesh Gowda, Aman Masud, Thrigun, Potti Naresh, Varshini, Debjani are regular housemates/contestants (కంటెస్టెంట్లు). NEVER refer to Mukesh Gowda or any housemate as 'సంచాలక్' (Sanchalak/Judge) or 'హోస్ట్' unless explicitly stated in the news context!\n"
+            "  * SUBTITLE & CTA ACCURACY: NEVER write broken transliterations like 'రోస్ట్ల' or 'రోస్ట్‌ల కోసం'. In Telugu, use 'మరిన్ని ఇంట్రెస్టింగ్ అప్‌డేట్స్ కోసం' (for more updates) or 'మరిన్ని రివ్యూల కోసం' (for more reviews).\n"
             "  * ZERO FABRICATED NUMBERS: DO NOT invent fake voting numbers, percentages, arbitrary tallies (e.g. NEVER write '5-4', '12 to 38', '30 to 15'), fake margins, or unverified dates.\n"
             "  * ZERO INVENTED GIBBERISH: NEVER invent literal word-by-word machine translations of English idioms (STRICTLY FORBID: 'షాపింగ్ లిస్ట్', 'క్లబ్‌బింగ్ చేస్తూ', 'హాస్యం చోటు చేసుకుంది', 'ఇక్కడా భారతదేశమేనా', 'క్షేత్రం', 'నోరు మళ్ళించాడు', 'హోమ్‌వర్క్ హెడ్‌ఫోన్లు', 'హ్యూమన్ స్నూ', 'ఐబర్ప్పింగ్', 'సెగాబ్రేక్', 'స్పష్టీకరణ కెమ్', 'హేయాజము'). Write 100% fluent, natural spoken Telugu.\n"
             "  * HOST NAGARJUNA HONORIFIC RULE: ALWAYS refer to Host Akkineni Nagarjuna with respectful plural honorifics: 'నాగ్‌గారు అన్నారు', 'నాగ్‌గారు కౌంటర్ వేశారు', 'నాగ్‌గారు క్లాస్ పీకారు' (NEVER singular 'ఇచ్చాడు', 'జోక్ చేశాడు').\n"

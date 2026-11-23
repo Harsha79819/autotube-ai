@@ -302,7 +302,7 @@ def _clean_title(title, is_telugu=False):
         elif any(k in t_low for k in ["nomination", "నామినేషన్", "నామినేట్"]):
             return "నామినేషన్ ట్విస్ట్?!"
         elif any(k in t_low for k in ["fight", "రచ్చ", "గొడవ", "clash", "war", "ఘర్షణ", "వార్"]):
-            return "హౌస్‌లో రచ్చ రంబోలా!"
+            return "హౌస్‌లో తీవ్ర దుమారం!"
         elif any(k in t_low for k in ["secret", "నిజం", "లీక్", "truth", "సీక్రెట్", "బట్టబయలు", "ఎక్స్‌పోజ్"]):
             return "అసలు నిజం లీక్?!"
         elif any(k in t_low for k in ["nagarjuna", "నాగార్జున", "warning", "వార్నింగ్", "క్లాస్", "ఫైర్"]):

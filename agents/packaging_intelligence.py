@@ -41,7 +41,7 @@ def generate_title_candidates(topic: str, context_summary: str = "") -> List[Dic
 
     if is_telugu:
         c1 = f"{clean_topic}: అసలు నిజం ఏమిటి? Shocking Details!"
-        c2 = f"{clean_topic} రచ్చ రంబోలా! హై-ఓల్టేజ్ ట్విస్ట్ ఇదే!"
+        c2 = f"{clean_topic} తీవ్ర దుమారం! హై-ఓల్టేజ్ ట్విస్ట్ ఇదే!"
         c3 = f"{clean_topic} Full Details & Latest Updates"
     else:
         c1 = f"The Real Story Behind {clean_topic} You Missed"

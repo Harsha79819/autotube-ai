@@ -351,7 +351,7 @@ def generate_prasad_tech_html(
         if header_left_white and header_right_white and header_left_white != header_right_white:
             headline_white = f"{header_left_white} {header_right_white}".strip()
         else:
-            headline_white = header_left_white or header_right_white or "హౌస్‌లో రచ్చ రంబోలా! 😱"
+            headline_white = header_left_white or header_right_white or "హౌస్‌లో తీవ్ర దుమారం! 😱"
 
     if not category_badge:
         pill = episode_pill_text or "EXCLUSIVE"
@@ -797,7 +797,7 @@ def build_prasad_tech_thumbnail_params(title: str, channel: str = "Channel 1", t
             hchip = "⚡ ఓటింగ్ రిజల్ట్స్ లీక్"
         elif "family" in full_text or "week" in full_text:
             hy = f"{name_str} ఫ్యామిలీ వీక్ ట్విస్ట్! 🔥"
-            hw = "హౌస్‌లో రచ్చ రంబోలా! 😱"
+            hw = "హౌస్‌లో తీవ్ర దుమారం! 😱"
             hchip = "🔴 ఫినాలేకి చేరేది ఎవరు?!"
         elif "warning" in full_text or "serious" in full_text or "fire" in full_text:
             hy = "నాగార్జున సీరియస్ వార్నింగ్!"
@@ -805,7 +805,7 @@ def build_prasad_tech_thumbnail_params(title: str, channel: str = "Channel 1", t
             hchip = "🚨 అసలు నిజం బయటపడింది"
         else:
             hy = f"{name_str} షాకింగ్ ట్విస్ట్! 🔥"
-            hw = "హౌస్‌లో రచ్చ రంబోలా! 😱"
+            hw = "హౌస్‌లో తీవ్ర దుమారం! 😱"
             hchip = "⚡ సీక్రెట్ రూమ్ లీక్?!"
 
         return {

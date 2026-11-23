@@ -46,7 +46,13 @@ def _fmt_time(s):
 
 
 def build_word_highlight_ass(whisper_words, output_path, video_width=1080, video_height=1920, fontsize=72, chunk_size=3):
-    words = [WordTiming(w["word"].strip(), w["start"], w["end"]) for w in whisper_words if w["word"].strip()]
+    def _clean_sub_word(w: str) -> str:
+        w_clean = re.sub(r"^రోస్ట్ల$", "రోస్ట్స్", w)
+        w_clean = re.sub(r"^రంబోలా$", "దుమారం", w_clean)
+        w_clean = re.sub(r"^తుస్సు(?:మంది|మంటాయి)?$", "తేలిపోయింది", w_clean)
+        return w_clean
+
+    words = [WordTiming(_clean_sub_word(w["word"].strip()), w["start"], w["end"]) for w in whisper_words if w["word"].strip()]
     chunks = [words[i:i+chunk_size] for i in range(0, len(words), chunk_size)]
     header = HEADER.format(width=video_width, height=video_height, fontsize=fontsize,
                             margin_v=int(video_height * 0.12))
@@ -816,7 +822,17 @@ def create_subtitle_chunks(
     Timing is derived from the Whisper-aligned section.
     """
 
-    words = section["narration"].split()
+    narr = section["narration"]
+    # Sanitize known typos, low-brow slang, and factual errors in subtitle text:
+    narr = re.sub(r"(?:మరిన్ని\s*)?(?:కిర్రాక్\s*|సాలిడ్\s*)?రోస్ట్ల\s*కోసం|రోస్ట్‌ల\s*కోసం", "మరిన్ని ఇంట్రెస్టింగ్ అప్‌డేట్స్ కోసం", narr)
+    narr = re.sub(r"(?<![\u0C00-\u0C7F])రోస్ట్ల(?![\u0C00-\u0C7F])", "రోస్ట్స్", narr)
+    narr = re.sub(r"ముకేష్\s*(?:గౌడ)?\s*సంచాలక్(?:గా)?", "ముకేష్ గౌడ", narr)
+    narr = re.sub(r"సంచాలక్\s*ముకేష్\s*(?:గౌడ)?", "కంటెస్టెంట్ ముకేష్ గౌడ", narr)
+    narr = re.sub(r"సంచాలక్\s*రూల్స్", "టాస్క్ రూల్స్", narr)
+    narr = re.sub(r"(?<![\u0C00-\u0C7F])సంచాలక్(?:గా)?(?![\u0C00-\u0C7F])", "కంటెస్టెంట్‌గా", narr)
+    narr = re.sub(r"(?:రచ్చ\s*)?రంబోలా", "తీవ్ర దుమారం", narr)
+    narr = re.sub(r"తుస్సు(?:మంది|మంటాయి|పోయింది)?", "తేలిపోయింది", narr)
+    words = narr.split()
 
     if not words:
         return []

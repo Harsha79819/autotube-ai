@@ -353,7 +353,7 @@ def heal_network_or_quota(stage_name, context=None):
                              f"{clean_topic} clock on office wall end of work day | relieved office workers packing bags comedy"),
                             (f"మరి మీ ఆఫీసులో కూడా ఇలాంటి ప్రో-లెవెల్ యాక్టర్స్ ఎవరైనా ఉన్నారా?",
                              f"{clean_topic} laughing colleagues watching screen | funny office meme expression"),
-                            (f"కింద కామెంట్స్ లో చెప్పండి, వీడియో నచ్చితే వెంటనే లైక్ చేసి సబ్‌స్క్రైబ్ చేసుకోండి!",
+                            (f"కింద కామెంట్స్ లో చెప్పండి, వీడియో నచ్చితే వెంటనే లైక్ చేసి, షేర్ చేసి, సబ్‌స్క్రైబ్ చేసుకోండి!",
                              f"like share and subscribe animation youtube studio | comedy entertaining video closing call to action"),
                         ]
                     else:
@@ -374,7 +374,7 @@ def heal_network_or_quota(stage_name, context=None):
                              f"{clean_topic} dramatic confrontation scene | {clean_topic} intense moment"),
                             (f"మరి ఈ క్రేజీ డ్రామా మరియు రచ్చపై మీరేమనుకుంటున్నారు?",
                              f"{clean_topic} iconic comedy reaction still | {clean_topic} audience verdict"),
-                            (f"కింద కామెంట్స్‌లో చెప్పండి, వీడియో నచ్చితే వెంటనే లైక్ కొట్టి సబ్‌స్క్రైబ్ చేసుకోండి!",
+                            (f"కింద కామెంట్స్‌లో చెప్పండి, వీడియో నచ్చితే వెంటనే లైక్ కొట్టి, షేర్ చేసి, సబ్‌స్క్రైబ్ చేసుకోండి!",
                              f"like share and subscribe animation youtube studio | comedy entertaining video closing call to action"),
                         ]
                 else:
@@ -460,7 +460,7 @@ def heal_network_or_quota(stage_name, context=None):
                          f"{vis_tag} viral social media poll | audience review discussion"),
                         (f"మరి ఈ వారం హౌస్‌లో ఎవరి ఆట మీకు నచ్చింది? ఎవరు ఎలిమినేట్ అయితే కరెక్ట్ అంటారు? మీ అభిప్రాయం చెప్పండి.",
                          f"{vis_tag} audience verdict discussion | viewers poll reaction"),
-                        (f"కింద కామెంట్స్‌లో మీ ఫేవరెట్ కంటెస్టెంట్ ఎవరో చెప్పండి, మరిన్ని బిగ్ బాస్ అప్‌డేట్స్ కోసం లైక్ కొట్టి సబ్‌స్క్రైబ్ చేసుకోండి!",
+                        (f"కింద కామెంట్స్‌లో మీ ఫేవరెట్ కంటెస్టెంట్ ఎవరో చెప్పండి, మరిన్ని బిగ్ బాస్ అప్‌డేట్స్ కోసం లైక్ కొట్టి, షేర్ చేసి, సబ్‌స్క్రైబ్ చేసుకోండి!",
                          f"like share and subscribe animation youtube studio | reality show entertainment channel closing call to action"),
                     ]
                 else:
@@ -513,7 +513,7 @@ def heal_network_or_quota(stage_name, context=None):
                          f"{clean_topic} viral social media trend | audience reaction meme"),
                         (f"మరి ఈ సినిమా లేదా అప్‌డేట్ పై మీ ఒపీనియన్ ఏంటి? మీరు చూశారా?",
                          f"{clean_topic} audience verdict discussion | cinema critic review desk"),
-                        (f"కింద కామెంట్స్‌లో చెప్పండి, మరిన్ని మూవీ అప్‌డేట్స్ కోసం లైక్ కొట్టి సబ్‌స్క్రైబ్ చేసుకోండి!",
+                        (f"కింద కామెంట్స్‌లో చెప్పండి, మరిన్ని మూవీ అప్‌డేట్స్ కోసం లైక్ కొట్టి, షేర్ చేసి, సబ్‌స్క్రైబ్ చేసుకోండి!",
                          f"like share and subscribe animation youtube studio | cinema entertainment channel closing"),
                     ]
                 else:
@@ -562,7 +562,7 @@ def heal_network_or_quota(stage_name, context=None):
                          f"{clean_topic} business investor smiling at laptop screen | profitable portfolio growth"),
                         (f"మరి ఈ పరిణామాలపై మీ ఇన్వెస్ట్‌మెంట్ అభిప్రాయం ఏమిటి?",
                          f"{clean_topic} financial decision concept | modern finance office workspace"),
-                        (f"కామెంట్స్‌లో చెప్పండి, రోజువారీ ఫైనాన్షియల్ అప్‌డేట్స్ కోసం లైక్ చేసి సబ్‌స్క్రైబ్ చేసుకోండి!",
+                        (f"కామెంట్స్‌లో చెప్పండి, రోజువారీ ఫైనాన్షియల్ అప్‌డేట్స్ కోసం లైక్ చేసి, షేర్ చేసి, సబ్‌స్క్రైబ్ చేసుకోండి!",
                          f"like share and subscribe animation youtube studio | finance investment channel closing"),
                     ]
                 else:
@@ -605,7 +605,7 @@ def heal_network_or_quota(stage_name, context=None):
                          f"law enforcement tactical team brief | police headquarters command center"),
                         (f"ఈ తాజా ఘటనపై మరిన్ని అధికారిక వివరాలు త్వరలోనే వెల్లడి కానున్నాయి.",
                          f"breaking news bulletin live update | news reporter microphone desk"),
-                        (f"ఈ కీలక పరిణామాలపై మీరేమనుకుంటున్నారు? కామెంట్స్‌లో చెప్పండి, తాజా అప్‌డేట్స్ కోసం లైక్ కొట్టి సబ్‌స్క్రైబ్ చేసుకోండి!",
+                        (f"ఈ కీలక పరిణామాలపై మీరేమనుకుంటున్నారు? కామెంట్స్‌లో చెప్పండి, తాజా అప్‌డేట్స్ కోసం లైక్ కొట్టి, షేర్ చేసి, సబ్‌స్క్రైబ్ చేసుకోండి!",
                          f"like share and subscribe animation youtube studio | breaking news desk closing"),
                     ]
                 else:

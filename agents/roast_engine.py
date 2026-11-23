@@ -77,7 +77,10 @@ PUNCTUATION & NATURAL HUMAN EXPRESSION WORDS:
 - STRICT BAN ON MECHANICAL TRANSLATION & INVENTED GIBBERISH:
   * STRICTLY FORBIDDEN: NEVER invent literal word-by-word machine translations of English idioms or slang (e.g. STRICTLY FORBID: "షాపింగ్ లిస్ట్", "క్లబ్‌బింగ్ చేస్తూ", "హాస్యం చోటు చేసుకుంది", "ఇక్కడా భారతదేశమేనా", "క్షేత్రం", "నోరు మళ్ళించాడు", "హోమ్‌వర్క్ హెడ్‌ఫోన్లు", "హ్యూమన్ స్నూ", "టూ-బీడెల్‌బ్రైట్", "ఐబర్ప్పింగ్", "సెగాబ్రేక్", "స్పష్టీకరణ కెమ్", "హేయాజము", or awkward pseudo-Telugu compounds).
   * MANDATORY: Always speak in 100% natural, colloquial spoken Telugu conversation (సరళమైన సహజ వాడుక భాష) as spoken by authentic Telugu YouTubers (like Mahathalli, Praneeth Hanumantu, 301 Diaries)!
-  * Use real, natural creator expressions: "ఓవరాక్టింగ్", "ఎలిమినేషన్ భయం", "షాకింగ్ ఎక్స్‌ప్రెషన్స్", "కవరింగ్ మాస్టర్లు", "ఫేక్ డ్రామా", "డబుల్ స్టాండర్డ్స్", "ముఖంలో కలవరం", "పచ్చి అబద్ధాలు", "మైండ్ బ్లాంక్", "ఫన్నీ కౌంటర్లు", "ఫ్యూజులు ఎగిరిపోయాయి", "గాలి తీసేశాడు", "పరువు పోయింది", "రచ్చ రంబోలా".
+  * Use real, polished creator expressions: "ఓవరాక్టింగ్", "ఎలిమినేషన్ భయం", "షాకింగ్ ఎక్స్‌ప్రెషన్స్", "కవరింగ్ మాస్టర్లు", "ఫేక్ డ్రామా", "డబుల్ స్టాండర్డ్స్", "ముఖంలో కలవరం", "పచ్చి అబద్ధాలు", "మైండ్ బ్లాంక్", "ఫన్నీ కౌంటర్లు", "తీవ్ర దుమారం", "గట్టి కౌంటర్", "డ్రామా పీక్స్".
+  * PROFESSIONAL CREATOR TONE (STRICT BAN ON CHEAP/LOW-BROW SLANG): STRICTLY AVOID excessive street slang such as 'రంబోలా' (రచ్చ రంబోలా), 'తుస్సు', 'తుస్సుమంది'. Maintain a witty, energetic, and professional creator appeal.
+  * CONTESTANT ROLES RULE: Mukesh Gowda, Aman Masud, Thrigun, Potti Naresh, Varshini, Debjani are regular housemates/contestants (కంటెస్టెంట్లు / హౌస్‌మేట్స్). NEVER refer to Mukesh Gowda or any housemate as 'సంచాలక్' (Sanchalak/Judge) or 'హోస్ట్' unless explicitly stated in the news context!
+  * SUBTITLE & CTA ACCURACY: NEVER use broken transliterations like 'రోస్ట్ల' or 'రోస్ట్‌ల కోసం'. In Telugu, use 'మరిన్ని ఇంట్రెస్టింగ్ అప్‌డేట్స్ కోసం' (for more interesting updates) or 'మరిన్ని రివ్యూల కోసం'.
   * HOST NAGARJUNA HONORIFIC RULE: ALWAYS refer to Host Akkineni Nagarjuna with respectful plural honorifics: "నాగ్‌గారు అన్నారు", "నాగ్‌గారు కౌంటర్ వేశారు", "నాగ్‌గారు క్లాస్ పీకారు". NEVER use singular ("ఇచ్చాడు", "జోక్ చేశాడు")!
   * CONTESTANT NAMES RULE: Use clean, authentic names: "త్రిగుణ్" (NEVER "ట్రైగన్" or "ఎస్వరన్"), "ముకేష్ గౌడ", "సుధీర్ రెడ్డి", "అమన్", "టెంపర్ వంశీ".
 
@@ -254,10 +257,11 @@ Original Draft:
 
 MANDATORY RULES:
 1. Write 100% in natural spoken Telugu script (తెలుగు లిపి).
-2. Use authentic conversational Telugu phrases: 'రచ్చ రంబోలా', 'కౌంటర్ పడింది', 'ఫ్యూజులు ఎగిరిపోయాయి', 'గాలి తీసేశాడు', 'ఓవర్ యాక్షన్ పీక్స్', 'సీన్ కట్ చేస్తే'.
-3. Contestant Names: 'త్రిగుణ్' (NOT 'ట్రైగన్' or 'ఎస్వరన్'), 'ముకేష్ గౌడ', 'సుధీర్ రెడ్డి', 'అమన్', 'టెంపర్ వంశీ'.
-4. Host Honorifics: Always address Host Nagarjuna respectfully in plural: 'నాగ్‌గారు అన్నారు', 'నాగ్‌గారు కౌంటర్ వేశారు', 'నాగ్‌గారు క్లాస్ పీకారు' (NEVER singular 'ఇచ్చాడు' or 'జోక్ చేశాడు').
-5. Maintain the exact same length and punchy structure (~{orig_words} words, do NOT shrink the script below {int(orig_words * 0.85)} words).
+2. Use authentic conversational Telugu phrases: 'తీవ్ర దుమారం', 'కౌంటర్ పడింది', 'గట్టి కౌంటర్', 'ఓవర్ యాక్షన్ పీక్స్', 'సీన్ కట్ చేస్తే'. STRICTLY AVOID low-brow slang like 'రంబోలా' or 'తుస్సు'/'తుస్సుమంది'.
+3. Contestant Roles: Contestants (Mukesh Gowda, Aman, etc.) are regular housemates. NEVER call them 'సంచాలక్' (Judge) or 'హోస్ట్'.
+4. Contestant Names: 'త్రిగుణ్' (NOT 'ట్రైగన్' or 'ఎస్వరన్'), 'ముకేష్ గౌడ', 'సుధీర్ రెడ్డి', 'అమన్', 'టెంపర్ వంశీ'.
+5. Host Honorifics: Always address Host Nagarjuna respectfully in plural: 'నాగ్‌గారు అన్నారు', 'నాగ్‌గారు కౌంటర్ వేశారు', 'నాగ్‌గారు క్లాస్ పీకారు' (NEVER singular 'ఇచ్చాడు' or 'జోక్ చేశాడు').
+6. Maintain the exact same length and punchy structure (~{orig_words} words, do NOT shrink the script below {int(orig_words * 0.85)} words).
 Return ONLY the healed Telugu script narration text."""
         try:
             healed = generate_text_cascade(healing_prompt, step_name="roast_heal", per_provider_timeout=12.0)
@@ -348,6 +352,20 @@ Return ONLY the healed Telugu script narration text."""
         # 5. Sanitize alien transliteration of 'myth' ("మిథే")
         cleaned = re.sub(r"అయ్యో,?\s*ఇది\s*మరీ\s*మిథే,?\s*(?:ఫ్రెండ్స్|బాస్)?[.!।?]*", "కానీ సోషల్ మీడియాలో జరుగుతున్న ప్రచారం ఎంతవరకు నిజం?", cleaned)
         cleaned = re.sub(r"(?<![\u0C00-\u0C7F])మిథే(?![\u0C00-\u0C7F])", "అబద్ధం", cleaned)
+
+        # 6. Sanchalak Role Guard: Mukesh Gowda is a contestant, NOT Sanchalak (Judge)
+        if re.search(r"ముకేష్\s*(?:గౌడ)?\s*సంచాలక్|సంచాలక్\s*ముకేష్", cleaned):
+            cleaned = re.sub(r"ముకేష్\s*(?:గౌడ)?\s*సంచాలక్(?:గా)?", "ముకేష్ గౌడ", cleaned)
+            cleaned = re.sub(r"సంచాలక్\s*ముకేష్\s*(?:గౌడ)?", "కంటెస్టెంట్ ముకేష్ గౌడ", cleaned)
+            print("⚡ [Script Guard] Corrected factual error: Mukesh Gowda is a contestant, not Sanchalak.")
+        cleaned = re.sub(r"సంచాలక్\s*రూల్స్", "టాస్క్ రూల్స్", cleaned)
+        cleaned = re.sub(r"(?<![\u0C00-\u0C7F])సంచాలక్(?:గా)?(?![\u0C00-\u0C7F])", "కంటెస్టెంట్‌గా", cleaned)
+
+    # Universal Slang & Subtitle Typo Scrubbing (applicable across all topics)
+    cleaned = re.sub(r"(?:రచ్చ\s*)?రంబోలా", "తీవ్ర దుమారం", cleaned)
+    cleaned = re.sub(r"తుస్సు(?:మంది|మంటాయి|పోయింది)?", "తేలిపోయింది", cleaned)
+    cleaned = re.sub(r"(?:మరిన్ని\s*)?(?:కిర్రాక్\s*|సాలిడ్\s*)?రోస్ట్ల\s*కోసం|రోస్ట్‌ల\s*కోసం", "మరిన్ని ఇంట్రెస్టింగ్ అప్‌డేట్స్ కోసం", cleaned)
+    cleaned = re.sub(r"(?<![\u0C00-\u0C7F])రోస్ట్ల(?![\u0C00-\u0C7F])", "రోస్ట్స్", cleaned)
 
     return cleaned
 
@@ -479,7 +497,7 @@ Return ONLY a bulleted list of 3-5 facts in English or Tanglish, one per line. N
     if is_bb:
         return [
             "డే 75-76 టికెట్ టు ఫినాలే ఏరీనా టాస్క్‌లో త్రిగుణ్ టీమ్ ప్లానింగ్, అమన్ మసూద్ దూకుడు గేమ్",
-            "సంచాలక్ రూల్స్ మర్చిపోయి పక్షపాతం చూపించిన ముకేష్ గౌడ తప్పుల తడక నిర్ణయాలు",
+            "టాస్క్ రూల్స్ విషయంలో గ్రూపిజం ఆరోపణలు ఎదుర్కొంటున్న ముకేష్ గౌడ దూకుడు నిర్ణయాలు",
             "శ్వేత స్టోర్ రూమ్ గుంజీల పనిష్మెంట్, కెప్టెన్ పొట్టి నరేష్ బొమ్మ బాకు వార్నింగ్స్, వర్షిణి-దేబ్జాని నామినేషన్ల టెన్షన్",
             "ఈ వీకెండ్‌లో నాగార్జునగారు ముకేష్ పక్షపాతానికి ఎలాంటి క్లాస్ పీకబోతున్నారో చూడాలనే ప్రేక్షకుల ఆసక్తి",
         ]
@@ -533,7 +551,7 @@ RULES:
     # Resilient curated topic fallbacks with high-engagement comment triggers
     t_low = topic.lower()
     if is_bb:
-        return "ఈ వారం బిగ్ బాస్ హౌస్‌లో అసలైన కవర్ డ్రైవర్ ఎవరు? మీ అభిప్రాయం కింద కామెంట్ చేయండి! మరిన్ని సాలిడ్ రోస్ట్‌ల కోసం లైక్, షేర్, సబ్‌స్క్రైబ్ చేసుకోండి!"
+        return "ఈ వారం బిగ్ బాస్ హౌస్‌లో అసలైన కవర్ డ్రైవర్ ఎవరు? మీ అభిప్రాయం కింద కామెంట్ చేయండి! మరిన్ని ఇంట్రెస్టింగ్ అప్‌డేట్స్ కోసం లైక్, షేర్, సబ్‌స్క్రైబ్ చేసుకోండి!"
     elif any(k in t_low for k in ["movie", "cinema", "film", "teaser", "trailer", "box office"]):
         return "ఈ సినిమాపై మీ అభిప్రాయాన్ని కామెంట్లో చెప్పండి! జెన్యూన్ సినిమా రివ్యూల కోసం లైక్, షేర్, సబ్‌స్క్రైబ్ చేసుకోండి బాస్!"
     elif any(k in t_low for k in ["phone", "apple", "samsung", "tech", "5g", "camera", "ultra", "pro", "gta", "xbox", "game", "code"]):
@@ -575,10 +593,10 @@ def generate_roast_draft(topic: str, facts: List[str], target_duration_sec: int 
 - Hook (0-3s): SAVAGE HIGH-VOLTAGE OBSERVATIONAL HOOK (0.0s START):
   * STRICTLY FORBIDDEN: NEVER open with flat questions like "నిన్న రాత్రి జరిగిన ఎపిసోడ్ చూశారా", "అసలు ఏం జరిగిందో తెలుసా", or flat greetings.
   * MANDATORY: Open directly with a hilarious disbelief reality-check or witty hyperbole that shocks the viewer!
-    Example: "బిగ్ బాస్ 10 హౌస్‌లో సంచాలక్ ముకేష్ గౌడ చేసిన రచ్చతో సీన్ మొత్తం సితార అయిపోయింది బాస్!"
+    Example: "బిగ్ బాస్ 10 హౌస్‌లో కంటెస్టెంట్ ముకేష్ గౌడ చేసిన రచ్చతో సీన్ మొత్తం రివర్స్ అయిపోయింది బాస్!"
 - Beat 1 & 2 (DRAMATIC OVERACTION SATIRE):
   * Describe the concrete arena task drama using vivid comedic hyperbole and contestant antics.
-    Example: "రూల్స్ బుక్ మర్చిపోయిన ముకేష్ గౌడ సంచాలక్ పోస్ట్ దొరికిందే ఛాన్స్ అని తన గ్రూప్‌కే సపోర్ట్ చేస్తూ ఆడియన్స్‌కి కూడా మైండ్ బ్లాంక్ చేశాడు!"
+    Example: "రూల్స్ పక్కన పెట్టి ముకేష్ గౌడ తన గ్రూప్‌కే సపోర్ట్ చేస్తూ ఇతర కంటెస్టెంట్లకు చుక్కలు చూపించాడు!"
 - Beat 3 (COVERING & REACTIONS):
   * Roast the gameplay, physical arena fights, and punishments.
     Example: "మరోపక్క త్రిగుణ్ తెలివైన గేమ్ ప్లాన్‌తో అమన్ మసూద్ టాస్క్‌లో దుమ్మురేపితే, శ్వేత స్టోర్ రూమ్‌లో గుంజీలు తీస్తూ కెప్టెన్ పొట్టి నరేష్ బొమ్మ బాకు పట్టుకుని వార్నింగ్ ఇవ్వడం చూస్తే నవ్వు ఆపుకోవడం ఎవరి వల్లా కాలేదు!"
@@ -587,7 +605,7 @@ def generate_roast_draft(topic: str, facts: List[str], target_duration_sec: int 
     Example: "మరి ఈ వీకెండ్‌లో నాగార్జునగారు వచ్చి ముకేష్ పక్షపాతానికి ఎలాంటి క్లాస్ పీకబోతున్నారో చూడాలి బాస్!"
 - Comment Trigger & CTA (Final Beat):
   * End with a provocative, polarizing debate question followed by creator లైక్, షేర్, సబ్‌స్క్రైబ్.
-    Example: "మరి ముకేష్ సంచాలక్‌గా ఫెయిల్ అయ్యాడా? కింద కామెంట్ చేయండి! మరిన్ని కిర్రాక్ రోస్ట్‌ల కోసం లైక్ కొట్టి, ఇప్పుడే సబ్‌స్క్రైబ్ చేసుకోండి!" """
+    Example: "మరి ముకేష్ గేమ్ స్ట్రాటజీ సక్సెస్ అయిందా? కింద కామెంట్ చేయండి! మరిన్ని ఇంట్రెస్టింగ్ అప్‌డేట్స్ కోసం లైక్ కొట్టి, ఇప్పుడే సబ్‌స్క్రైబ్ చేసుకోండి!" """
         try:
             from data.bb10_contestants import get_active_contestants_prompt_context
             bb_constraint = get_active_contestants_prompt_context()
@@ -1172,8 +1190,8 @@ def generate_roast_package(
     if is_bb_pkg:
         struct_candidate = f"""Structure:
 - Hook (0-3s): Fresh high-curiosity reveal matching style '{fresh_directive["archetype_name"]}': (e.g. "{fresh_hook_sample}")
-- Beat 1 & 2: The concrete event/clash mentioning active housemates + sharp comedic contrast. (e.g. "టాస్క్‌లో అమన్ మసూద్ దూకుడు చూపిస్తే, ముకేష్ గౌడ సంచాలక్‌గా తప్పుల తడక నిర్ణయాలు తీసుకుని ఆడియన్స్‌ని కూడా అయోమయంలో పడేశాడు!")
-- Beat 3: The escalation/reactions of housemates or upcoming Host Nagarjuna grilling. (e.g. "ఈ వీకెండ్ వేదికపై నాగార్జునగారు వచ్చి ముకేష్ పక్షపాతానికి ఎలాంటి క్లాస్ పీకబోతున్నారో చూడాలి!")
+- Beat 1 & 2: The concrete event/clash mentioning active housemates + sharp comedic contrast. (e.g. "టాస్క్‌లో అమన్ మసూద్ దూకుడు చూపిస్తే, ముకేష్ గౌడ తన గ్రూప్ గేమ్‌తో ఇతర హౌస్‌మేట్స్‌ని కూడా ఆశ్చర్యంలో ముంచెత్తాడు!")
+- Beat 3: The escalation/reactions of housemates or upcoming Host Nagarjuna grilling. (e.g. "ఈ వీకెండ్ వేదికపై నాగార్జునగారు వచ్చి ముకేష్ గ్రూపిజంకి ఎలాంటి క్లాస్ పీకబోతున్నారో చూడాలి!")
 - Beat 4: Weekend reality check or elimination stakes. (e.g. "ఇక డేంజర్ జోన్‌లో వర్షిణి, డెబ్జాని ఉండగా.. కెప్టెన్ పొట్టి నరేష్ ఇచ్చిన వార్నింగ్ పంచ్‌లు హౌస్‌లో వైరల్ అవుతున్నాయి!")
 - Comment Trigger & CTA: Polarizing debate question: (e.g. "{fresh_cta_sample}")"""
     else:
