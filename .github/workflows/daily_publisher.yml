@@ -1,29 +1,18 @@
 name: AutoTube AI 24/7 Daily Multi-Channel Publisher
 
 on:
-  schedule:
-    # 24/7 Cloud Automated Publishing for Channel 1 & Channel 2 (10 Daily Slots)
-    # Target Publish Times (IST):
-    # CH1-S1 (08:00 IST) -> Trigger 07:35 IST (02:05 UTC)
-    - cron: '5 2 * * *'
-    # CH2-S1 (08:45 IST) -> Trigger 08:20 IST (02:50 UTC)
-    - cron: '50 2 * * *'
-    # CH1-L1 (12:30 IST) -> Trigger 11:55 IST (06:25 UTC)
-    - cron: '25 6 * * *'
-    # CH2-L1 (13:30 IST) -> Trigger 12:55 IST (07:25 UTC)
-    - cron: '25 7 * * *'
-    # CH1-S2 (16:00 IST) -> Trigger 15:35 IST (10:05 UTC)
-    - cron: '5 10 * * *'
-    # CH2-S2 (17:00 IST) -> Trigger 16:35 IST (11:05 UTC)
-    - cron: '5 11 * * *'
-    # CH2-S3 (19:00 IST) -> Trigger 18:35 IST (13:05 UTC)
-    - cron: '5 13 * * *'
-    # CH1-S3 (19:45 IST) -> Trigger 19:20 IST (13:50 UTC)
-    - cron: '50 13 * * *'
-    # CH2-L2 (21:00 IST) -> Trigger 20:25 IST (14:55 UTC)
-    - cron: '55 14 * * *'
-    # CH1-L2 (22:00 IST) -> Trigger 21:25 IST (15:55 UTC)
-    - cron: '55 15 * * *'
+  # Automated 24/7 cron schedule disabled per user request (manual workflow_dispatch remains available)
+  # schedule:
+  #   - cron: '5 2 * * *'
+  #   - cron: '50 2 * * *'
+  #   - cron: '25 6 * * *'
+  #   - cron: '25 7 * * *'
+  #   - cron: '5 10 * * *'
+  #   - cron: '5 11 * * *'
+  #   - cron: '5 13 * * *'
+  #   - cron: '50 13 * * *'
+  #   - cron: '55 14 * * *'
+  #   - cron: '55 15 * * *'
 
   workflow_dispatch:
     inputs:
