@@ -24,7 +24,7 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -81,24 +81,31 @@ def record_used_topic(topic: str) -> None:
 
 CATEGORY_FEEDS = {
     "Bigg Boss Telugu": [
-        "https://news.google.com/rss/search?q=Bigg+Boss+Telugu+10+Week+11+when:2d&hl=en-IN&gl=IN&ceid=IN:en",
-        "https://news.google.com/rss/search?q=Bigg+Boss+Telugu+Day+75+OR+Day+76+when:2d&hl=en-IN&gl=IN&ceid=IN:en",
-        "https://news.google.com/rss/search?q=Bigg+Boss+Telugu+nominations+voting+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
-        "https://news.google.com/rss/search?q=Star+Maa+Bigg+Boss+Telugu+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
-        "https://news.google.com/rss/search?q=Sakshi+Bigg+Boss+Telugu+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+        "https://news.google.com/rss/search?q=%E0%B0%AC%E0%B0%BF%E0%B0%97%E0%B1%8D+%E0%B0%AC%E0%B0%BE%E0%B0%B8%E0%B1%8D+%E0%B0%A8%E0%B0%BE%E0%B0%AE%E0%B0%BF%E0%B0%A8%E0%B1%87%E0%B0%B7%E0%B0%A8%E0%B1%8D%E0%B0%B8%E0%B1%8D+when:1d&hl=te&gl=IN&ceid=IN:te",
+        "https://news.google.com/rss/search?q=%E0%B0%AC%E0%B0%BF%E0%B0%97%E0%B1%8D+%E0%B0%AC%E0%B0%BE%E0%B0%B8%E0%B1%8D+when:1d&hl=te&gl=IN&ceid=IN:te",
+        "https://news.google.com/rss/search?q=Bigg+Boss+Telugu+nominations+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+        "https://news.google.com/rss/search?q=Bigg+Boss+Telugu+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
         "https://tv9telugu.com/entertainment/feed",
         "https://ntvtelugu.com/entertainment/feed",
     ],
     "Tollywood Trolls & Viral Drama": [
+        "https://news.google.com/rss/search?q=%E0%B0%9F%E0%B0%BE%E0%B0%B2%E0%B1%80%E0%B0%B5%E0%B1%81%E0%B0%A1%E0%B1%8D+when:1d&hl=te&gl=IN&ceid=IN:te",
         "https://news.google.com/rss/search?q=Tollywood+troll+OR+Telugu+cinema+controversy+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
         "https://news.google.com/rss/search?q=Tollywood+viral+tweets+OR+clash+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
         "https://tv9telugu.com/entertainment/feed",
         "https://ntvtelugu.com/entertainment/feed",
     ],
     "Tech News": [
-        "https://news.google.com/rss/search?q=smartphone+launch+India+OR+mobile+specs+leak+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
-        "https://news.google.com/rss/search?q=gadgets+camera+features+technology+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
-        "https://news.google.com/rss/search?q=AI+tools+cyber+security+scam+alert+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+        "https://news.google.com/rss/search?q=smartphone+launch+India+OR+mobile+specs+vs+comparison+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+        "https://news.google.com/rss/search?q=AI+tools+ChatGPT+Gemini+OpenAI+new+feature+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+        "https://news.google.com/rss/search?q=cyber+scam+digital+arrest+phishing+India+alert+when:2d&hl=en-IN&gl=IN&ceid=IN:en",
+        "https://news.google.com/rss/search?q=new+tech+gadgets+flagship+phone+India+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
+    "Viral Today": [
+        "https://news.google.com/rss/search?q=%E0%B0%B5%E0%B1%88%E0%B0%B0%E0%B0%B2%E0%B1%8D+%E0%B0%B5%E0%B1%80%E0%B0%A1%E0%B0%BF%E0%B0%AF%E0%B1%8B+OR+%E0%B0%9F%E0%B1%8D%E0%B0%B0%E0%B1%86%E0%B0%82%E0%B0%A1%E0%B0%BF%E0%B0%82%E0%B0%97%E0%B1%8D+when:1d&hl=te&gl=IN&ceid=IN:te",
+        "https://news.google.com/rss/search?q=Telugu+viral+video+OR+trending+today+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+        "https://tv9telugu.com/feed",
+        "https://ntvtelugu.com/entertainment/feed",
     ],
     "Interesting Facts": [
         "https://news.google.com/rss/search?q=bizarre+science+mystery+discovery+when:7d&hl=en-IN&gl=IN&ceid=IN:en",
@@ -106,6 +113,8 @@ CATEGORY_FEEDS = {
         "https://news.google.com/rss/search?q=Indian+temple+architecture+mystery+OR+unsolved+when:7d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
     "Roasting": [
+        "https://news.google.com/rss/search?q=%E0%B0%AC%E0%B0%BF%E0%B0%97%E0%B1%8D+%E0%B0%AC%E0%B0%BE%E0%B0%B8%E0%B1%8D+%E0%B0%A8%E0%B0%BE%E0%B0%AE%E0%B0%BF%E0%B0%A8%E0%B1%87%E0%B0%B7%E0%B0%A8%E0%B1%8D%E0%B0%B8%E0%B1%8D+when:1d&hl=te&gl=IN&ceid=IN:te",
+        "https://news.google.com/rss/search?q=%E0%B0%AC%E0%B0%BF%E0%B0%97%E0%B1%8D+%E0%B0%AC%E0%B0%BE%E0%B0%B8%E0%B1%8D+when:1d&hl=te&gl=IN&ceid=IN:te",
         "https://news.google.com/rss/search?q=Bigg+Boss+Telugu+controversy+OR+fight+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
         "https://news.google.com/rss/search?q=Tollywood+troll+OR+Telugu+viral+controversy+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
         "https://tv9telugu.com/entertainment/feed",
@@ -203,13 +212,15 @@ def _normalize_category_key(content_type: str) -> str:
     c_lower = str(content_type or "").strip().lower().replace("_", " ").replace("-", " ")
     if "troll" in c_lower or "viral drama" in c_lower:
         return "Tollywood Trolls & Viral Drama"
+    if "viral today" in c_lower or "trending today" in c_lower or "viral talk" in c_lower:
+        return "Viral Today"
     if "regional" in c_lower or "local news" in c_lower or "andhra" in c_lower or "telangana" in c_lower:
         return "Ground Reality AP/Telangana News"
     if "ancient" in c_lower or ("mystery" in c_lower and "history" not in c_lower):
         return "Indian Mysteries & Ancient Engineering"
     if "bigg boss" in c_lower or "bb10" in c_lower or "bb " in c_lower or c_lower == "bb":
         return "Bigg Boss Telugu"
-    if "tech" in c_lower:
+    if "tech" in c_lower or "cyber" in c_lower or "smartphone" in c_lower or "gadget" in c_lower:
         return "Tech News"
     if "history" in c_lower:
         return "History"
@@ -234,7 +245,7 @@ def rank_topics_by_ovs(topics: List[str], category_key: str) -> List[str]:
     """Ranks topics descending by Omni-Viral Score (OVS)."""
     try:
         from analytics.omni_router import calculate_omni_viral_score
-        ch_slug = "Imaginary_facts" if any(k in category_key.lower() for k in ("tech", "fact", "history", "ancient", "mystery", "regional", "ground")) else "viral_talks_me&mine"
+        ch_slug = "Imaginary_facts" if any(k in category_key.lower() for k in ("tech", "ai", "cyber", "phone", "gadget")) else "viral_talks_me&mine"
         return sorted(topics, key=lambda t: calculate_omni_viral_score(t, category=category_key, channel_name=ch_slug), reverse=True)
     except Exception:
         return topics
@@ -446,16 +457,12 @@ def _reshape_headline_deterministically(headline: str, category_key: str) -> str
 
 CURATED_TOPICS = {
     "Bigg Boss Telugu": [
-        "Bigg Boss Telugu 10 Week 11: Shocking Mid-Week Eviction Danger Zone Unfiltered",
-        "Bigg Boss Telugu 10 Week 11 Nominations: Who Got Targeted in Savage Clan War?",
-        "Bigg Boss Telugu 10 Day 75: Host Nagarjuna's Weekend Class - Who Got Busted?",
-        "Bigg Boss Telugu 10 Ticket to Finale Race: Active Housemates Clash in High-Voltage Drama",
-        "Bigg Boss Telugu 10 Week 11 Voting Trends: Shocking Underdog Surge Exposed!",
-        "Bigg Boss Telugu 10 Immunity Shield Task: Physical Chaos Between Thrigun and Mukesh",
-        "Bigg Boss Telugu 10 Week 11 Captaincy Race: Betrayals and Broken Alliances Tonight",
-        "Bigg Boss Telugu 10 Sunday Funday Drama: Fake Smiles and Real Rivalries Exposed",
-        "Bigg Boss Telugu 10 Day 75 Shock: Unofficial Voting Leaks Analyzed for Active Housemates",
-        "Bigg Boss Telugu 10 Week 11: Sudden Nomination Twist Shakes the Entire House",
+        "Bigg Boss Telugu 10 Week 13 Nominations: Final Captain Debjani vs Thrigun Clash & Ticket to Finale Shock",
+        "Bigg Boss Telugu 10 Pool Task Controversy: Mukesh Throws Debjani Clothes in Pool & House Backlash",
+        "Bigg Boss Telugu 10 Day 86 Voting Trends: Top 9 Housemates in Fierce Ticket to Finale Race",
+        "Bigg Boss Telugu 10 Ticket to Finale Race: Mukesh Gowda and Thrigun Ego Clash Tonight",
+        "Bigg Boss Telugu 10 Week 13: Aman Masud Master Strategy vs Jabardasth Naresh Safe Game",
+        "Bigg Boss Telugu 10 Live Unofficial Voting Polls: Who Will Get Evicted Before Grand Finale?",
     ],
     "Tech News": [
         "OpenAI Unveils Next-Gen AI Reasoning Model: What It Means for Developers",
@@ -595,12 +602,91 @@ CURATED_TOPICS = {
 # MAIN AI TOPIC GENERATOR
 # ============================================================
 
+def check_topic_visual_readiness(topic: str, category_key: str = "") -> int:
+    """Fast parallel-safe estimate of real available visuals (Wikimedia, Pexels, local keyframes) for a topic."""
+    import requests
+    t_str = str(topic or "").strip()
+    if not t_str:
+        return 0
+    score = 0
+    t_low = t_str.lower()
+    cat_low = str(category_key or "").lower()
+
+    # 1. Bigg Boss / Tollywood local keyframe & entity pool
+    if "bigg boss" in t_low or "బిగ్ బాస్" in t_low or "bigg boss" in cat_low or "roast" in cat_low:
+        kf_dir = ROOT / "data" / "cache" / "keyframes"
+        if kf_dir.exists():
+            kf_count = len(list(kf_dir.glob("yt_*.jpg")))
+            score += min(kf_count, 30)
+        return score
+
+    # Clean English/keyword query for Wikimedia & Pexels
+    clean_q = re.sub(r"[^\w\s-]", " ", t_str)
+    words = [w for w in clean_q.split() if len(w) > 2 and w.lower() not in ("the", "and", "for", "with", "how", "why", "what", "shorts", "telugu", "explained", "deep", "dive")]
+    q = " ".join(words[:4]) if words else t_str[:40]
+
+    # 2. Wikimedia Commons / Wikipedia fast check (0 credits)
+    try:
+        resp = requests.get(
+            "https://commons.wikimedia.org/w/api.php",
+            params={"action": "query", "list": "search", "srsearch": q, "srnamespace": "6", "srlimit": "12", "format": "json"},
+            headers={"User-Agent": "AutoTubeBot/1.0"},
+            timeout=2.5,
+        )
+        if resp.status_code == 200:
+            hits = (resp.json().get("query") or {}).get("search") or []
+            score += len(hits)
+    except Exception:
+        pass
+
+    # 3. Pexels stock photo check (0 AI credits)
+    try:
+        from agents.env_loader import get_pexels_api_key
+        px_key = get_pexels_api_key()
+        if px_key:
+            pr = requests.get(
+                "https://api.pexels.com/v1/search",
+                params={"query": q, "per_page": 10, "orientation": "landscape"},
+                headers={"Authorization": px_key},
+                timeout=2.5,
+            )
+            if pr.status_code == 200:
+                score += len(pr.json().get("photos") or [])
+    except Exception:
+        pass
+
+    return score
+
+
+def filter_topics_by_visuals(topics: List[str], category_key: str = "", min_visuals: int = 8) -> List[str]:
+    """Filters and sorts topic suggestions so Long-Format only surfaces topics with real visuals available."""
+    if not topics:
+        return []
+    from concurrent.futures import ThreadPoolExecutor
+    scored = []
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        futs = [(t, ex.submit(check_topic_visual_readiness, t, category_key)) for t in topics]
+        for t, fut in futs:
+            try:
+                cnt = fut.result(timeout=4.0)
+            except Exception:
+                cnt = 0
+            scored.append((cnt, t))
+    ready = [t for cnt, t in sorted(scored, key=lambda x: x[0], reverse=True) if cnt >= min_visuals]
+    if ready:
+        return ready
+    # If strict threshold filtered everything (e.g. offline), keep top-scoring topics rather than returning empty
+    return [t for _, t in sorted(scored, key=lambda x: x[0], reverse=True)]
+
+
 def fetch_ai_topic_suggestions(
     content_type: str,
     count: int = 8,
     use_ai: bool = True,
     language_hint: str = "",
     force_refresh: bool = False,
+    require_visuals: bool = False,
+    min_visuals: int = 8,
 ) -> List[str]:
     """
     Daily Real-Time Topic Suggestion Engine.
@@ -619,18 +705,41 @@ def fetch_ai_topic_suggestions(
         if cached:
             fresh_cached = [t for t in cached if t.strip().lower() not in used_set]
             if len(fresh_cached) >= count:
-                return fresh_cached[:count]
+                out_c = fresh_cached[:count]
+                return filter_topics_by_visuals(out_c, key, min_visuals=min_visuals) if require_visuals else out_c
 
-    # 2. For evergreen non-news categories (History, Interesting Facts, General)
+    # 2. For Roasting, Sarcastic, Funny, Bigg Boss Telugu, Tollywood Trolls: Use dedicated real-time trending roast engine
+    from utils.season_guard import is_bb10_expired
+    if key == "Bigg Boss Telugu" and is_bb10_expired():
+        key = "Cinema & Entertainment"
+
+    if key in ("Roasting", "Sarcastic", "Funny", "Bigg Boss Telugu", "Tollywood Trolls & Viral Drama"):
+        try:
+            from tools.trending_roast_topics import fetch_live_trending_roast_topics
+            cat_param = "bb10" if key == "Bigg Boss Telugu" else "tollywood"
+            roast_items = fetch_live_trending_roast_topics(force_refresh=force_refresh, category=cat_param)
+            if roast_items:
+                fresh_roasts = [r["topic"] for r in roast_items if r["topic"].strip().lower() not in used_set]
+                if len(fresh_roasts) >= count:
+                    save_daily_cached_topics(key, fresh_roasts[:count])
+                    return fresh_roasts[:count]
+                elif fresh_roasts:
+                    return fresh_roasts[:count]
+        except Exception as e:
+            print(f"Notice: Trending roast engine fallback to default suggester: {e}")
+
+    # 3. For evergreen non-news categories (History, Interesting Facts, General)
     if key in ("History", "Interesting Facts", "General Topic", "Custom Topic / Deep Dive"):
         raw_pool = list(CURATED_TOPICS.get(key, CURATED_TOPICS["General Topic"]))
         random.shuffle(raw_pool)
         fresh_pool = [t for t in raw_pool if t.strip().lower() not in used_set]
         if len(fresh_pool) < count:
             fresh_pool.extend([t for t in raw_pool if t not in fresh_pool])
+        if require_visuals:
+            return filter_topics_by_visuals(fresh_pool[:max(count * 2, 12)], key, min_visuals=min_visuals)[:count]
         return fresh_pool[:count]
 
-    # 3. Ingest Real-Time Live Headlines strictly from past 24h
+    # 4. Ingest Real-Time Live Headlines strictly from past 24h
     live_headlines = fetch_live_feed_items(key, limit=12, max_age_hours=24.0)
     live_headlines = [h for h in live_headlines if h.strip().lower() not in used_set]
 
@@ -641,8 +750,8 @@ def fetch_ai_topic_suggestions(
             from providers.llm import generate_text_cascade
             
             tone_rules = {
-                "Bigg Boss Telugu": "shocking Week 11 nomination twists, Day 75+ voting leaks, Ticket to Finale race, and high-voltage clashes between active housemates (Temper Vamsi, Thrigun, Mukesh Gowda, Aman, Sudheer, Varshini) in Bigg Boss Telugu 10",
-                "Roasting": "hilarious, savage roasts of recent drama, overacting, and viral controversies",
+                "Bigg Boss Telugu": "Bigg Boss Telugu 10 Finale Week twists, Grand Finale voting & winner race between Top 5 Finalists (Ramakrishna, Jabardasth Naresh, Debjani Modak, Mukesh Gowda, Thrigun)",
+                "Roasting": "hilarious, savage roasts of recent viral controversies, Tollywood movie troll moments, overacting, and trending internet drama (NO Bigg Boss)",
                 "Cinema & Entertainment": "high-energy Tollywood box office buzz, teaser breakdowns, and superstar announcements",
                 "Movie Reviews": "honest movie verdicts, OTT releases this week, and plot twist analysis",
                 "Tech News": "cutting-edge AI breakthroughs, smartphone releases, and semiconductor wars",
@@ -655,12 +764,15 @@ def fetch_ai_topic_suggestions(
             today_date_str = datetime.now().strftime("%B %d, %Y")
             
             bb_prompt_grounding = ""
-            if key == "Bigg Boss Telugu":
+            if key == "Bigg Boss Telugu" and not is_bb10_expired():
                 bb_prompt_grounding = """
-6. BIGG BOSS TELUGU 10 REALITY (CRITICAL):
-   - Current Timeline: DAY 75+ (WEEK 11). NEVER refer to Week 10, Week 9, Week 8 or older weeks.
-   - Active Housemates ONLY: Temper Vamsi, Thrigun (త్రిగుణ్), Aman Masud, Sudheer Reddy, Auto Ram Prasad, Potti Naresh, Debjani Modak, Shiv, Mukesh Gowda, Varshini Sounderajan, Rama Krishna, Swetha, Neethu Natraj.
-   - Strictly Evicted Blacklist: DO NOT use Rohit Patnam, Shalini Patel, Gundeboina Jhansi, Charan Mahadev, Chaithra Rai, Krishna Alluri, Srishti Vyakaranam in any topic!"""
+6. BIGG BOSS TELUGU 10 REALITY (CRITICAL - WEEK 13 / TICKET TO FINALE):
+   - Current Timeline: WEEK 13 (Finale buildup).
+   - Recent Evictions: Temper Vamsi & Varshini Sounderajan were EVICTED in Week 12 double elimination. Swetha Naidu & Neethu Natraj were also previously evicted. They are NO LONGER inside the house.
+   - Current Final Captain: Debjani Modak (దేబ్జాని).
+   - Active Top 5 Finalists ONLY: Ramakrishna (RK / Ticket to Finale Winner), Jabardasth Naresh (నరేష్ / 2nd Finalist), Debjani Modak, Mukesh Gowda, Thrigun (త్రిగుణ్).
+   - Respectful Naming: NEVER use 'పొట్టి నరేష్' (Potti Naresh), always use 'నరేష్' (Naresh) or 'జబర్దస్త్ నరేష్'.
+   - Strictly Evicted Blacklist (NOT inside the house): Auto Ram Prasad, Aman Masud, Shiv, Sudheer Reddy, Temper Vamsi, Varshini Sounderajan, Swetha Naidu, Neethu Natraj, Rohit Patnam, Shalini Patel, Gundeboina Jhansi, Charan Mahadev, Chaithra Rai, Krishna Alluri, Srishti Vyakaranam!"""
 
             prompt = f"""You are an elite YouTube content strategist for Telugu entertainment & Pop culture.
 Current Date: {today_date_str}
@@ -694,7 +806,7 @@ CRITICAL RULES:
                                         continue
                                 except Exception:
                                     pass
-                                if any(ev in t_str.lower() for ev in ("jhansi", "rohit", "shalini", "charan", "chaithra", "ఝాన్సీ", "రోహిత్", "శాలిని", "చరణ్")):
+                                if any(ev in t_str.lower() for ev in ("jhansi", "rohit", "shalini", "charan", "chaithra", "temper vamsi", "vamsi", "varshini", "swetha", "neethu", "ఝాన్సీ", "రోహిత్", "శాలిని", "చరణ్", "టెంపర్ వంశీ", "వంశీ", "వర్షిణి", "శ్వేత", "నీతు")):
                                     continue
                             synthesized_titles.append(t_str)
         except Exception as e:
@@ -703,6 +815,8 @@ CRITICAL RULES:
     # 5. If LLM produced titles, use them!
     if synthesized_titles:
         out_topics = rank_topics_by_ovs(synthesized_titles, key)[:count]
+        if require_visuals:
+            out_topics = filter_topics_by_visuals(out_topics, key, min_visuals=min_visuals)
         save_daily_cached_topics(key, out_topics)
         return out_topics
 
@@ -711,20 +825,100 @@ CRITICAL RULES:
         reshaped = [_reshape_headline_deterministically(h, key) for h in live_headlines]
         valid_reshaped = rank_topics_by_ovs([r for r in reshaped if r.lower() not in used_set], key)[:count]
         if valid_reshaped:
+            if require_visuals:
+                valid_reshaped = filter_topics_by_visuals(valid_reshaped, key, min_visuals=min_visuals)
             save_daily_cached_topics(key, valid_reshaped)
             return valid_reshaped
 
     # 7. Ultimate safety fallback (dynamically generated for today's date)
     today_disp = datetime.now(timezone.utc).strftime("%A Special")
-    today_fallbacks = [
-        f"Bigg Boss Telugu 10 Week 11 {today_disp}: Unfiltered House Drama and Shocking Eviction Danger Zone!",
-        f"Bigg Boss Telugu 10 Day 75 Voting Trends: Active Housemates Clash in Unexpected Danger Zone!",
-        f"Tollywood Buzz: Mega Updates, Box Office Record Predictions & New Releases Breakdown!",
-        f"Roasting the Drama: Bigg Boss Telugu 10 Week 11 Ticket to Finale Clashes Analyzed!",
-        f"OTT Releases This Week: Top Telugu Movies and Series You Cannot Miss!",
-    ]
+    if key == "Bigg Boss Telugu" and not is_bb10_expired():
+        today_fallbacks = [
+            f"Bigg Boss Telugu 10 Finale Week {today_disp}: Top 5 Finalists Grand Finale Race & Winner Shock!",
+            f"Bigg Boss Telugu 10 Finale Voting Trends: Ramakrishna vs Naresh vs Thrigun Winner Battle!",
+        ]
+    else:
+        today_fallbacks = [
+            f"Tollywood Buzz {today_disp}: Mega Updates, Box Office Record Predictions & New Releases Breakdown!",
+            f"OTT Releases This Week: Top Telugu Movies and Series You Cannot Miss!",
+            f"Tech & AI Shock {today_disp}: Latest Breakthroughs Changing Everything in 2026!",
+            f"Cricket Buzz {today_disp}: Viral Match Moments, Records & Expert Breakdown!",
+        ]
     safe_out = rank_topics_by_ovs([t for t in today_fallbacks if t.lower() not in used_set], key)[:count]
     return safe_out or today_fallbacks[:count]
+
+
+def recommend_format_for_topic(
+    topic: str,
+    content_type: str = "",
+    source_context: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """
+    Intelligently analyzes topic and online source article length/depth to recommend
+    whether the user should make a Short video (<60s) or a Long video (2-4m / 6-9m).
+
+    Rules:
+    - If source text length is brief (< 200 words) or topic is quick breaking news,
+      buzz, meme, short roast, or quick announcement:
+      Recommend Shorts (30-50s) with 9:16 vertical ratio.
+    - If source text length is detailed (>= 200 words), or topic is a deep dive,
+      comprehensive movie review, history, or detailed analysis:
+      Recommend Long-Form (2-4m or 6-9m) with 16:9 ratio.
+    """
+    t_clean = (topic or "").strip()
+    ct_clean = (content_type or "").strip()
+    combined = f"{t_clean} {ct_clean}".lower()
+
+    # Calculate total words across source context articles if available
+    total_words = 0
+    if source_context and isinstance(source_context, dict):
+        articles = source_context.get("articles", [])
+        for art in articles:
+            txt = art.get("article_text") or art.get("snippet") or ""
+            total_words += len(str(txt).split())
+
+    # Check for explicit deep-dive or long-form markers
+    is_deep = any(k in combined for k in [
+        "deep dive", "history", "charitra", "documentary", "investigation",
+        "case study", "full story", "untold", "biography", "complete analysis"
+    ])
+    is_facts = any(k in combined for k in ["interesting facts", "mysteries", "ancient engineering"])
+    is_full_review = any(k in combined for k in ["movie review", "detailed review", "breakdown"]) and "roast" not in combined
+
+    if is_deep or is_facts or total_words >= 350:
+        target_dur = "6-9m" if (is_deep or is_facts or total_words >= 600) else "2-4m"
+        dur_label = "🏛️ 6–9 Minutes (Long-Form History / Interesting Facts)" if target_dur == "6-9m" else "🎬 2–4 Minutes (In-Depth Explainer)"
+        return {
+            "recommended_format": "Long-Form",
+            "target_duration": target_dur,
+            "duration_label": dur_label,
+            "aspect_ratio": "16:9",
+            "aspect_ratio_label": "📺 16:9 Widescreen (YouTube Standard Video)",
+            "reason": f"Detailed content ({total_words} words online / in-depth topic). Best suited for Long-Form deep dive.",
+            "content_length_words": total_words,
+        }
+    elif is_full_review or total_words >= 200:
+        return {
+            "recommended_format": "Long-Form",
+            "target_duration": "2-4m",
+            "duration_label": "🎬 2–4 Minutes (In-Depth Explainer)",
+            "aspect_ratio": "16:9",
+            "aspect_ratio_label": "📺 16:9 Widescreen (YouTube Standard Video)",
+            "reason": f"Multi-angle topic ({total_words} words). Best suited for 2–4 min comprehensive explainer.",
+            "content_length_words": total_words,
+        }
+    else:
+        # Default: Short video format (concise news / quick update)
+        return {
+            "recommended_format": "Shorts",
+            "target_duration": "30-50s",
+            "duration_label": "⚡ 30–50 Seconds (YouTube Shorts / Instagram Reels)",
+            "aspect_ratio": "9:16",
+            "aspect_ratio_label": "📱 9:16 Vertical (YouTube Shorts / Instagram Reels)",
+            "reason": "Concise breaking news / viral update. Best suited for high-retention YouTube Short (<60s).",
+            "content_length_words": total_words,
+        }
+
 
 
 if __name__ == "__main__":

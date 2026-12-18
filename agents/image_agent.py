@@ -259,25 +259,34 @@ def is_blacklisted_candidate(
     # Strict Season 10 filter for Bigg Boss Telugu: reject old seasons (Season 1 to Season 9) and ad junk
     is_bb_run = any(b in top_low or b in t_low for b in ("bigg boss", "bb10", "bb 10"))
     if is_bb_run:
-        # Check for old seasons (1 through 9)
+        # Check for old seasons (1 through 9) - strictly reject even if Season 10 is mentioned in title
         old_season_patterns = [
-            r"\bseason\s*[1-9]\b", r"\bseason[1-9]\b",
-            r"\bbb[1-9]\b", r"\bs[1-9]\b",
-            r"\bbigg\s*boss\s*[1-9]\b", r"\bbigg\s*boss\s*telugu\s*[1-9]\b",
+            r"\bseason\s*[1-9]\b(?!\d)", r"\bseason[1-9]\b(?!\d)",
+            r"\bbb[1-9]\b(?!\d)", r"\bs[1-9]\b(?!\d)",
+            r"\bbigg\s*boss\s*[1-9]\b(?!\d)", r"\bbigg\s*boss\s*telugu\s*[1-9]\b(?!\d)",
+            r"\bbbt[1-9]\b(?!\d)",
             r"\bott\b", r"\bnon\s*stop\b", r"\bnonstop\b"
         ]
         for pat in old_season_patterns:
-            if re.search(pat, c_meta) and not re.search(r"\b(?:season\s*10|season10|bb10|bb\s*10|s10|bigg\s*boss\s*telugu\s*10)\b", c_meta):
+            if re.search(pat, c_meta):
                 return True
 
         # Check all past seasons known personalities and prior year markers
         try:
             from data.bb10_contestants import check_prior_seasons
             is_prior, prior_reason = check_prior_seasons(c_meta)
-            if is_prior and not re.search(r"\b(?:season\s*10|season10|bb10|bb\s*10|s10|bigg\s*boss\s*telugu\s*10)\b", c_meta):
+            if is_prior and (not t_low or prior_reason not in t_low):
                 return True
         except Exception:
             pass
+
+        # Reject clickbait thumbnail overlays and salary / remuneration spam
+        clickbait_spam_tokens = (
+            "salaries per week", "salary per week", "remuneration", "per episode salary",
+            "supergoodmovies.com", "supergoodmovies", "salary", "salaries", "remuneration list"
+        )
+        if any(cst in c_meta for cst in clickbait_spam_tokens):
+            return True
 
         # Reject personal life events (wedding, marriage, reception) and off-topic media interviews
         personal_life_tokens = (
@@ -399,15 +408,11 @@ def find_local_contestant_image(
 
         aliases = list(dict.fromkeys(aliases))
 
-        # Check eviction/elimination status: If evicted, do NOT match in current in-house scenes
-        # (like nominations, captaincy, voting) unless the query explicitly discusses eviction/elimination
+        # Strict Top 5 Finale Guard: skip evicted/eliminated contestants in ALL normal BB10 scenes
         is_evicted = any(k in str(cdata.get("status", "")).upper() for k in ("EVICTED", "ELIMINATED")) or not cdata.get("is_active", True)
         if is_evicted:
             eviction_keywords = ("evict", "elimina", "ఎలిమినే", "విడుదల", "బయటకు")
-            inhouse_active_keywords = ("nomination", "నామినేషన్", "captain", "కెప్టెన్", "voting", "ఓటింగ్")
-            is_inhouse_active = any(ik in t_low for ik in inhouse_active_keywords)
-            has_eviction_kw = any(ek in t_low for ek in eviction_keywords)
-            if is_inhouse_active and not has_eviction_kw:
+            if not any(ek in t_low for ek in eviction_keywords):
                 continue
 
         for alias in aliases:
@@ -592,6 +597,7 @@ except Exception:
 _SIGLIP_MODEL = None
 _SIGLIP_PROCESSOR = None
 _SIGLIP_LOCK = threading.RLock()
+_VISION_DEAD_MODELS = set()
 
 def get_siglip_pipeline():
     global _SIGLIP_MODEL, _SIGLIP_PROCESSOR
@@ -601,15 +607,18 @@ def get_siglip_pipeline():
                 import torch
                 from transformers import AutoModel, AutoTokenizer, SiglipImageProcessor, SiglipProcessor
 
-                model_id = "google/siglip2-so400m-patch14-384"
+                # Default to fast SigLIP2-base (4x faster on Apple Silicon/CPU than so400m)
+                model_id = os.getenv("AUTOTUBE_SIGLIP_MODEL", "google/siglip2-base-patch16-224")
                 try:
                     tok = AutoTokenizer.from_pretrained(model_id)
                     img_proc = SiglipImageProcessor.from_pretrained(model_id)
                     _SIGLIP_PROCESSOR = SiglipProcessor(image_processor=img_proc, tokenizer=tok)
                     _SIGLIP_MODEL = AutoModel.from_pretrained(model_id, dtype=torch.float32)
+                    if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+                        _SIGLIP_MODEL = _SIGLIP_MODEL.to("mps")
                     _SIGLIP_MODEL.eval()
                 except Exception as e:
-                    print(f"[SigLIP2] Fallback to base model: {e}")
+                    print(f"[SigLIP2] Fallback notice ({model_id}): {e}")
                     tok = AutoTokenizer.from_pretrained("google/siglip2-base-patch16-224")
                     img_proc = SiglipImageProcessor.from_pretrained("google/siglip2-base-patch16-224")
                     _SIGLIP_PROCESSOR = SiglipProcessor(image_processor=img_proc, tokenizer=tok)
@@ -630,12 +639,16 @@ def verify_visual_with_gemini(image_path: str, query_text: str) -> bool:
     Enforces explicit rules to reject older season numerals/branding and celebrity name collisions.
     """
     try:
-        api_key = os.getenv("GEMINI_API_KEY")
+        from agents.env_loader import get_gemini_api_key
+        api_key = get_gemini_api_key() or os.getenv("GEMINI_API_KEY")
         if not api_key:
             return True
+        import concurrent.futures
         from google import genai
         client = genai.Client(api_key=api_key)
         img = Image.open(image_path).convert("RGB")
+        # Downscale oversized images before Vision upload for 3x faster verification
+        img.thumbnail((768, 768))
         prompt = (
             f"You are a strict visual director verifying real photos for a video.\n"
             f"Scene description / query: '{query_text}'.\n\n"
@@ -649,32 +662,42 @@ def verify_visual_with_gemini(image_path: str, query_text: str) -> bool:
             f"check if the image belongs to an unrelated famous celebrity instead "
             f"(such as movie actor Ram Charan, cricketer Rohit Sharma in jersey/cricket field, actor Allu Arjun, etc.). "
             f"If the image belongs to an unrelated celebrity, you MUST reject and reply NO.\n"
-            f"3. RELEVANCE CHECK: Does this image visually match and accurately depict the scene description "
-            f"without showing unrelated stock items (like machinery, random concerts, or unrelated persons)?\n\n"
+            f"3. RELEVANCE CHECK: Does this image depict the person, show housemates, stage, reaction, drama, or relevant entertainment context? "
+            f"Reply YES if it is genuine show or entertainment imagery. Only reply NO if it is completely irrelevant non-show spam (such as machinery, vehicles, food, random stock graphs) or an unrelated famous superstar.\n\n"
             f"Reply strictly with either YES or NO."
         )
-        for m_name in ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-2.0-flash-lite"]:
+        cand_models = [m for m in ("gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-flash-latest") if m not in _VISION_DEAD_MODELS]
+        if not cand_models:
+            cand_models = ["gemini-3.1-flash-lite", "gemini-flash-latest"]
+        for m_name in cand_models:
+            ex = concurrent.futures.ThreadPoolExecutor(max_workers=1)
             try:
-                resp = client.models.generate_content(
-                    model=m_name,
-                    contents=[img, prompt]
-                )
-                ans = resp.text.strip().upper()
-                return "YES" in ans
-            except Exception:
+                fut = ex.submit(client.models.generate_content, model=m_name, contents=[img, prompt])
+                resp = fut.result(timeout=10.0)
+                ans = (getattr(resp, "text", "") or "").strip().upper()
+                if ans:
+                    return "YES" in ans
+            except Exception as v_err:
+                err_s = str(v_err)
+                if "404" in err_s or "NOT_FOUND" in err_s:
+                    _VISION_DEAD_MODELS.add(m_name)
+                if "429" in err_s or "RESOURCE_EXHAUSTED" in err_s:
+                    break
                 continue
+            finally:
+                ex.shutdown(wait=False)
     except Exception:
         pass
     return True
 
-def score_visual_relevance(image_path: str, query_text: str) -> float:
+def score_visual_relevance(image_path: str, query_text: str, allow_meme_shortcut: bool = True) -> float:
     """
     SigLIP 2 visual relevance scorer with emotional reaction cutaway exemption
     and multi-tiered fallback verification.
     """
     # Check if this query represents an intentional emotional reaction meme cutaway
     q_lower = str(query_text or "").lower()
-    if any(m in q_lower for m in ("meme", "reaction", "laughing", "shocked", "comedy", "funny", "facepalm", "overacting", "crying", "troll")):
+    if allow_meme_shortcut and any(m in q_lower for m in ("meme", "reaction", "laughing", "shocked", "comedy", "funny", "facepalm", "overacting", "crying", "troll")):
         return 0.90
 
     try:
@@ -729,6 +752,117 @@ def score_visual_relevance(image_path: str, query_text: str) -> float:
         pass
 
     return 0.15
+
+
+def _is_too_dark_image(img_path, min_mean_luma: float = 40.0) -> bool:
+    """Returns True if the center 65% content region of an image is overly dark/underexposed."""
+    try:
+        from PIL import ImageStat
+        with Image.open(img_path) as im:
+            rgb = im.convert("RGB")
+            w, h = rgb.size
+            crop_box = (int(w * 0.175), int(h * 0.175), int(w * 0.825), int(h * 0.825))
+            center = rgb.crop(crop_box).convert("L")
+            mean_luma = ImageStat.Stat(center).mean[0]
+            return mean_luma < min_mean_luma
+    except Exception:
+        return False
+
+
+def _load_article_visual_context(topic_hint: str = "") -> dict:
+    """Loads auto-discovered article headlines and embedded YouTube promo URLs from output/article_context.json."""
+    empty = {"promo_urls": [], "article_images": [], "headline_anchor": ""}
+    ctx_path = Path("output/article_context.json")
+    if not ctx_path.exists():
+        return empty
+    try:
+        data = json.loads(ctx_path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return empty
+        updated_at = float(data.get("updated_at", 0) or 0)
+        if updated_at and (time.time() - updated_at) > 7200:
+            return empty
+        arts = data.get("articles") or []
+        headline_anchor = str(arts[0].get("headline", "") or "") if arts else ""
+        return {
+            "promo_urls": [str(u) for u in (data.get("promo_urls") or []) if u],
+            "article_images": [str(u) for u in (data.get("article_images") or []) if u],
+            "headline_anchor": headline_anchor[:120],
+        }
+    except Exception:
+        return empty
+
+
+def _select_best_promo_frame(
+    promo_stills,
+    match_query: str,
+    is_current_bb: bool,
+    used_harvested_paths: set,
+    used_hashes: set,
+    used_dhashes: list,
+    hash_lock,
+    used_promo_images: set,
+    max_promo_allowed: int,
+):
+    """Scores unused, OCR-clean promo frames against the beat query with SigLIP2 and claims the best match."""
+    scored_candidates = []
+    for idx, ps in enumerate(promo_stills or []):
+        if not ps.exists() or ps.stat().st_size < 8000:
+            continue
+        if _is_too_dark_image(ps, min_mean_luma=18.0):
+            print(f"🌑 [Promo Dark Guard] Rejected overly dark promo frame {ps.name}")
+            continue
+        ps_str = str(ps)
+        with hash_lock:
+            if ps_str in used_harvested_paths or ps.name in used_harvested_paths or len(used_promo_images) >= max_promo_allowed:
+                continue
+        try:
+            from tools.ocr_guard import check_asset_prior_seasons
+            is_clean, _, reject_reason = check_asset_prior_seasons(ps, is_bb=is_current_bb, allow_current_promo_bug=True)
+            if not is_clean:
+                print(f"⚠️ [Promo Visual OCR] Disqualified promo frame {ps.name}: {reject_reason}")
+                continue
+        except Exception:
+            pass
+
+        p_h = image_hash(ps)
+        p_dh = image_dhash(ps)
+        with hash_lock:
+            is_dup = (
+                (ps_str in used_harvested_paths)
+                or (ps.name in used_harvested_paths)
+                or (p_h and p_h in used_hashes)
+                or (p_dh and is_perceptual_duplicate(p_dh, used_dhashes, max_dist=10))
+            )
+        if is_dup:
+            continue
+
+        rel_score = score_visual_relevance(ps_str, match_query or "action scene", allow_meme_shortcut=False)
+        scored_candidates.append((rel_score, -idx, ps, p_h, p_dh))
+        if len(scored_candidates) >= 10:
+            break
+
+    scored_candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    for rel_score, _, ps, p_h, p_dh in scored_candidates:
+        ps_str = str(ps)
+        with hash_lock:
+            already = (
+                (ps_str in used_harvested_paths)
+                or (ps.name in used_harvested_paths)
+                or (p_h and p_h in used_hashes)
+                or (p_dh and is_perceptual_duplicate(p_dh, used_dhashes, max_dist=10))
+                or (len(used_promo_images) >= max_promo_allowed)
+            )
+            if not already:
+                used_harvested_paths.add(ps_str)
+                used_harvested_paths.add(ps.name)
+                used_promo_images.add(ps_str)
+                if p_h:
+                    used_hashes.add(p_h)
+                if p_dh:
+                    used_dhashes.append(p_dh)
+                return ps, rel_score
+    return None, 0.0
 
 
 def rewrite_query_for_flux(
@@ -2115,6 +2249,20 @@ def download_image(
         return False
 
     try:
+        from data.negative_ledger import get_negative_ledger
+        neg_ledger = get_negative_ledger()
+        banned, reason = neg_ledger.is_url_banned(url)
+        if banned:
+            print(f"🚫 NegativeLedger BLOCKED candidate URL: {url} ({reason})")
+            return False
+        banned_dom, r_dom = neg_ledger.is_domain_banned(url)
+        if banned_dom:
+            print(f"🚫 NegativeLedger BLOCKED candidate DOMAIN: {url} ({r_dom})")
+            return False
+    except Exception:
+        pass
+
+    try:
 
         with get_session().get(
             url,
@@ -2213,6 +2361,17 @@ def download_image(
                 quality=90,
             )
 
+        try:
+            from data.negative_ledger import get_negative_ledger
+            neg_ledger = get_negative_ledger()
+            is_banned, ban_reason = neg_ledger.is_image_hash_banned(destination)
+            if is_banned:
+                print(f"🚫 NegativeLedger BLOCKED image hash for {destination.name}: ({ban_reason})")
+                destination.unlink(missing_ok=True)
+                return False
+        except Exception:
+            pass
+
         return True
 
     except Exception as error:
@@ -2237,6 +2396,16 @@ def download_image(
                     if pixel_x >= MIN_PIXEL_X and pixel_y >= MIN_PIXEL_Y:
                         with Image.open(destination) as image:
                             image.convert("RGB").save(destination, "JPEG", quality=90)
+                        try:
+                            from data.negative_ledger import get_negative_ledger
+                            neg_ledger = get_negative_ledger()
+                            is_banned, ban_reason = neg_ledger.is_image_hash_banned(destination)
+                            if is_banned:
+                                print(f"🚫 NegativeLedger BLOCKED image hash for {destination.name}: ({ban_reason})")
+                                destination.unlink(missing_ok=True)
+                                return False
+                        except Exception:
+                            pass
                         return True
             except Exception:
                 pass
@@ -2929,6 +3098,19 @@ def auto_balance_copyright_tier_b(
                     shutil.copy2(bb_house, dest)
                     clean_and_crop_image(dest, aspect_ratio=aspect_ratio)
                     success = True
+                elif aspect_ratio == "9:16" and not is_bb_mode:
+                    from tools.meme_manager import get_reaction_meme
+                    meme_fb = get_reaction_meme("shocked comedy reaction", used_memes=used_memes)
+                    if meme_fb and meme_fb.exists():
+                        shutil.copy2(meme_fb, dest)
+                        clean_and_crop_image(dest, aspect_ratio=aspect_ratio)
+                        success = True
+                    else:
+                        bb_host = ROOT / "reference_assets" / "contestants" / "akkineni_nagarjuna.jpg"
+                        if bb_host.exists():
+                            shutil.copy2(bb_host, dest)
+                            clean_and_crop_image(dest, aspect_ratio=aspect_ratio)
+                            success = True
                 else:
                     try:
                         from agents.typography_card import generate_typography_card
@@ -2962,6 +3144,16 @@ def auto_balance_copyright_tier_b(
 # VISUAL PLAN IMAGE DOWNLOAD
 # ============================================================
 
+_ACTIVE_VISUAL_CANCEL = None
+
+
+def cancel_active_visual_sourcing() -> None:
+    """Signal any lingering visual sourcing worker threads to stop writing/deleting assets."""
+    ev = _ACTIVE_VISUAL_CANCEL
+    if ev is not None:
+        ev.set()
+
+
 @autonomous_recover("image_agent")
 def download_images_from_visual_plan(
     visual_plan_path=None,
@@ -2975,6 +3167,10 @@ def download_images_from_visual_plan(
     *args,
     **kwargs,
 ):
+    from PIL import Image
+    global _ACTIVE_VISUAL_CANCEL
+    cancel_event = threading.Event()
+    _ACTIVE_VISUAL_CANCEL = cancel_event
 
     if visual_plan_path is None:
         visual_plan_path = kwargs.get("visuals") or (OUTPUT_DIR / "visual_plan.txt")
@@ -2999,6 +3195,10 @@ def download_images_from_visual_plan(
     # Derive normalized topic category for visual matching (Section 12)
     topic = kwargs.get("topic") or kwargs.get("topic_name") or ""
     if not topic:
+        topic_file = OUTPUT_DIR / "topic.txt"
+        if topic_file.exists():
+            topic = topic_file.read_text(encoding="utf-8").strip()
+    if not topic:
         title_file = OUTPUT_DIR / "title.txt"
         if title_file.exists():
             topic = title_file.read_text(encoding="utf-8").strip()
@@ -3018,6 +3218,9 @@ def download_images_from_visual_plan(
         topic_category = "explainer"
     else:
         topic_category = "tech"
+
+    from utils.season_guard import is_bigg_boss_topic
+    is_bb_mode = is_bigg_boss_topic(topic or "") or "bigg boss" in str(topic_category).lower()
 
     # Autonomous Entity Harvester: ensure verified portraits exist for all mentioned entities
     try:
@@ -3082,10 +3285,15 @@ def download_images_from_visual_plan(
             visuals.append(f"{topic_preview} scene {len(visuals) + 1}")
 
     target_count = len(visuals)
+    is_longform_run = bool(kwargs.get("is_longform")) or (aspect_ratio == "16:9" and target_count >= 15)
+    is_roast_or_comedy_topic = any(
+        k in f"{topic} {raw_cat}".lower()
+        for k in ("roast", "రోస్ట్", "sarcas", "troll", "ట్రోల్", "comedy", "కామెడీ", "funny", "bigg boss", "bb10")
+    )
 
     # Mode 2: If user provided their own media, map them and bypass stock search
     is_user_mode = (
-        generation_mode in ("user_media", "My Own Images/Videos", "📁 My Own Images/Videos")
+        generation_mode in ("user_media", "My Own Images/Videos", "📁 My Own Images/Videos", "✍️ Custom Studio (My Text + Media)", "Custom Studio")
         or (user_assets and len(user_assets) > 0 and generation_mode not in ("stock", "🎬 AI Stock Search"))
     )
     if is_user_mode:
@@ -3212,6 +3420,8 @@ def download_images_from_visual_plan(
     used_memes = set()
     used_news_images = set()
     used_promo_images = set()
+    used_gallery_images = set()
+    used_gallery_contestants = set()
     used_editorial_avatars = set()
     used_harvested_paths = set()
     hash_lock = threading.RLock()
@@ -3225,11 +3435,20 @@ def download_images_from_visual_plan(
                 claimed_urls.add(ra)
             else:
                 p_ra = Path(ra)
+                used_harvested_paths.add(str(p_ra))
+                used_harvested_paths.add(p_ra.name)
                 if p_ra.exists():
-                    used_harvested_paths.add(str(p_ra))
                     h = image_hash(p_ra)
                     if h:
                         used_hashes.add(h)
+    except Exception:
+        pass
+
+    # Also seed from persistent used news media history
+    try:
+        from tools.news_media_harvester import _load_used_news_images
+        for un_name in _load_used_news_images()[-40:]:
+            used_harvested_paths.add(un_name)
     except Exception:
         pass
 
@@ -3265,10 +3484,14 @@ def download_images_from_visual_plan(
             if log_media_file.exists():
                 try:
                     nm_data = json.loads(log_media_file.read_text(encoding="utf-8"))
-                    logged_topic = str(nm_data.get("topic", "")).lower()
-                    curr_topic_words = set(re.findall(r"\b[a-zA-Z]{4,}\b", topic.lower()))
-                    logged_words = set(re.findall(r"\b[a-zA-Z]{4,}\b", logged_topic))
-                    if not curr_topic_words or len(curr_topic_words & logged_words) >= 1:
+                    logged_topic = str(nm_data.get("topic", "")).lower().strip()
+                    curr_topic_low = str(topic or "").lower().strip()
+                    curr_topic_words = set(re.findall(r"[\u0C00-\u0C7Fa-zA-Z0-9]{3,}", curr_topic_low))
+                    logged_words = set(re.findall(r"[\u0C00-\u0C7Fa-zA-Z0-9]{3,}", logged_topic))
+                    if curr_topic_low and logged_topic and (
+                        curr_topic_low == logged_topic
+                        or (len(curr_topic_words) >= 2 and len(curr_topic_words & logged_words) >= max(2, len(curr_topic_words) // 2))
+                    ):
                         news_extracted_media = nm_data.get("extracted_media", [])
                 except Exception:
                     pass
@@ -3277,10 +3500,14 @@ def download_images_from_visual_plan(
             if verif_file.exists():
                 try:
                     v_data = json.loads(verif_file.read_text(encoding="utf-8"))
-                    v_topic = str(v_data.get("topic", "")).lower()
-                    curr_topic_words = set(re.findall(r"\b[a-zA-Z]{4,}\b", topic.lower()))
-                    v_words = set(re.findall(r"\b[a-zA-Z]{4,}\b", v_topic))
-                    if not curr_topic_words or len(curr_topic_words & v_words) >= 1:
+                    v_topic = str(v_data.get("topic", "")).lower().strip()
+                    curr_topic_low = str(topic or "").lower().strip()
+                    curr_topic_words = set(re.findall(r"[\u0C00-\u0C7Fa-zA-Z0-9]{3,}", curr_topic_low))
+                    v_words = set(re.findall(r"[\u0C00-\u0C7Fa-zA-Z0-9]{3,}", v_topic))
+                    if curr_topic_low and v_topic and (
+                        curr_topic_low == v_topic
+                        or (len(curr_topic_words) >= 2 and len(curr_topic_words & v_words) >= max(2, len(curr_topic_words) // 2))
+                    ):
                         news_extracted_media = v_data.get("extracted_media", [])
                 except Exception:
                     pass
@@ -3300,7 +3527,7 @@ def download_images_from_visual_plan(
     script_snippet = script_file.read_text(encoding="utf-8")[:300] if script_file.exists() else ""
     full_vp_text = "\n".join(visuals)
 
-    for cand_text in [title_text, script_snippet, full_vp_text]:
+    for cand_text in [topic, script_snippet, full_vp_text, (title_text if not topic else "")]:
         if cand_text:
             g_ent, g_name, g_cat = detect_named_entity(cand_text)
             if g_ent:
@@ -3315,6 +3542,8 @@ def download_images_from_visual_plan(
     topic_person_slug = kwargs.get("topic_person_slug") or (global_entity_name if global_is_entity else "")
 
     def process_single_visual(visual_tuple):
+        if cancel_event.is_set():
+            return visual_tuple[0], None
         from providers.image import clean_and_crop_image
         visual_number, visual_query = visual_tuple
         destination = ASSETS_DIR / f"{visual_number}.jpg"
@@ -3465,6 +3694,7 @@ def download_images_from_visual_plan(
 
         search_ctx = f"{s_primary_ent} {entity_name} {visual_query} {assigned_narration}".strip()
         local_contestant = find_local_contestant_image(search_ctx, used_hashes=used_hashes, used_dhashes=used_dhashes)
+        c_canon = ""
         if local_contestant:
             c_slug, c_img_path = local_contestant
             try:
@@ -3475,68 +3705,114 @@ def download_images_from_visual_plan(
                     entity_name = c_canon
                     is_entity = True
             except Exception:
-                pass
-
-            # PRIORITY 1: Attach verified local Bigg Boss contestant asset directly!
-            if is_bb_scene and c_img_path and c_img_path.exists():
-                c_h = image_hash(c_img_path)
-                c_dh = image_dhash(c_img_path)
-                with hash_lock:
-                    if c_h:
-                        used_hashes.add(c_h)
-                    if c_dh:
-                        used_dhashes.append(c_dh)
-                shutil.copy2(c_img_path, destination)
-                clean_and_crop_image(destination, aspect_ratio=aspect_ratio)
-                from data.asset_ledger import record_asset
-                record_asset(
-                    video_id="current",
-                    beat_id=visual_number,
-                    asset_path=str(destination),
-                    source_url=f"contestant_gallery:{c_slug}",
-                    tier="TIER_A",
-                    license_name="Star Maa Bigg Boss 10 Fair Use",
-                    credit_text=f"Bigg Boss 10: {c_slug.title()}",
-                )
-                print(f"🌟 Visual {visual_number} matched verified Bigg Boss 10 contestant asset: {c_slug} ({c_img_path.name})")
-                return visual_number, destination
-
-        # Bigg Boss Stage / House Set / Logo matching
-        if is_bb_scene and any(k in visual_query.lower() for k in ("house", "set", "interior", "stage", "voting", "scoreboard", "audience", "crowd", "living area")):
-            bb_stage_candidates = [
-                ROOT / "assets" / "entities" / "bigg_boss_telugu" / "image.jpg",
-                ROOT / "data" / "stage" / "bigg_boss_stage.jpg",
-            ]
-            for bb_c in bb_stage_candidates:
-                if bb_c.exists():
-                    bb_h = image_hash(bb_c)
-                    bb_dh = image_dhash(bb_c)
-                    with hash_lock:
-                        if (not bb_h or bb_h not in used_hashes) and (not bb_dh or not is_perceptual_duplicate(bb_dh, used_dhashes)):
-                            if bb_h:
-                                used_hashes.add(bb_h)
-                            if bb_dh:
-                                used_dhashes.append(bb_dh)
-                            shutil.copy2(bb_c, destination)
-                            clean_and_crop_image(destination, aspect_ratio=aspect_ratio)
-                            from data.asset_ledger import record_asset
-                            record_asset(
-                                video_id="current",
-                                beat_id=visual_number,
-                                asset_path=str(destination),
-                                source_url=f"bb_stage:{bb_c.name}",
-                                tier="TIER_A",
-                                license_name="Fair Use Bigg Boss Stage Set",
-                                credit_text="Bigg Boss Telugu 10 House Set",
-                            )
-                            print(f"🏠 [Bigg Boss Set] Visual {visual_number} matched authentic Bigg Boss stage/house set: {bb_c.name}")
-                            return visual_number, destination
+                c_canon = c_slug.replace("_", " ").title()
 
         # Reference Anchor: Keep verified local reference as guaranteed fallback
         fallback_contestant = None
         if local_contestant:
             c_slug, c_img_path = local_contestant
-            fallback_contestant = (c_slug, c_img_path, c_canon if 'c_canon' in locals() else c_slug)
+            fallback_contestant = (c_slug, c_img_path, c_canon if c_canon else c_slug)
+
+        # PROMO-FIRST FAST PATH FOR BIGG BOSS:
+        # Always prefer real Star Maa BB10 promo frames (freshly harvested + cached yt_*.jpg)
+        # before falling back to static portraits, web searches, or AI cards.
+        max_promo_allowed = 16 if is_longform_run else 14
+        with hash_lock:
+            can_use_promo = len(used_promo_images) < max_promo_allowed
+        if is_bb_scene and can_use_promo:
+            try:
+                from tools.promo_video_harvester import harvest_trailer_and_promo_keyframes
+                from tools.ocr_guard import check_asset_prior_seasons
+
+                bb_promo_pool = []
+                kf_cache_dir = ROOT / "data" / "cache" / "keyframes"
+                if visual_number == 1 or not (kf_cache_dir.exists() and len(list(kf_cache_dir.glob("yt_*.jpg"))) >= 20):
+                    try:
+                        bb_promo_pool.extend(
+                            harvest_trailer_and_promo_keyframes(
+                                f"Star Maa Bigg Boss Telugu 10 {c_canon or s_primary_ent or ''} promo".strip(),
+                                max_frames=16,
+                                is_bb=True,
+                            )
+                        )
+                    except Exception:
+                        pass
+
+                if kf_cache_dir.exists():
+                    for c_kf in sorted(kf_cache_dir.glob("yt_*.jpg"), key=lambda x: x.stat().st_mtime, reverse=True)[:120]:
+                        if c_kf not in bb_promo_pool:
+                            bb_promo_pool.append(c_kf)
+
+                chosen_promo = None
+                beat_q = " ".join(p for p in (c_canon, s_primary_ent, visual_query, assigned_narration[:80]) if p).strip()
+                try:
+                    best_ps, _ = _select_best_promo_frame(
+                        bb_promo_pool,
+                        beat_q or "Bigg Boss Telugu 10",
+                        is_current_bb=True,
+                        used_harvested_paths=used_harvested_paths,
+                        used_hashes=used_hashes,
+                        used_dhashes=used_dhashes,
+                        hash_lock=hash_lock,
+                        used_promo_images=used_promo_images,
+                        max_promo_allowed=max_promo_allowed,
+                    )
+                    if best_ps and best_ps.exists():
+                        chosen_promo = best_ps
+                except Exception:
+                    pass
+
+                if not chosen_promo:
+                    for cand in bb_promo_pool:
+                        if not cand.exists() or cand.stat().st_size < 5000:
+                            continue
+                        ok_ocr, _, _ = check_asset_prior_seasons(cand, is_bb=True, allow_current_promo_bug=True)
+                        if not ok_ocr:
+                            continue
+                        p_h = image_hash(cand)
+                        p_dh = image_dhash(cand)
+                        with hash_lock:
+                            if (p_h and p_h in used_hashes) or (p_dh and is_perceptual_duplicate(p_dh, used_dhashes)):
+                                continue
+                            if p_h:
+                                used_hashes.add(p_h)
+                            if p_dh:
+                                used_dhashes.append(p_dh)
+                        chosen_promo = cand
+                        break
+
+                if chosen_promo:
+                    shutil.copy2(chosen_promo, destination)
+                    clean_and_crop_image(destination, aspect_ratio=aspect_ratio)
+                    with hash_lock:
+                        used_harvested_paths.add(str(chosen_promo))
+                        used_harvested_paths.add(chosen_promo.name)
+                        used_promo_images.add(str(chosen_promo))
+                        d_h = image_hash(destination)
+                        d_dh = image_dhash(destination)
+                        if d_h:
+                            used_hashes.add(d_h)
+                        if d_dh:
+                            used_dhashes.append(d_dh)
+                    try:
+                        from data.asset_ledger import record_asset
+                        record_asset(
+                            video_id="current",
+                            beat_id=visual_number,
+                            asset_path=str(destination),
+                            asset_type="image",
+                            source_url=f"promo_fastpath:{chosen_promo.name}",
+                            tier="A",
+                            relevance_score=0.92,
+                            intent=s_intent or "scene",
+                            entity_name=c_canon or entity_name or "Bigg Boss Telugu 10",
+                        )
+                    except Exception:
+                        pass
+                    print(f"📺 [BB10 Promo-First] Visual {visual_number} -> {chosen_promo.name}")
+                    return visual_number, destination
+            except Exception as pf_err:
+                print(f"⚠️ [BB10 Promo-First] Notice on Visual {visual_number}: {pf_err}")
 
         # Check Entity Library next (for non-reality topics or explicit show logos like bigg_boss_telugu)
         # Reality contestants bypass static entity photos to search fresh online news/promos/web stills!
@@ -3547,7 +3823,7 @@ def download_images_from_visual_plan(
                 combined_text = f"{entity_name} {visual_query} {assigned_narration}".lower()
                 el_matches = [
                     e for e in el_matches
-                    if e.get("id") != "nagarjuna_akkineni" or any(k in combined_text for k in ("nagarjuna", "నాగార్జున", "king nag", "host"))
+                    if e.get("id") != "nagarjuna_akkineni" or any(k in combined_text for k in ("nagarjuna", "నాగార్జున", "నాగ్", "king nag", "nag ", "host"))
                 ]
                 c_matches = [e for e in el_matches if e.get("id") != "bigg_boss_telugu"]
                 chosen_match = None
@@ -3697,14 +3973,21 @@ def download_images_from_visual_plan(
                     "telugu_meme" in visual_query.lower()
                     or "meme" in visual_query.lower()
                     or is_abstract_stock
-                    or s_emotion in ("shocked", "comedy", "roast", "overacting", "laughing", "angry", "confused", "funny", "headache", "crying", "fake_shock", "mock", "smug")
                     or s_intent in ("reaction", "meme", "roast", "comedy")
-                    or any(k in visual_query.lower() for k in ("meme", "reaction", "roast", "comedy", "funny", "shocked", "brahmanandam"))
-                    or bool(match_emotion_from_text(assigned_narration))
+                    or any(k in visual_query.lower() for k in ("meme", "reaction", "roast", "comedy", "funny", "brahmanandam", "ali "))
                 )
-                is_roast_context = any(k in f"{topic} {topic_category}".lower() for k in ("roast", "sarcas", "funny", "troll", "entertainment", "reality"))
-                # Bigg Boss videos must strictly use authentic contestants, host, and house b-roll - ZERO external movie memes!
-                max_memes = 0 if is_bb_scene else (3 if is_roast_context else 2)
+                topic_str = f"{topic} {topic_category}".lower()
+                is_roast_or_sarcastic = any(k in topic_str for k in ("roast", "రోస్ట్", "sarcas", "troll", "ట్రోల్", "comedy", "కామెడీ", "funny"))
+                is_movie_review_roast = any(k in topic_str for k in ("review", "రివ్యూ")) and is_roast_or_sarcastic
+                is_pure_movie_or_ent = any(k in topic_str for k in ("cinema", "entertainment", "movie", "ott", "box office", "సినిమా", "tollywood")) and not (is_roast_or_sarcastic or is_movie_review_roast)
+
+                # User Rule: For Bigg Boss, never inject random movie comedy memes; use authentic promo frames & contestant stills.
+                if is_bb_scene or is_pure_movie_or_ent:
+                    max_memes = 0
+                elif is_roast_or_sarcastic or is_movie_review_roast:
+                    max_memes = 1
+                else:
+                    max_memes = 0
                 with hash_lock:
                     can_use_meme = is_meme_worthy and len(used_memes) < max_memes
                     meme_path = get_reaction_meme(f"{s_emotion} {visual_query} {assigned_narration}", used_memes=used_memes) if can_use_meme else None
@@ -3747,28 +4030,231 @@ def download_images_from_visual_plan(
             print(f"🔄 Re-routed abstract stock query to realistic entity query: '{visual_query}'")
 
         # ------------------------------------------------------------
-        # TIER 1.3: LIVE TELUGU NEWS PORTAL PHOTOS & EPISODE STILLS (PRIORITIZED ONLINE MEDIA)
+        # TIER 1.25: DYNAMIC CONTESTANT ACTION GALLERY (AUTHENTIC MULTI-IMAGE EPISODE STILLS)
+        # Prioritize clean verified contestant photos BEFORE promo YouTube thumbnails.
         # ------------------------------------------------------------
         is_current_bb = bool(
             is_bb_scene
             or any("bigg boss" in str(x).lower() for x in (global_entity_name, visual_query, s_primary_ent, entity_name))
         )
-        max_news_allowed = 8 if aspect_ratio == "9:16" else 10
+        max_gallery_allowed = 4
+        with hash_lock:
+            can_use_gallery = len(used_gallery_images) < max_gallery_allowed
+        wants_episode_action_still = any(k in visual_query.lower() for k in ("stage", "task", "confrontation", "nominations", "clash", "housemates", "promo", "wide-angle", "overhead"))
+
+        def _try_contestant_gallery_still():
+            if not (is_bb_scene and can_use_gallery and (fallback_contestant or local_contestant) and not wants_episode_action_still):
+                return None
+            try:
+                c_info = fallback_contestant or (local_contestant[0], local_contestant[1], c_canon if 'c_canon' in locals() and c_canon else local_contestant[0])
+                cg_slug, cg_path, cg_name = c_info[0], c_info[1], c_info[2]
+                with hash_lock:
+                    is_contestant_already_featured = cg_slug in used_gallery_contestants
+                if cg_path and cg_path.exists() and cg_path.stat().st_size > 5000 and not is_contestant_already_featured:
+                    try:
+                        from tools.ocr_guard import check_asset_prior_seasons
+                        ocr_ok, _, ocr_rej = check_asset_prior_seasons(cg_path, is_bb=True)
+                        if not ocr_ok:
+                            print(f"🚫 [Contestant Gallery OCR Reject] {cg_path.name}: {ocr_rej}")
+                            cg_path = None
+                    except Exception:
+                        pass
+                if cg_path and cg_path.exists() and cg_path.stat().st_size > 5000 and not is_contestant_already_featured:
+                    cg_str = str(cg_path)
+                    cg_h = image_hash(cg_path)
+                    cg_dh = image_dhash(cg_path)
+                    with hash_lock:
+                        already_g = (
+                            (cg_str in used_harvested_paths)
+                            or (cg_path.name in used_harvested_paths)
+                            or (cg_h and cg_h in used_hashes)
+                            or (cg_dh and is_perceptual_duplicate(cg_dh, used_dhashes, max_dist=7))
+                            or (len(used_gallery_images) >= max_gallery_allowed)
+                        )
+                        if not already_g:
+                            used_harvested_paths.add(cg_str)
+                            used_harvested_paths.add(cg_path.name)
+                            used_gallery_images.add(cg_str)
+                            used_gallery_contestants.add(cg_slug)
+                            if cg_h:
+                                used_hashes.add(cg_h)
+                            if cg_dh:
+                                used_dhashes.append(cg_dh)
+                    if not already_g:
+                        shutil.copy2(cg_path, destination)
+                        try:
+                            clean_and_crop_image(destination, aspect_ratio=aspect_ratio)
+                            post_h = image_hash(destination)
+                            post_dh = image_dhash(destination)
+                            with hash_lock:
+                                if post_h:
+                                    used_hashes.add(post_h)
+                                if post_dh:
+                                    used_dhashes.append(post_dh)
+                        except Exception:
+                            pass
+                        try:
+                            from data.asset_ledger import record_asset
+                            record_asset(
+                                video_id="current",
+                                beat_id=visual_number,
+                                asset_path=str(destination),
+                                source_url=str(cg_path),
+                                tier="TIER_A",
+                                license_name="Contestant Action Gallery",
+                                credit_text=f"Bigg Boss 10 - {cg_name}",
+                                duration_sec=3.0,
+                            )
+                        except Exception:
+                            pass
+                        print(f"🌟 [Contestant Gallery] Visual {visual_number} attached rotating action photo for {cg_name}: {cg_path.name}")
+                        return visual_number, destination
+            except Exception as g_err:
+                print(f"Contestant gallery notice: {g_err}")
+            return None
+
+        # Beat 1 hero shot prioritizes clean contestant/host portrait first
+        if visual_number == 1:
+            g_hit = _try_contestant_gallery_still()
+            if g_hit is not None:
+                return g_hit
+
+        # ------------------------------------------------------------
+        # TIER 1.2: UNIVERSAL TRAILER & PROMO KEYFRAMES (ARTICLE + SCRIPT MATCHED)
+        # Extracts real HD action frames from YouTube promos/trailers and ranks by beat match.
+        # ------------------------------------------------------------
+        max_promo_allowed = 16 if is_longform_run else 14
+        with hash_lock:
+            can_use_promo = len(used_promo_images) < max_promo_allowed
+        article_vctx = _load_article_visual_context(str(topic_ctx or ""))
+        promo_topic_blob = f"{topic_category or ''} {topic_ctx or ''}".lower()
+        is_trailer_or_promo_topic = bool(article_vctx["promo_urls"]) or any(
+            k in promo_topic_blob
+            for k in ("cinema", "movie", "entertainment", "tollywood", "review", "roast", "sarcas", "comedy", "tech", "gadget", "mobile", "phone", "viral", "news", "story", "history", "fact", "mystery", "general")
+        )
+        if (is_current_bb or is_trailer_or_promo_topic) and can_use_promo:
+            try:
+                from tools.promo_video_harvester import harvest_promo_visuals, harvest_trailer_and_promo_keyframes
+                target_ent = s_primary_ent or entity_name or (c_canon if 'c_canon' in locals() and c_canon else '')
+                promo_stills = []
+                # 1. Zero-URL embedded YouTube promo extraction from verified articles
+                for emb_url in article_vctx["promo_urls"][:2]:
+                    promo_stills.extend(
+                        harvest_trailer_and_promo_keyframes(
+                            emb_url,
+                            max_frames=12,
+                            is_bb=is_current_bb,
+                        )
+                    )
+                    if len(promo_stills) >= 16:
+                        break
+                # 2. Automatic YouTube promo/trailer/viral video search anchored to entity + article context
+                if len(promo_stills) < 6:
+                    if is_current_bb:
+                        promo_search_str = f"Star Maa Bigg Boss Telugu 10 {target_ent} promo".strip()
+                    elif any(m in promo_topic_blob for m in ("cinema", "movie", "tollywood", "trailer", "teaser")):
+                        promo_search_str = f"{target_ent or topic_ctx} official trailer promo".strip()
+                    else:
+                        promo_search_str = f"{s_search_query or target_ent or topic_ctx}".strip()
+                    promo_stills.extend(
+                        harvest_trailer_and_promo_keyframes(
+                            promo_search_str,
+                            max_frames=16 if is_longform_run else 10,
+                            is_bb=is_current_bb,
+                        )
+                    )
+                if len(promo_stills) < 6 and is_current_bb and target_ent:
+                    # Top up from current-week general Star Maa BB10 official promo pool
+                    promo_stills.extend(
+                        harvest_trailer_and_promo_keyframes(
+                            "Star Maa Bigg Boss Telugu 10 promo",
+                            max_frames=14,
+                            is_bb=True,
+                        )
+                    )
+                if not promo_stills and is_current_bb:
+                    promo_stills = harvest_promo_visuals(
+                        "Star Maa Bigg Boss Telugu 10 promo",
+                        max_results=6,
+                    )
+                if len(promo_stills) < 6 and is_current_bb:
+                    kf_cache_dir = ROOT / "data" / "cache" / "keyframes"
+                    if kf_cache_dir.exists():
+                        for c_kf in sorted(kf_cache_dir.glob("yt_*.jpg"), key=lambda x: x.stat().st_mtime, reverse=True)[:16]:
+                            if c_kf not in promo_stills:
+                                promo_stills.append(c_kf)
+
+                beat_match_query = " ".join(
+                    part for part in (target_ent, visual_query, article_vctx["headline_anchor"][:60]) if part
+                ).strip()[:120]
+                ps, rel_score = _select_best_promo_frame(
+                    promo_stills,
+                    match_query=beat_match_query,
+                    is_current_bb=is_current_bb,
+                    used_harvested_paths=used_harvested_paths,
+                    used_hashes=used_hashes,
+                    used_dhashes=used_dhashes,
+                    hash_lock=hash_lock,
+                    used_promo_images=used_promo_images,
+                    max_promo_allowed=max_promo_allowed,
+                )
+                if ps is not None:
+                    shutil.copy2(ps, destination)
+                    try:
+                        clean_and_crop_image(destination, aspect_ratio=aspect_ratio)
+                        post_h = image_hash(destination)
+                        post_dh = image_dhash(destination)
+                        with hash_lock:
+                            if post_h:
+                                used_hashes.add(post_h)
+                            if post_dh:
+                                used_dhashes.append(post_dh)
+                    except Exception:
+                        pass
+                    try:
+                        from data.asset_ledger import record_asset
+                        record_asset(
+                            video_id="current",
+                            beat_id=visual_number,
+                            asset_path=str(destination),
+                            source_url=str(ps),
+                            tier="TIER_A",
+                            license_name="Broadcast Promo Fair Dealing",
+                            credit_text="Official Promo Keyframe",
+                            duration_sec=3.0,
+                        )
+                    except Exception:
+                        pass
+                    print(f"📺 [Promo Beat Match {rel_score:.2f}] Visual {visual_number} picked {ps.name} for '{beat_match_query[:55]}'")
+                    return visual_number, destination
+            except Exception as p_err:
+                print(f"Promo video harvester notice: {p_err}")
+
+        # Beats 2+ fall back to clean Contestant Gallery stills BEFORE hitting web portal scraping
+        if visual_number >= 2:
+            g_hit = _try_contestant_gallery_still()
+            if g_hit is not None:
+                return g_hit
+
+        # ------------------------------------------------------------
+        # TIER 1.3: LIVE TELUGU NEWS PORTAL PHOTOS & EPISODE STILLS (PRIORITIZED ONLINE MEDIA)
+        # ------------------------------------------------------------
+        max_news_allowed = 4
         with hash_lock:
             can_use_news = len(used_news_images) < max_news_allowed
         if can_use_news and (is_current_bb or topic_category in ("entertainment", "reality", "news", "technology", "general")):
             try:
-                from tools.news_media_harvester import harvest_news_images
-                from tools.ocr_guard import scan_images_ocr
+                from tools.news_media_harvester import harvest_news_images, sanitize_search_query
                 clean_ent = s_primary_ent or entity_name or ""
+                v_short = sanitize_search_query(visual_query)
                 if is_current_bb:
-                    news_search_str = f"Bigg Boss Telugu 10 {clean_ent} {visual_query}".strip()
+                    news_search_str = f"Bigg Boss Telugu 10 {clean_ent} {v_short}".strip()
                 else:
-                    news_search_str = f"{clean_ent} {visual_query}".strip()
+                    news_search_str = f"{clean_ent} {v_short}".strip()
 
                 news_photos = harvest_news_images(
                     news_search_str,
-                    max_images=6,
+                    max_images=4,
                     is_bb=is_current_bb,
                     entity_hint=clean_ent,
                 )
@@ -3777,25 +4263,33 @@ def download_images_from_visual_plan(
                         continue
                     np_str = str(np)
                     with hash_lock:
-                        if np_str in used_harvested_paths or len(used_news_images) >= max_news_allowed:
+                        if np_str in used_harvested_paths or np.name in used_harvested_paths or len(used_news_images) >= max_news_allowed:
                             continue
 
-                    # Anti-spam OCR filter (reject dating, girlfriend, casino, software screenshots, promo ads)
-                    ocr_txt = ""
+                    # Comprehensive Anti-Spam / Anti-Ad / Season Guard OCR verification
                     try:
-                        from tools.ocr_guard import scan_images_ocr
-                        ocr_dict = scan_images_ocr([np])
-                        ocr_txt = (ocr_dict.get(str(np)) or "").lower()
+                        from tools.ocr_guard import check_asset_prior_seasons
+                        is_clean, ocr_txt, reject_reason = check_asset_prior_seasons(np, is_bb=is_current_bb)
+                        if not is_clean:
+                            print(f"⚠️ [News Media OCR] Disqualified candidate {np.name}: {reject_reason}")
+                            continue
                     except Exception:
-                        ocr_txt = ""
-                    spam_ad_terms = ("girlfriend", "dating", "ai character", "create your own", "sign up", "free account", "explore ai", "companion", "casino", "betting", "slot", "discount", "off%")
-                    if ocr_txt and any(sp in ocr_txt for sp in spam_ad_terms):
-                        print(f"⚠️ [News Media OCR] Disqualified ad/spam image: {np.name}")
+                        pass
+
+                    if _is_too_dark_image(np, min_mean_luma=42.0):
+                        print(f"⚠️ [News Media Dark Guard] Rejected dark/silhouette image: {np.name}")
+                        continue
+                    if any(bad in np_str.lower() for bad in ("gulte", "gethucinema", "wedding", "bride", "groom", "puja", "durga", "sukumar", "troll")):
+                        print(f"⚠️ [News Media Filter] Rejected noisy portal/off-topic image: {np.name}")
                         continue
 
-                    # Multimodal relevance filter: verify with Gemini Vision
+                    # Multimodal relevance filter: Gemini Vision + SigLIP2 guard against unrelated celebrity/puja/wedding photos
                     if not verify_visual_with_gemini(str(np), visual_query):
                         print(f"⚠️ [News Media Verifier] Rejected irrelevant image {np.name} for query '{visual_query}'")
+                        continue
+                    news_siglip = score_visual_relevance(str(np), f"{clean_ent} {visual_query}".strip(), allow_meme_shortcut=False)
+                    if news_siglip < 0.24:
+                        print(f"⚠️ [News Media SigLIP] Rejected low-relevance image {np.name} (score={news_siglip:.2f} < 0.24)")
                         continue
 
                     n_h = image_hash(np)
@@ -3803,12 +4297,14 @@ def download_images_from_visual_plan(
                     with hash_lock:
                         already = (
                             (np_str in used_harvested_paths)
+                            or (np.name in used_harvested_paths)
                             or (n_h and n_h in used_hashes)
                             or (n_dh and is_perceptual_duplicate(n_dh, used_dhashes, max_dist=7))
                             or (len(used_news_images) >= max_news_allowed)
                         )
                         if not already:
                             used_harvested_paths.add(np_str)
+                            used_harvested_paths.add(np.name)
                             used_news_images.add(np_str)
                             if n_h:
                                 used_hashes.add(n_h)
@@ -3833,7 +4329,7 @@ def download_images_from_visual_plan(
                                 video_id="current",
                                 beat_id=visual_number,
                                 asset_path=str(destination),
-                                source_url="telugu_news_media_harvester",
+                                source_url=str(np),
                                 tier="TIER_A",
                                 license_name="Editorial News Fair Dealing",
                                 credit_text="Verified Telugu News Media",
@@ -3846,72 +4342,39 @@ def download_images_from_visual_plan(
             except Exception as n_err:
                 print(f"News media harvester notice: {n_err}")
 
-        # ------------------------------------------------------------
-        # TIER 1.25: OFFICIAL STAR MAA YOUTUBE PROMO FRAMES (BIGG BOSS TELUGU 10 HD STILLS)
-        # ------------------------------------------------------------
-        max_promo_allowed = target_count
-        with hash_lock:
-            can_use_promo = len(used_promo_images) < max_promo_allowed
-        if is_current_bb and can_use_promo:
+        # ============================================================
+        # TIER 1.5: LONG-FORM 16:9 HD VIDEO B-ROLL (PEXELS MOTION CLIPS)
+        # ============================================================
+        if is_longform_run and not is_bb_scene and (visual_number % 2 == 0 or not is_entity):
             try:
-                from tools.promo_video_harvester import harvest_promo_visuals
-                target_ent = s_primary_ent or entity_name or (c_canon if 'c_canon' in locals() else '')
-                promo_search_str = f"Star Maa Bigg Boss Telugu 10 {target_ent} promo".strip()
-                promo_stills = harvest_promo_visuals(promo_search_str, max_results=6)
-                for ps in promo_stills:
-                    if not ps.exists() or ps.stat().st_size < 8000:
-                        continue
-                    ps_str = str(ps)
+                v_query = s_search_query or concise_q or visual_query
+                v_info = search_pexels_video(v_query, orientation=orientation)
+                if v_info and v_info.get("download_url"):
+                    v_url = str(v_info["download_url"])
                     with hash_lock:
-                        if ps_str in used_harvested_paths or len(used_promo_images) >= max_promo_allowed:
-                            continue
-                    p_h = image_hash(ps)
-                    p_dh = image_dhash(ps)
-                    with hash_lock:
-                        already = (
-                            (ps_str in used_harvested_paths)
-                            or (p_h and p_h in used_hashes)
-                            or (p_dh and is_perceptual_duplicate(p_dh, used_dhashes, max_dist=7))
-                            or (len(used_promo_images) >= max_promo_allowed)
-                        )
-                        if not already:
-                            used_harvested_paths.add(ps_str)
-                            used_promo_images.add(ps_str)
-                            if p_h:
-                                used_hashes.add(p_h)
-                            if p_dh:
-                                used_dhashes.append(p_dh)
-                    if not already:
-                        shutil.copy2(ps, destination)
-                        try:
-                            clean_and_crop_image(destination, aspect_ratio=aspect_ratio)
-                            post_h = image_hash(destination)
-                            post_dh = image_dhash(destination)
-                            with hash_lock:
-                                if post_h:
-                                    used_hashes.add(post_h)
-                                if post_dh:
-                                    used_dhashes.append(post_dh)
-                        except Exception:
-                            pass
+                        already_v = v_url in claimed_urls
+                        if not already_v:
+                            claimed_urls.add(v_url)
+                    if not already_v and download_video_clip(v_info, video_dest):
+                        extract_video_frame(video_dest, destination)
                         try:
                             from data.asset_ledger import record_asset
                             record_asset(
                                 video_id="current",
                                 beat_id=visual_number,
-                                asset_path=str(destination),
-                                source_url="star_maa_youtube_promo",
+                                asset_path=str(video_dest),
+                                source_url=v_url,
                                 tier="TIER_A",
-                                license_name="Broadcast Promo Fair Dealing",
-                                credit_text="Star Maa Official Promo",
-                                duration_sec=3.0,
+                                license_name="Pexels License (Free)",
+                                credit_text=v_info.get("user", "Pexels Video"),
+                                duration_sec=6.0,
                             )
                         except Exception:
                             pass
-                        print(f"📺 [Star Maa Promo] Visual {visual_number} attached official broadcast promo frame: {ps.name}")
-                        return visual_number, destination
-            except Exception as p_err:
-                print(f"Promo video harvester notice: {p_err}")
+                        print(f"🎥 [Long-Form B-Roll] Visual {visual_number} attached Pexels HD clip -> {video_dest.name}")
+                        return visual_number, video_dest
+            except Exception as broll_err:
+                print(f"Long-form B-roll notice for Visual {visual_number}: {broll_err}")
 
         # ============================================================
         # TIER 2: FRESH MULTI-SOURCE WEB & EDITORIAL SEARCH (FOR ANY TOPIC)
@@ -3964,6 +4427,21 @@ def download_images_from_visual_plan(
                 # Negative keyword, collision & quality filtering
                 clean_cands = []
                 for c in cand_pool:
+                    c_url = c.get("image_url", "")
+                    try:
+                        from data.negative_ledger import get_negative_ledger
+                        neg_ledger = get_negative_ledger()
+                        if c_url:
+                            banned_u, r_u = neg_ledger.is_url_banned(c_url)
+                            if banned_u:
+                                print(f"🚫 NegativeLedger filtered candidate URL for Visual {visual_number}: {c_url[:55]} ({r_u})")
+                                continue
+                            banned_d, r_d = neg_ledger.is_domain_banned(c_url)
+                            if banned_d:
+                                print(f"🚫 NegativeLedger filtered candidate DOMAIN for Visual {visual_number}: {c_url[:55]} ({r_d})")
+                                continue
+                    except Exception:
+                        pass
                     if is_blacklisted_candidate(c, target_entity=entity_name, topic_context=topic_ctx):
                         print(f"🚫 Disqualified collision candidate for '{entity_name}': {c.get('title', '')[:55]}")
                         continue
@@ -3973,6 +4451,8 @@ def download_images_from_visual_plan(
                 cand_pool = clean_cands
 
             for candidate in cand_pool:
+                if cancel_event.is_set():
+                    return visual_number, None
                 cand_url = candidate.get("image_url")
                 if not cand_url:
                     continue
@@ -3983,7 +4463,11 @@ def download_images_from_visual_plan(
                         continue
                     claimed_urls.add(cand_url)
 
+                if cancel_event.is_set():
+                    return visual_number, None
                 success = download_image(candidate, destination)
+                if cancel_event.is_set():
+                    return visual_number, None
                 if not success:
                     with hash_lock:
                         claimed_urls.discard(cand_url)
@@ -4007,6 +4491,20 @@ def download_images_from_visual_plan(
                         claimed_urls.discard(cand_url)
                     continue
 
+                # Negative ledger post-crop fingerprint check
+                try:
+                    from data.negative_ledger import get_negative_ledger
+                    neg_ledger = get_negative_ledger()
+                    banned_h, r_h = neg_ledger.is_image_hash_banned(destination)
+                    if banned_h:
+                        print(f"🚫 NegativeLedger rejected cropped visual {visual_number}: {r_h}")
+                        destination.unlink(missing_ok=True)
+                        with hash_lock:
+                            claimed_urls.discard(cand_url)
+                        continue
+                except Exception:
+                    pass
+
                 # Perceptual hash & SHA256 deduplication
                 f_hash = image_hash(destination)
                 f_dhash = image_dhash(destination)
@@ -4021,7 +4519,15 @@ def download_images_from_visual_plan(
                         claimed_urls.discard(cand_url)
                         continue
 
+                if _is_too_dark_image(destination, min_mean_luma=40.0):
+                    print(f"⚠️ [Web Media Dark Guard] Rejected dark/silhouette image for Visual {visual_number}: '{cand_url[:60]}'")
+                    destination.unlink(missing_ok=True)
+                    with hash_lock:
+                        claimed_urls.discard(cand_url)
+                    continue
+
                 # Multimodal Gemini Vision & Non-Telugu / Foreign Script & Anime Filter
+                # Run full Gemini Vision verification for Bigg Boss / strict entity closeups (including long-form entity photos)
                 if is_bb_scene or is_entity:
                     # Quick OCR check for foreign non-Telugu scripts (Bengali / Devanagari) or anime / political podcast text
                     try:
@@ -4035,26 +4541,41 @@ def download_images_from_visual_plan(
                             with hash_lock:
                                 claimed_urls.discard(cand_url)
                             continue
+                        from data.negative_ledger import get_negative_ledger
+                        neg_ledger = get_negative_ledger()
+                        b_ocr, r_ocr = neg_ledger.is_ocr_text_banned(ocr_txt)
+                        if b_ocr:
+                            print(f"🚫 NegativeLedger OCR rejected visual {visual_number}: {r_ocr}")
+                            destination.unlink(missing_ok=True)
+                            with hash_lock:
+                                claimed_urls.discard(cand_url)
+                            continue
                     except Exception:
                         pass
 
                     # Gemini Vision relevance verification
-                    is_verified = verify_visual_with_gemini(str(destination), f"{entity_name or s_primary_ent} in Telugu Bigg Boss 10")
+                    if cancel_event.is_set():
+                        return visual_number, None
+                    vision_target = f"{entity_name or s_primary_ent} in Telugu Bigg Boss 10" if is_bb_scene else (f"{entity_name or s_primary_ent} {concise_q}".strip() or visual_query)
+                    is_verified = verify_visual_with_gemini(str(destination), vision_target)
+                    if cancel_event.is_set():
+                        return visual_number, None
                     if not is_verified:
                         print(f"🚫 [Gemini Vision Rejected] Visual {visual_number} candidate failed relevance for '{entity_name or s_primary_ent}': '{cand_url[:60]}'")
                         destination.unlink(missing_ok=True)
                         with hash_lock:
                             claimed_urls.discard(cand_url)
                         continue
-
-                # Relevance check: calibrated threshold for real web photography
-                rel_score = score_visual_relevance(str(destination), concise_q)
-                if rel_score < 0.18 and rel_score > 0.0:
-                    print(f"⚠️ Media candidate rejected (SigLIP score {rel_score:.4f} < 0.18): '{cand_url[:60]}'")
-                    destination.unlink(missing_ok=True)
-                    with hash_lock:
-                        claimed_urls.discard(cand_url)
-                    continue
+                    rel_score = 0.85
+                else:
+                    # Relevance check: calibrated threshold for real web photography
+                    rel_score = score_visual_relevance(str(destination), concise_q)
+                    if rel_score < 0.18 and rel_score > 0.0:
+                        print(f"⚠️ Media candidate rejected (SigLIP score {rel_score:.4f} < 0.18): '{cand_url[:60]}'")
+                        destination.unlink(missing_ok=True)
+                        with hash_lock:
+                            claimed_urls.discard(cand_url)
+                        continue
 
                 with hash_lock:
                     if f_hash:
@@ -4263,6 +4784,21 @@ def download_images_from_visual_plan(
         if video_dest.exists() and video_dest.stat().st_size > 5000:
             return visual_number, video_dest
 
+        def create_ambient_gradient_canvas(w_val: int, h_val: int, beat_idx: int = 1):
+            """Creates a high-contrast textured gradient canvas with guaranteed contrast (std_dev > 15, mean_lum > 35)."""
+            try:
+                import numpy as np
+                y_coords = np.linspace(0, 1, h_val, dtype=np.float32)[:, None]
+                x_coords = np.linspace(0, 1, w_val, dtype=np.float32)[None, :]
+                shift = (beat_idx * 17) % 30
+                r_arr = np.clip(25 + shift + 35 * x_coords + 25 * y_coords, 0, 255).astype(np.uint8)
+                g_arr = np.clip(35 + shift + 40 * (1 - y_coords) + 30 * x_coords, 0, 255).astype(np.uint8)
+                b_arr = np.clip(70 + shift + 55 * y_coords + 35 * (1 - x_coords), 0, 255).astype(np.uint8)
+                arr_canvas = np.dstack([r_arr, g_arr, b_arr])
+                return Image.fromarray(arr_canvas, "RGB")
+            except Exception:
+                return Image.new("RGB", (w_val, h_val), color=(35, 45, 85))
+
         # ============================================================
         # TIER 4: AUTHENTIC CONTESTANT / MEME / EDITORIAL PHOTO (LAST RESORT FALLBACK)
         # ============================================================
@@ -4274,8 +4810,8 @@ def download_images_from_visual_plan(
                 if bb_host.exists():
                     av_p = str(bb_host)
 
-            # Check if this beat is comedy / roast / reaction
-            is_comedy_beat = (
+            # Check if this beat is comedy / roast / reaction (ONLY for Bigg Boss or roast/comedy topics)
+            is_comedy_beat = (is_bb_scene or is_roast_or_comedy_topic) and (
                 visual_number % 3 == 0
                 or any(w in str(assigned_narration or visual_query).lower() for w in ["comedy", "roast", "funny", "laugh", "shock", "meme", "fan", "reaction", "clip"])
             )
@@ -4304,9 +4840,17 @@ def download_images_from_visual_plan(
             elif fallback_contestant and fallback_contestant[1].exists():
                 chosen_photo = fallback_contestant[1]
             elif is_bb_scene:
-                bb_stage = ROOT / "assets" / "entities" / "bigg_boss_telugu" / "image.jpg"
-                if bb_stage.exists():
-                    chosen_photo = bb_stage
+                # Check if scene text explicitly mentions a known contestant
+                scene_txt = f"{assigned_narration} {visual_query}".lower()
+                c_match = find_local_contestant_image(scene_txt)
+                if c_match and c_match[1].exists():
+                    chosen_photo = c_match[1]
+                else:
+                    bb_stage = ROOT / "data" / "stage" / "bigg_boss_stage.jpg"
+                    if not bb_stage.exists():
+                        bb_stage = ROOT / "assets" / "entities" / "bigg_boss_telugu" / "image.jpg"
+                    if bb_stage.exists():
+                        chosen_photo = bb_stage
 
             if chosen_photo and chosen_photo.exists():
                 shutil.copy2(chosen_photo, destination)
@@ -4336,84 +4880,60 @@ def download_images_from_visual_plan(
                     print(f"✅ Visual {visual_number} saved via clean authentic photo ({chosen_photo.name}) -> {destination.name}")
                     return visual_number, destination
 
-            # Only as absolute emergency if no photo/meme exists at all:
-            from agents.typography_card import generate_typography_card
-            headline = assigned_narration or visual_query or f"Scene {visual_number}"
-            b_lbl = f"{loc_c[0].upper().replace('_', ' ')} • BIGG BOSS 10" if loc_c else ("BIGG BOSS TELUGU 10" if is_bb_scene else "TOPIC HIGHLIGHT")
-            if generate_typography_card(
-                headline_text=headline,
-                output_path=str(destination),
-                topic_category=topic_category or "general",
-                aspect_ratio=aspect_ratio,
-                badge_label=b_lbl,
-                avatar_image_path=av_p,
-                subtext="Bigg Boss Telugu 10 • Reality Update" if is_bb_scene else None,
-            ):
-                if destination.exists() and destination.stat().st_size > 3000:
-                    return visual_number, destination
+            # Never return empty dark gradient boxes from per-scene worker; let post-batch pass fill with real BB10 promo/contestant stills
+            return visual_number, None
         except Exception as card_err:
             print(f"⚠️ Photo fallback notice for Visual {visual_number}: {card_err}")
 
+        return visual_number, None
 
-
-        # If typography card fails, try non-AI photo fallback or graceful canvas
-        try:
-            from PIL import Image, ImageDraw
-            w = 1080 if aspect_ratio in ("9:16", "1:1") else 1920
-            h = 1920 if aspect_ratio == "9:16" else 1080
-            if aspect_ratio == "1:1":
-                w, h = 1080, 1080
-            canvas = Image.new("RGB", (w, h), color=(15, 23, 42))
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            canvas.save(destination, "JPEG", quality=90)
-            file_hash = image_hash(destination)
-            with hash_lock:
-                if file_hash:
-                    used_hashes.add(file_hash)
-            return visual_number, destination
-        except Exception as canvas_err:
-            fb = Image.new("RGB", (720, 1280 if aspect_ratio == "9:16" else 720), color=(10, 15, 30))
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            fb.save(destination, "JPEG")
-            return visual_number, destination
-
-    # Parallel download workers (optimized for high throughput)
-    workers = min(5, target_count)
+    # Cool-mode parallel download workers (max 2 to prevent CPU/thermal spikes)
+    workers = min(2, target_count)
     print(f"Downloading {target_count} visuals in parallel with {workers} worker threads...")
     results_map = {}
 
-    with ThreadPoolExecutor(max_workers=workers) as executor:
+    executor = ThreadPoolExecutor(max_workers=workers)
+    batch_timeout = 120 if is_longform_run else 75
+    try:
         futures = {
             executor.submit(process_single_visual, (num, q)): num
             for num, q in enumerate(visuals, start=1)
         }
-        for future in as_completed(futures):
-            num = futures[future]
-            try:
-                v_num, dest = future.result(timeout=45)
-                if dest and dest.exists():
-                    results_map[v_num] = dest
-            except Exception as e:
-                print(f"Visual {num} download warning: {e}")
-
-            if progress_callback:
-                done_count = len(results_map)
-                pct = min(54, 35 + int((done_count / max(1, target_count)) * 18))
+        try:
+            for future in as_completed(futures, timeout=batch_timeout):
+                num = futures[future]
                 try:
-                    progress_callback(pct, text=f"Sourcing visuals ({done_count}/{target_count} scenes ready)...")
-                except TypeError:
+                    v_num, dest = future.result(timeout=5)
+                    if dest and dest.exists():
+                        results_map[v_num] = dest
+                except Exception as e:
+                    print(f"Visual {num} download warning: {e}")
+
+                if progress_callback:
+                    done_count = len(results_map)
+                    pct = min(54, 35 + int((done_count / max(1, target_count)) * 18))
                     try:
-                        progress_callback(pct)
+                        progress_callback(pct, text=f"Sourcing visuals ({done_count}/{target_count} scenes ready)...")
+                    except TypeError:
+                        try:
+                            progress_callback(pct)
+                        except Exception:
+                            pass
                     except Exception:
                         pass
-                except Exception:
-                    pass
+        except TimeoutError:
+            cancel_event.set()
+            print(f"⚠️ [Visual Sourcing] Batch timeout ({batch_timeout}s) reached; proceeding with {len(results_map)}/{target_count} visuals and filling remaining via instant fallback.")
+    finally:
+        cancel_event.set()
+        executor.shutdown(wait=False, cancel_futures=True)
+        time.sleep(0.25)
 
     # Fallback Handling: Canva Editorial Card for Reality/Celebrities, Dynamic FLUX for General, Typography Card
-    for num in range(1, target_count + 1):
+    def _resolve_missing_visual(num: int):
         dest = ASSETS_DIR / f"{num}.jpg"
         video_dest = ASSETS_DIR / f"{num}.mp4"
-        if num not in results_map or not dest.exists():
+        if num not in results_map or (not dest.exists() and not (video_dest.exists() and video_dest.stat().st_size > 10000)):
             applied = False
             from utils.season_guard import is_bigg_boss_topic
             is_bb_mode = is_bigg_boss_topic(topic or "") or "bigg boss" in str(topic_category).lower()
@@ -4433,47 +4953,77 @@ def download_images_from_visual_plan(
                         except Exception:
                             pass
                     
-                    loc_c = find_local_contestant_image(f"{b_main_ent} {section_narrations.get(num, '')}")
-                    if not loc_c and topic_person_slug:
-                        loc_c = find_local_contestant_image(topic_person_slug)
-                    
-                    # Alternate comedic/roast beats with iconic Telugu comedy memes
-                    is_comedy_beat = (
-                        num % 3 == 0
-                        or any(w in section_narrations.get(num, '').lower() for w in ["comedy", "roast", "funny", "laugh", "shock", "meme", "fan", "reaction", "clip"])
-                    )
-                    meme_chosen = None
-                    if is_comedy_beat:
-                        try:
-                            from tools.meme_manager import get_relevant_reaction_meme, record_used_meme
-                            meme_chosen = get_relevant_reaction_meme(
-                                section_narrations.get(num, "") or topic or "", tone="roast", scene_idx=num
-                            )
-                        except Exception:
-                            pass
-
                     src_photo = None
-                    if meme_chosen and Path(meme_chosen).exists():
-                        src_photo = Path(meme_chosen)
-                        try:
-                            from tools.meme_manager import record_used_meme
-                            record_used_meme(src_photo.name)
-                        except Exception:
-                            pass
-                    elif loc_c and Path(loc_c[1]).exists():
-                        src_photo = Path(loc_c[1])
-                    else:
-                        swetha_ref = ROOT / "reference_assets" / "contestants" / "swetha.jpg"
-                        sudheer_ref = ROOT / "reference_assets" / "contestants" / "sudheer_reddy.jpg"
-                        bb_host = ROOT / "reference_assets" / "contestants" / "akkineni_nagarjuna.jpg"
-                        bb_stage = ROOT / "assets" / "entities" / "bigg_boss_telugu" / "image.jpg"
-                        brahmi_ref = ROOT / "assets" / "memes" / "brahmi_shocked.jpg"
-                        for cand_p in [swetha_ref, sudheer_ref, bb_host, bb_stage, brahmi_ref]:
-                            if cand_p.exists():
-                                src_photo = cand_p
+                    kf_dir = ROOT / "data" / "cache" / "keyframes"
+                    if kf_dir.exists():
+                        from tools.ocr_guard import check_asset_prior_seasons
+                        for kf in sorted(kf_dir.glob("yt_*.jpg"), key=lambda f: f.stat().st_mtime, reverse=True):
+                            if _is_too_dark_image(kf, min_mean_luma=22.0):
+                                continue
+                            kh = image_hash(kf)
+                            kdh = image_dhash(kf)
+                            with hash_lock:
+                                already_k = (kh and kh in used_hashes) or (kdh and is_perceptual_duplicate(kdh, used_dhashes, max_dist=12))
+                            if already_k:
+                                continue
+                            ok_ocr, _, _ = check_asset_prior_seasons(kf, is_bb=True, allow_current_promo_bug=True)
+                            if ok_ocr:
+                                src_photo = kf
                                 break
 
+                    if not src_photo:
+                        loc_c = find_local_contestant_image(f"{b_main_ent} {section_narrations.get(num, '')}", used_hashes=used_hashes, used_dhashes=used_dhashes)
+                        if not loc_c and topic_person_slug:
+                            loc_c = find_local_contestant_image(topic_person_slug, used_hashes=used_hashes, used_dhashes=used_dhashes)
+                        
+                        # Alternate comedic/roast beats with iconic Telugu comedy memes
+                        is_comedy_beat = (
+                            num % 3 == 0
+                            or any(w in section_narrations.get(num, '').lower() for w in ["comedy", "roast", "funny", "laugh", "shock", "meme", "fan", "reaction", "clip"])
+                        )
+                        meme_chosen = None
+                        if is_comedy_beat:
+                            try:
+                                from tools.meme_manager import get_relevant_reaction_meme, record_used_meme
+                                meme_chosen = get_relevant_reaction_meme(
+                                    section_narrations.get(num, "") or topic or "", tone="roast", scene_idx=num
+                                )
+                            except Exception:
+                                pass
+
+                        if meme_chosen and Path(meme_chosen).exists():
+                            src_photo = Path(meme_chosen)
+                            try:
+                                from tools.meme_manager import record_used_meme
+                                record_used_meme(src_photo.name)
+                            except Exception:
+                                pass
+                        elif loc_c and Path(loc_c[1]).exists():
+                            src_photo = Path(loc_c[1])
+                        else:
+                            cand_scene_txt = f"{section_narrations.get(num, '')} {topic}".strip()
+                            loc_cand = find_local_contestant_image(cand_scene_txt, used_hashes=used_hashes, used_dhashes=used_dhashes)
+                            if loc_cand and Path(loc_cand[1]).exists():
+                                src_photo = Path(loc_cand[1])
+                            else:
+                                bb_stage_p = ROOT / "data" / "stage" / "bigg_boss_stage.jpg"
+                                bb_stage = ROOT / "assets" / "entities" / "bigg_boss_telugu" / "image.jpg"
+                                brahmi_ref = ROOT / "assets" / "memes" / "brahmi_shocked.jpg"
+                                for cand_p in [bb_stage_p, bb_stage, brahmi_ref]:
+                                    if cand_p.exists():
+                                        ch = image_hash(cand_p)
+                                        if not ch or ch not in used_hashes:
+                                            src_photo = cand_p
+                                            break
+
                     if src_photo and src_photo.exists():
+                        sh = image_hash(src_photo)
+                        sdh = image_dhash(src_photo)
+                        with hash_lock:
+                            if sh:
+                                used_hashes.add(sh)
+                            if sdh:
+                                used_dhashes.append(sdh)
                         shutil.copy2(src_photo, dest)
                         clean_and_crop_image(dest, aspect_ratio=aspect_ratio)
                         if dest.exists() and dest.stat().st_size > 3000:
@@ -4487,25 +5037,11 @@ def download_images_from_visual_plan(
                             results_map[num] = dest
                             applied = True
                             print(f"  ✓ Sourced authentic clean visual for Scene {num} -> {src_photo.name}")
-                    elif aspect_ratio != "9:16":
-                        # Absolute emergency fallback only for 16:9 landscape explainers
-                        from agents.typography_card import generate_typography_card
-                        headline = section_narrations.get(num, "") or (visuals[num - 1] if num - 1 < len(visuals) else f"Scene {num}")
-                        if generate_typography_card(
-                            headline_text=headline,
-                            output_path=str(dest),
-                            topic_category="entertainment",
-                            aspect_ratio=aspect_ratio,
-                            badge_label=f"{loc_c[0].upper().replace('_', ' ')} • BIGG BOSS 10" if loc_c else "BIGG BOSS TELUGU 10",
-                            avatar_image_path=str(loc_c[1]) if loc_c else None,
-                            subtext="Bigg Boss Telugu 10 • Reality Update",
-                        ):
-                            results_map[num] = dest
-                            applied = True
+                    # Never save blank ambient gradient canvases for missing visuals; real-media cascade handles below
                 except Exception as card_err:
                     print(f"  Visual fallback note: {card_err}")
-            else:
-                # 1b. Attempt dynamic FLUX generation for the specific scene concept
+            elif not is_longform_run and not is_current_bb:
+                # 1b. Attempt dynamic FLUX generation for short-form concepts (blocked on long-form & Bigg Boss to prevent random AI characters)
                 try:
                     from config.settings import get_setting
                     from utils.season_guard import resolve_effective_show_context
@@ -4526,13 +5062,14 @@ def download_images_from_visual_plan(
                         except Exception:
                             pass
 
+                    ratio_label = "16:9 widescreen landscape ratio" if aspect_ratio == "16:9" else ("1:1 square ratio" if aspect_ratio == "1:1" else "9:16 vertical ratio")
                     if b_main_ent and b_emo:
-                        clean_p = f"Cinematic {b_main_ent} in {b_emo} expression, {aspect_ratio} vertical ratio, photorealistic, 8k, dramatic lighting, live action photograph, no anime, no cartoon"
+                        clean_p = f"Cinematic {b_main_ent} in {b_emo} expression, {ratio_label}, photorealistic, 8k, dramatic lighting, live action photograph, no anime, no cartoon"
                     elif v_fb_prompt:
                         if v_fb_prompt.lower().startswith("cinematic"):
-                            clean_p = f"{v_fb_prompt}, live action photograph, no anime, no cartoon"
+                            clean_p = f"{v_fb_prompt}, {ratio_label}, live action photograph, no anime, no cartoon"
                         else:
-                            clean_p = f"Cinematic {v_fb_prompt}, {aspect_ratio} vertical ratio, photorealistic, 8k, dramatic lighting, live action photograph, no anime, no cartoon"
+                            clean_p = f"Cinematic {v_fb_prompt}, {ratio_label}, photorealistic, 8k, dramatic lighting, live action photograph, no anime, no cartoon"
                     else:
                         show_ctx = resolve_effective_show_context(
                             topic_or_title=topic or topic_category or "",
@@ -4575,6 +5112,54 @@ def download_images_from_visual_plan(
                 except Exception as dyn_err:
                     print(f"  Dynamic FLUX generation note: {dyn_err}")
 
+            # 1c. Long-Format / 16:9 Real-Media Fallback (Wikimedia Commons + Pexels Stock Photos) before any text/AI card
+            if not applied and (is_longform_run or aspect_ratio == "16:9") and not is_current_bb:
+                try:
+                    import requests as _req
+                    from providers.image import search_wikimedia as _prov_wm, search_pexels_photos as _prov_px
+                    q_base = visuals[num - 1] if num - 1 < len(visuals) else (topic or "documentary")
+                    q_clean = re.sub(r"[^\w\s-]", " ", str(q_base)).strip()
+                    q_words = [w for w in q_clean.split() if len(w) > 2][:4]
+                    q_search = " ".join(q_words) or re.sub(r"[^\w\s-]", " ", str(topic or "history science")).strip()[:50]
+                    cand_urls = []
+                    try:
+                        for wm_hit in (_prov_wm(q_search, max_results=6) or []):
+                            u = wm_hit.get("url") if isinstance(wm_hit, dict) else str(wm_hit)
+                            if u:
+                                cand_urls.append(u)
+                    except Exception:
+                        pass
+                    try:
+                        for px_hit in (_prov_px(q_search, orientation="landscape", per_page=6) or []):
+                            u = px_hit.get("url") if isinstance(px_hit, dict) else str(px_hit)
+                            if u:
+                                cand_urls.append(u)
+                    except Exception:
+                        pass
+                    for cu in cand_urls:
+                        try:
+                            r = _req.get(cu, headers={"User-Agent": "AutoTubeBot/1.0"}, timeout=6)
+                            if r.status_code == 200 and len(r.content) > 5000:
+                                dest.write_bytes(r.content)
+                                clean_and_crop_image(dest, aspect_ratio=aspect_ratio)
+                                fh = image_hash(dest)
+                                fdh = image_dhash(dest)
+                                with hash_lock:
+                                    is_dup = (fh and fh in used_hashes) or (fdh and is_perceptual_duplicate(fdh, used_dhashes, max_dist=10))
+                                    if not is_dup:
+                                        if fh:
+                                            used_hashes.add(fh)
+                                        if fdh:
+                                            used_dhashes.append(fdh)
+                                        results_map[num] = dest
+                                        applied = True
+                                        print(f"  ✓ [Long-Form Real Media] Scene {num} sourced -> {cu[:60]}")
+                                        break
+                        except Exception:
+                            continue
+                except Exception as lf_err:
+                    print(f"  Long-form real media fallback notice: {lf_err}")
+
             # 2. Rule 2: Zero Blank/Text-Only Screens - Single-use Show Interior Fallback
             if not applied:
                 try:
@@ -4609,8 +5194,13 @@ def download_images_from_visual_plan(
 
             # 3. Phase 5 Fallback: Never render text-only typography cards in 9:16 Shorts or Roasts!
             if not applied:
-                is_shorts_or_roast = (aspect_ratio == "9:16") or is_roast_context or is_reality_context
-                if is_shorts_or_roast:
+                top_str = f"{topic} {topic_category}".lower()
+                is_roast_cat = any(k in top_str for k in ("roast", "రోస్ట్", "sarcas", "troll", "ట్రోల్", "comedy", "కామెడీ", "funny"))
+                is_review_roast = any(k in top_str for k in ("review", "రివ్యూ")) and is_roast_cat
+                is_pure_movie = any(k in top_str for k in ("cinema", "entertainment", "movie", "ott", "box office", "సినిమా", "tollywood")) and not (is_roast_cat or is_review_roast)
+                allow_meme_fb = (is_bb_mode or is_roast_cat or is_review_roast) and not is_pure_movie
+
+                if allow_meme_fb:
                     try:
                         # Priority A: Authentic Telugu Reaction Meme
                         from tools.meme_manager import get_reaction_meme
@@ -4624,7 +5214,8 @@ def download_images_from_visual_plan(
                     except Exception as m_fb_err:
                         print(f"  Meme fallback notice: {m_fb_err}")
 
-                    if not applied:
+                is_reality_context = is_bb_mode or any(k in top_str for k in ("bigg boss", "reality", "bb10"))
+                if not applied and (is_bb_mode or is_reality_context):
                         # Priority B: Authentic Show Interior / Host
                         bb_house = ROOT / "assets" / "entities" / "bigg_boss_telugu" / "image.jpg"
                         bb_host = ROOT / "reference_assets" / "contestants" / "akkineni_nagarjuna.jpg"
@@ -4672,6 +5263,16 @@ def download_images_from_visual_plan(
                     )
                 except Exception:
                     pass
+
+    missing_fallback_nums = [
+        num for num in range(1, target_count + 1)
+        if num not in results_map or (not (ASSETS_DIR / f"{num}.jpg").exists() and not (ASSETS_DIR / f"{num}.mp4").exists())
+    ]
+    if missing_fallback_nums:
+        fb_workers = min(2, len(missing_fallback_nums))
+        print(f"🎨 Running parallel visual fallback for {len(missing_fallback_nums)} scenes ({fb_workers} workers)...")
+        with ThreadPoolExecutor(max_workers=fb_workers) as fb_ex:
+            list(fb_ex.map(_resolve_missing_visual, missing_fallback_nums))
 
     # ========================================================
     # HARD NON-EMPTY VERIFICATION CHECK (Section 10a)
@@ -4726,9 +5327,9 @@ def download_images_from_visual_plan(
             # 1. Reality Show / Bigg Boss: Zero Giant Text Cards -> Clean authentic photo or Telugu reaction meme
             if is_bb_mode:
                 try:
-                    loc_c = find_local_contestant_image(f"{headline}")
+                    loc_c = find_local_contestant_image(f"{headline}", used_hashes=used_hashes, used_dhashes=used_dhashes)
                     if not loc_c and topic_person_slug:
-                        loc_c = find_local_contestant_image(topic_person_slug)
+                        loc_c = find_local_contestant_image(topic_person_slug, used_hashes=used_hashes, used_dhashes=used_dhashes)
                     
                     is_comedy_beat = (
                         m_idx % 3 == 0
@@ -4748,25 +5349,52 @@ def download_images_from_visual_plan(
                     elif loc_c and Path(loc_c[1]).exists():
                         src_photo = Path(loc_c[1])
                     else:
-                        swetha_ref = ROOT / "reference_assets" / "contestants" / "swetha.jpg"
-                        bb_host = ROOT / "reference_assets" / "contestants" / "akkineni_nagarjuna.jpg"
-                        bb_stage = ROOT / "assets" / "entities" / "bigg_boss_telugu" / "image.jpg"
-                        for cand_p in [swetha_ref, bb_host, bb_stage]:
-                            if cand_p.exists():
-                                src_photo = cand_p
-                                break
+                        kf_dir = ROOT / "data" / "cache" / "keyframes"
+                        if kf_dir.exists():
+                            for kf in sorted(kf_dir.glob("*.jpg")):
+                                kh = image_hash(kf)
+                                kdh = image_dhash(kf)
+                                with hash_lock:
+                                    already_k = (kh and kh in used_hashes) or (kdh and is_perceptual_duplicate(kdh, used_dhashes, max_dist=10))
+                                if not already_k and not _is_too_dark_image(kf, min_mean_luma=42.0):
+                                    src_photo = kf
+                                    break
+                        if not src_photo:
+                            swetha_ref = ROOT / "reference_assets" / "contestants" / "swetha.jpg"
+                            bb_host = ROOT / "reference_assets" / "contestants" / "akkineni_nagarjuna.jpg"
+                            bb_stage = ROOT / "assets" / "entities" / "bigg_boss_telugu" / "image.jpg"
+                            for cand_p in [swetha_ref, bb_host, bb_stage]:
+                                if cand_p.exists():
+                                    ch = image_hash(cand_p)
+                                    if not ch or ch not in used_hashes:
+                                        src_photo = cand_p
+                                        break
 
                     if src_photo and src_photo.exists():
+                        sh = image_hash(src_photo)
+                        sdh = image_dhash(src_photo)
+                        with hash_lock:
+                            if sh:
+                                used_hashes.add(sh)
+                            if sdh:
+                                used_dhashes.append(sdh)
                         shutil.copy2(src_photo, m_dest)
                         clean_and_crop_image(m_dest, aspect_ratio=aspect_ratio)
+                        mh = image_hash(m_dest)
+                        mdh = image_dhash(m_dest)
+                        with hash_lock:
+                            if mh:
+                                used_hashes.add(mh)
+                            if mdh:
+                                used_dhashes.append(mdh)
                         if m_dest.exists() and m_dest.stat().st_size > 1000:
                             healed = True
                             print(f"  ✓ Emergency authentic visual synthesized -> assets/{m_idx}.jpg ({src_photo.name})")
                 except Exception as c_err:
                     print(f"  Emergency authentic visual notice: {c_err}")
                     healed = False
-            else:
-                # 1b. First attempt fast free text-to-image (Pollinations FLUX/Sana) tailored to scene narration
+            elif not is_longform_run:
+                # 1b. First attempt fast free text-to-image (Pollinations FLUX/Sana) tailored to short-form narration
                 try:
                     from providers.image import generate_pollinations_image
                     flux_prompt = rewrite_query_for_flux(headline, is_explainer=False, show_context=show_ctx, topic_category=topic_category or topic or "general")
@@ -4778,27 +5406,49 @@ def download_images_from_visual_plan(
                 except Exception as f_err:
                     print(f"  FLUX fallback notice: {f_err}")
 
-                # 2. If FLUX fails, generate dynamic context-aware typography card
+                # 2. In Reality / Roast mode, prioritize authentic memes or show stills over typography cards
                 if not healed:
-                    try:
-                        from agents.typography_card import generate_typography_card
-                        healed = generate_typography_card(
-                            headline_text=headline,
-                            output_path=str(m_dest),
-                            topic_category=topic_category or "general",
-                            aspect_ratio=aspect_ratio,
-                            subtext=f"Scene {m_idx} Breakdown",
-                        )
-                    except Exception as h_err:
-                        print(f"  Emergency typography fallback notice: {h_err}")
-                        healed = False
+                    top_str = f"{topic} {topic_category}".lower()
+                    is_roast_cat = any(k in top_str for k in ("roast", "రోస్ట్", "sarcas", "troll", "ట్రోల్", "comedy", "కామెడీ", "funny"))
+                    is_review_roast = any(k in top_str for k in ("review", "రివ్యూ")) and is_roast_cat
+                    is_pure_movie = any(k in top_str for k in ("cinema", "entertainment", "movie", "ott", "box office", "సినిమా", "tollywood")) and not (is_roast_cat or is_review_roast)
+                    allow_emergency_meme = (is_bb_mode or is_roast_cat or is_review_roast) and not is_pure_movie
+
+                    if allow_emergency_meme:
+                        try:
+                            from tools.meme_manager import get_reaction_meme
+                            meme_fb = get_reaction_meme("shocked comedy reaction", used_memes=used_memes)
+                            if meme_fb and meme_fb.exists():
+                                shutil.copy2(meme_fb, m_dest)
+                                clean_and_crop_image(m_dest, aspect_ratio=aspect_ratio)
+                                healed = True
+                                print(f"  ✓ Attached reaction meme fallback -> assets/{m_idx}.jpg")
+                        except Exception as m_err:
+                            print(f"  Meme fallback notice: {m_err}")
+                    else:
+                        try:
+                            from agents.typography_card import generate_typography_card
+                            healed = generate_typography_card(
+                                headline_text=headline,
+                                output_path=str(m_dest),
+                                topic_category=topic_category or "general",
+                                aspect_ratio=aspect_ratio,
+                                subtext=f"Scene {m_idx} Breakdown",
+                            )
+                        except Exception as h_err:
+                            print(f"  Emergency typography fallback notice: {h_err}")
+                            healed = False
 
             if not healed:
                 try:
                     if is_bb_mode:
+                        kf_dir = ROOT / "data" / "cache" / "keyframes"
+                        yt_cands = sorted(kf_dir.glob("yt_*.jpg"), key=lambda x: x.stat().st_mtime, reverse=True) if kf_dir.exists() else []
                         bb_house = ROOT / "assets" / "entities" / "bigg_boss_telugu" / "image.jpg"
                         fb_img = (ROOT / "assets" / "fallback" / "fallback_1.jpg")
-                        cand_bg = bb_house if bb_house.exists() else fb_img
+                        cand_bg = next((c for c in yt_cands if c.stat().st_size > 5000 and image_hash(c) not in used_hashes), None)
+                        if not cand_bg:
+                            cand_bg = bb_house if bb_house.exists() else fb_img
                     else:
                         # STRICT NON-BIGG BOSS FALLBACK: Never touch bigg boss house or stage!
                         cand_bg = ROOT / "assets" / "fallback" / "fallback_1.jpg"
@@ -4849,6 +5499,11 @@ def download_images_from_visual_plan(
     # Deduplicate repeated consecutive assets (> 2 consecutive beats) with dynamic FLUX AI fallback
     try:
         from agents.visual_agent import deduplicate_consecutive_assets
+        from utils.season_guard import resolve_effective_show_context
+        eff_show_ctx = resolve_effective_show_context(
+            topic_or_title=topic or topic_category or kwargs.get("topic", ""),
+            raw_show_context=get_setting("SHOW_CONTEXT", "") if "get_setting" in globals() else "",
+        )
         deduplicate_consecutive_assets(
             assets_dir=ASSETS_DIR,
             section_narrations=section_narrations,
@@ -4857,7 +5512,7 @@ def download_images_from_visual_plan(
             topic_category=topic_category or kwargs.get("content_type", "general"),
             max_consecutive=2,
             target_count=target_count,
-            show_context=show_ctx if "show_ctx" in locals() else "",
+            show_context=eff_show_ctx,
         )
     except Exception as d_err:
         print(f"⚠️ Visual deduplication notice: {d_err}")
@@ -4912,7 +5567,7 @@ def download_images_from_visual_plan(
                             if bb_st.exists():
                                 cand_h = image_hash(bb_st)
                                 cand_dh = image_dhash(bb_st)
-                                if (not cand_h or cand_h not in final_seen_hashes) and (not cand_dh or not is_perceptual_duplicate(cand_dh, final_seen_dhashes, max_dist=6)):
+                                if (not cand_h or cand_h not in final_seen_hashes) and (not cand_dh or not is_perceptual_duplicate(cand_dh, final_seen_dhashes, max_dist=10)):
                                     shutil.copy2(bb_st, cur_p)
                                     clean_and_crop_image(cur_p, aspect_ratio=aspect_ratio)
                                     cur_h = image_hash(cur_p)
@@ -4927,7 +5582,7 @@ def download_images_from_visual_plan(
                         for n_file in sorted(NEWS_CACHE.glob("*.jpg"), key=lambda f: f.stat().st_mtime, reverse=True):
                             cand_h = image_hash(n_file)
                             cand_dh = image_dhash(n_file)
-                            if cand_h and cand_h not in final_seen_hashes and not is_perceptual_duplicate(cand_dh, final_seen_dhashes, max_dist=6):
+                            if cand_h and cand_h not in final_seen_hashes and not is_perceptual_duplicate(cand_dh, final_seen_dhashes, max_dist=10):
                                 shutil.copy2(n_file, cur_p)
                                 clean_and_crop_image(cur_p, aspect_ratio=aspect_ratio)
                                 cur_h = image_hash(cur_p)
@@ -4936,14 +5591,14 @@ def download_images_from_visual_plan(
                                 print(f"  ✓ Beat {idx} replaced with unique news still: {n_file.name}")
                                 break
 
-                # 2. Try unused promo frame from cache
-                if not replaced:
-                    from tools.promo_video_harvester import PROMO_CACHE_DIR
+                # 2. Try unused promo frame from cache (strictly for Bigg Boss mode)
+                if not replaced and is_bb_mode:
+                    from tools.promo_video_harvester import CACHE_DIR as PROMO_CACHE_DIR
                     if PROMO_CACHE_DIR.exists():
                         for p_file in sorted(PROMO_CACHE_DIR.glob("*.jpg"), key=lambda f: f.stat().st_mtime, reverse=True):
                             cand_h = image_hash(p_file)
                             cand_dh = image_dhash(p_file)
-                            if cand_h and cand_h not in final_seen_hashes and not is_perceptual_duplicate(cand_dh, final_seen_dhashes, max_dist=6):
+                            if cand_h and cand_h not in final_seen_hashes and not is_perceptual_duplicate(cand_dh, final_seen_dhashes, max_dist=10):
                                 shutil.copy2(p_file, cur_p)
                                 clean_and_crop_image(cur_p, aspect_ratio=aspect_ratio)
                                 cur_h = image_hash(cur_p)
@@ -4959,7 +5614,7 @@ def download_images_from_visual_plan(
                         for m_file in sorted(MEMES_DIR.glob("*.jpg")):
                             cand_h = image_hash(m_file)
                             cand_dh = image_dhash(m_file)
-                            if cand_h and cand_h not in final_seen_hashes and not is_perceptual_duplicate(cand_dh, final_seen_dhashes, max_dist=6):
+                            if cand_h and cand_h not in final_seen_hashes and not is_perceptual_duplicate(cand_dh, final_seen_dhashes, max_dist=10):
                                 shutil.copy2(m_file, cur_p)
                                 clean_and_crop_image(cur_p, aspect_ratio=aspect_ratio)
                                 cur_h = image_hash(cur_p)
@@ -4968,8 +5623,8 @@ def download_images_from_visual_plan(
                                 print(f"  ✓ Beat {idx} replaced with unique reaction meme: {m_file.name}")
                                 break
 
-                # 4. Synthesize distinct typography card
-                if not replaced:
+                # 4. Synthesize distinct typography card (Strictly non-BB 16:9 explainers only)
+                if not replaced and aspect_ratio != "9:16" and not is_bb_mode:
                     from agents.typography_card import generate_typography_card
                     headline = (section_narrations.get(idx) if section_narrations else None) or (visuals[idx - 1] if idx - 1 < len(visuals) else f"Beat {idx}")
                     generate_typography_card(
@@ -4995,13 +5650,129 @@ def download_images_from_visual_plan(
         for number in range(1, target_count + 1)
     ]
 
-    # Universal Canvas Scaling Guard: Ensure 100% of final assets match exact canvas dimensions (1080x1920)
+    # Final Blank/Gradient & Cross-Scene Duplicate Guard:
+    # Never allow empty gradient boxes (center_edge_mean < 4.5 or p95 < 20) or duplicate scene images.
+    try:
+        import numpy as np
+        from PIL import ImageFilter
+
+        def _is_blank_gradient(p: Path) -> bool:
+            try:
+                with Image.open(p) as im:
+                    edges = im.convert("L").resize((270, 480)).filter(ImageFilter.FIND_EDGES)
+                    arr = np.array(edges, dtype=np.float32)
+                    h, w = arr.shape
+                    center = arr[int(h * 0.25):int(h * 0.75), int(w * 0.1):int(w * 0.9)]
+                    return float(np.mean(center)) < 4.5 or float(np.percentile(center, 95)) < 20.0
+            except Exception:
+                return False
+
+        seen_final_hashes = set()
+        replacement_pool = []
+        if is_bb_mode:
+            kf_dir = ROOT / "data" / "cache" / "keyframes"
+            if kf_dir.exists():
+                replacement_pool.extend(sorted(kf_dir.glob("yt_*.jpg"), key=lambda x: x.stat().st_mtime, reverse=True))
+            ent_dir = ROOT / "assets" / "entities"
+            if ent_dir.exists():
+                replacement_pool.extend(sorted(ent_dir.glob("*/image.jpg")))
+        else:
+            lf_dir = OUTPUT_DIR / "longform_variants"
+            if lf_dir.exists():
+                replacement_pool.extend(sorted(lf_dir.glob("*.jpg"), key=lambda x: x.stat().st_mtime, reverse=True))
+            try:
+                from tools.news_media_harvester import CACHE_DIR as NEWS_CACHE
+                if NEWS_CACHE.exists():
+                    replacement_pool.extend(sorted(NEWS_CACHE.glob("*.jpg"), key=lambda x: x.stat().st_mtime, reverse=True))
+            except Exception:
+                pass
+
+        for img in final_images:
+            if not img.exists():
+                continue
+            cur_h = image_hash(img)
+            needs_swap = _is_blank_gradient(img) or (cur_h and cur_h in seen_final_hashes)
+            if needs_swap:
+                reason = "blank/gradient canvas" if _is_blank_gradient(img) else "duplicate scene image"
+                for cand in replacement_pool:
+                    c_h = image_hash(cand)
+                    if not c_h or c_h in seen_final_hashes or _is_blank_gradient(cand):
+                        continue
+                    try:
+                        from tools.ocr_guard import check_asset_prior_seasons
+                        ok_ocr, _, _ = check_asset_prior_seasons(cand, is_bb=True, allow_current_promo_bug=True)
+                        if not ok_ocr:
+                            continue
+                    except Exception:
+                        pass
+                    shutil.copy2(cand, img)
+                    cur_h = c_h
+                    print(f"🛡️ [Final Visual Guard] Replaced {img.name} ({reason}) with {cand.name}")
+                    break
+            if cur_h:
+                seen_final_hashes.add(cur_h)
+    except Exception as fvg_err:
+        print(f"Notice during final visual guard: {fvg_err}")
+
+    # Anti-Reuse Visual Modification for Non-Bigg-Boss topics:
+    # Crop outer edges (6%), strip metadata, and apply subtle editorial color/contrast grading
+    try:
+        from utils.season_guard import is_bigg_boss_topic
+        _t_txt = (OUTPUT_DIR / "topic.txt").read_text(encoding="utf-8").strip() if (OUTPUT_DIR / "topic.txt").exists() else ""
+        if not is_bigg_boss_topic(_t_txt):
+            from tools.youtube_research_harvester import modify_visual_for_originality
+            modified_cnt = 0
+            for img in final_images:
+                if img.exists():
+                    modify_visual_for_originality(img)
+                    modified_cnt += 1
+            if modified_cnt:
+                print(f"🎨 [Anti-Reuse Modifier] Applied edge-crop, metadata-strip & editorial grade to {modified_cnt} non-BB visuals.")
+    except Exception as mod_err:
+        print(f"Notice during anti-reuse visual modification: {mod_err}")
+
+    # Universal Canvas Scaling Guard: Ensure 100% of final assets match exact canvas dimensions
     for img in final_images:
         if img.exists():
             try:
                 clean_and_crop_image(img, aspect_ratio=aspect_ratio)
             except Exception:
                 pass
+
+    # Frame 0 Visual Integrity Pre-Verification: Guarantee 1.jpg is vibrant and non-black
+    f0_dest = ASSETS_DIR / "1.jpg"
+    if f0_dest.exists():
+        try:
+            with Image.open(f0_dest) as img_f0:
+                gray_f0 = img_f0.convert("L")
+                import numpy as np
+                arr_f0 = np.array(gray_f0)
+                mean_lum = float(np.mean(arr_f0))
+                std_dev = float(np.std(arr_f0))
+                if mean_lum < 10.0 or std_dev < 4.0:
+                    print(f"⚠️ [Frame 0 Safety] Opening frame 1.jpg is dark/blank (lum: {mean_lum:.1f}, std: {std_dev:.1f}). Overwriting with verified high-contrast stage visual...")
+                    cand_stage = ROOT / "data" / "stage" / "bigg_boss_stage.jpg"
+                    if not cand_stage.exists():
+                        cand_stage = ROOT / "assets" / "entities" / "bigg_boss_telugu" / "image.jpg"
+                    if not cand_stage.exists():
+                        cand_stage = ROOT / "assets" / "memes" / "brahmi_shocked.jpg"
+                    if cand_stage.exists():
+                        shutil.copy2(cand_stage, f0_dest)
+                        clean_and_crop_image(f0_dest, aspect_ratio=aspect_ratio)
+                        print(f"✅ [Frame 0 Safety] Replaced 1.jpg with verified visual: {cand_stage.name}")
+                    else:
+                        w_val = 1080 if aspect_ratio == "9:16" else 1920
+                        h_val = 1920 if aspect_ratio == "9:16" else 1080
+                        y_c = np.linspace(0, 1, h_val, dtype=np.float32)[:, None]
+                        x_c = np.linspace(0, 1, w_val, dtype=np.float32)[None, :]
+                        r_c = np.clip(35 + 45 * x_c + 30 * y_c, 0, 255).astype(np.uint8)
+                        g_c = np.clip(45 + 50 * (1 - y_c) + 35 * x_c, 0, 255).astype(np.uint8)
+                        b_c = np.clip(85 + 70 * y_c + 45 * (1 - x_c), 0, 255).astype(np.uint8)
+                        v_canvas = Image.fromarray(np.dstack([r_c, g_c, b_c]), "RGB")
+                        v_canvas.save(f0_dest, "JPEG", quality=95)
+                        print("✅ [Frame 0 Safety] Synthesized vibrant textured backdrop for 1.jpg")
+        except Exception as f0_err:
+            print(f"Frame 0 safety check notice: {f0_err}")
 
     print()
     line()

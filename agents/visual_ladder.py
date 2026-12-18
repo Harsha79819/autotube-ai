@@ -1307,7 +1307,10 @@ def source_beat_visual(
     # ------------------------------------------------------------
     # PRIORITY 2: SCENE-SPECIFIC AI IMAGE GENERATION (ONLY FOR FICTION/FANTASY)
     # ------------------------------------------------------------
-    is_real_world_topic = any(k in str(topic_category).lower() for k in ("news", "traffic", "crime", "politics", "tech", "general", "entertainment", "reality", "facts"))
+    is_real_world_topic = (
+        is_bigg_boss_topic(f"{raw_query} {narration}")
+        or any(k in str(topic_category).lower() for k in ("news", "traffic", "crime", "politics", "tech", "general", "entertainment", "reality", "facts", "cinema", "roast"))
+    )
     if not is_real_world_topic:
         try:
             from agents.image_agent import rewrite_query_for_flux
@@ -1397,7 +1400,51 @@ def source_beat_visual(
         print(f"Visual ladder narrative fallback notice: {n_err}")
 
     # ------------------------------------------------------------
-    # 5. PILLOW TYPOGRAPHY CARD FALLBACK (TIER A: Active Background)
+    # 5. BB10 PROMO KEYFRAME FALLBACK (before generic typography card)
+    # ------------------------------------------------------------
+    if is_bb:
+        try:
+            kf_dir = ROOT / "data" / "cache" / "keyframes"
+            if kf_dir.exists():
+                used_set = set()
+                for ex_img in sorted(ASSETS_DIR.glob("*.jpg")):
+                    if ex_img != destination_jpg and ex_img.exists():
+                        used_set.add(ex_img.stat().st_size)
+                for cand in sorted(kf_dir.glob("yt_*.jpg"), key=lambda x: x.stat().st_mtime, reverse=True):
+                    if cand.stat().st_size < 5000 or cand.stat().st_size in used_set:
+                        continue
+                    try:
+                        from tools.ocr_guard import check_asset_prior_seasons
+                        ok_ocr, _, _ = check_asset_prior_seasons(cand, is_bb=True, allow_current_promo_bug=True)
+                        if not ok_ocr:
+                            continue
+                    except Exception:
+                        pass
+                    shutil.copy2(cand, destination_jpg)
+                    clean_and_crop_image(destination_jpg, aspect_ratio=aspect_ratio)
+                    record_asset(
+                        video_id="current",
+                        beat_id=beat_number,
+                        asset_path=str(destination_jpg),
+                        source_url=f"promo_ladder:{cand.name}",
+                        tier="TIER_A",
+                        license_name="Star Maa BB10 Promo",
+                        credit_text="AutoTube Visual Engine",
+                    )
+                    result.update({
+                        "source": "promo_keyframe",
+                        "asset_path": str(destination_jpg),
+                        "relevance_score": 0.90,
+                        "tier": "TIER_A",
+                        "success": True,
+                    })
+                    print(f"✅ [Beat {beat_number}] Attached Star Maa BB10 Promo Frame: {cand.name}")
+                    return result
+        except Exception as bb_l_err:
+            print(f"Visual ladder BB10 promo fallback notice: {bb_l_err}")
+
+    # ------------------------------------------------------------
+    # 6. PILLOW TYPOGRAPHY CARD FALLBACK (TIER A: Active Background)
     # ------------------------------------------------------------
     print(f"💡 [Beat {beat_number}] Real media missed threshold. Generating crisp typography editorial card on active background...")
     headline = narration if narration and len(narration) <= 80 else primary_query

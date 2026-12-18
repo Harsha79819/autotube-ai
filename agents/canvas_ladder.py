@@ -39,12 +39,10 @@ MOTIONS = ["push", "pull", "push", "pull"]  # background drift only; foreground 
 # Mode / policy
 # --------------------------------------------------------------------------- #
 def canvas_enabled() -> bool:
-    mode = os.environ.get("AUTOTUBE_CANVAS", "auto").strip().lower()
+    mode = os.environ.get("AUTOTUBE_CANVAS", "0").strip().lower()
     if mode in ("1", "true", "on", "yes"):
         return True
-    if mode in ("0", "false", "off", "no"):
-        return False
-    return bool(get_bank().entities)
+    return False
 
 
 def ai_images_blocked() -> bool:

@@ -21,6 +21,7 @@ Key Features:
 
 import os
 import re
+import json
 import time
 import hashlib
 import urllib.parse
@@ -62,6 +63,56 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE_DIR = ROOT / "data" / "cache" / "news_episodes"
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
 DISCOVERED_ARTICLES_FILE = CACHE_DIR.parent / "discovered_article_urls.json"
+USED_NEWS_IMAGES_FILE = ROOT / "data" / "used_news_images.json"
+
+
+def _load_used_news_images() -> List[str]:
+    """Loads persistent list of recently used news image cache files to prevent re-using them."""
+    if not USED_NEWS_IMAGES_FILE.exists():
+        return []
+    try:
+        data = json.loads(USED_NEWS_IMAGES_FILE.read_text(encoding="utf-8"))
+        if isinstance(data, list):
+            return data
+    except Exception:
+        pass
+    return []
+
+
+def _record_used_news_image(filename: str, max_history: int = 100):
+    """Records an image filename to persistent history."""
+    try:
+        history = _load_used_news_images()
+        if filename in history:
+            history.remove(filename)
+        history.append(filename)
+        if len(history) > max_history:
+            history = history[-max_history:]
+        USED_NEWS_IMAGES_FILE.parent.mkdir(parents=True, exist_ok=True)
+        USED_NEWS_IMAGES_FILE.write_text(json.dumps(history, indent=2), encoding="utf-8")
+    except Exception as e:
+        print(f"Notice: failed to record used news image: {e}")
+
+
+def sanitize_search_query(q: str) -> str:
+    """Strips visual prompt boilerplates, prompt directives, style tags, quotes, and punctuation."""
+    if not q:
+        return ""
+    clean = re.sub(r'["\'\[\]|():;,.!?]', ' ', str(q))
+    # Strip prompt jargon
+    clean = re.sub(
+        r'\b(cinematic|portrait|close[\s-]?up|wide[\s-]?angle|discussion|reaction|shot|heated|confrontation|stage|comparison|split[\s-]?screen|overhead|perspective|HD|4K|8K|lighting|hyperrealistic|candid|face|expression|elimination|captaincy[\s-]?task)\b',
+        ' ',
+        clean,
+        flags=re.I
+    )
+    clean = re.sub(r'\b(2025|2026|2027)\b', ' ', clean)
+    clean = re.sub(r'\s+', ' ', clean).strip()
+    words = []
+    for w in clean.split():
+        if w.lower() not in [x.lower() for x in words]:
+            words.append(w)
+    return " ".join(words[:6])
 
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -122,7 +173,8 @@ DISALLOWED_IMAGE_TOKENS = [
     "companion", "character", "anime", "casino", "betting", "slot", "promo", "ad_",
     "taboola", "outbrain", "mgid", "colombia", "criteo", "adnxs", "doubleclick",
     "sponsored", "commercial", "popunder", "clickbait", "posani", "comedy_nonstop",
-    "telugu_comedy", "reaction_meme"
+    "telugu_comedy", "reaction_meme", "bandla", "ganesh", "pawan", "kalyan", "jagan",
+    "chandrababu", "revanth", "press_meet", "pressmeet"
 ]
 
 def record_discovered_article(url: str, title: str = "", query: str = "", image_count: int = 0):
@@ -163,6 +215,17 @@ def _is_valid_image_url(url: str, is_bb: bool = True, entity_hint: str = "") -> 
         return False
     if not (u_lower.startswith("//") or u_lower.startswith("http://") or u_lower.startswith("https://")):
         return False
+    try:
+        from data.negative_ledger import get_negative_ledger
+        neg = get_negative_ledger()
+        banned, _ = neg.is_url_banned(url)
+        if banned:
+            return False
+        banned_d, _ = neg.is_domain_banned(url)
+        if banned_d:
+            return False
+    except Exception:
+        pass
     ok, _ = validate_candidate_metadata(url, is_bb=is_bb, entity_hint=entity_hint)
     return ok
 
@@ -272,14 +335,25 @@ def extract_images_from_article_url(
                         continue
 
                     out_path = CACHE_DIR / f"news_{url_hash}_{img_idx}.jpg"
+                    used_history = set(_load_used_news_images())
+                    if out_path.name in used_history:
+                        img_idx += 1
+                        continue
+
                     im_rgb = im.convert("RGB")
                     im_rgb.save(out_path, "JPEG", quality=92)
                     try:
                         from tools.watermark_remover import clean_and_remove_watermarks
                         is_clean, cleaned_p = clean_and_remove_watermarks(out_path)
                         if is_clean:
-                            saved_paths.append(cleaned_p)
-                            img_idx += 1
+                            from tools.ocr_guard import check_asset_prior_seasons
+                            clean_asset, detected_txt, reject_reason = check_asset_prior_seasons(cleaned_p, is_bb=is_bb)
+                            if clean_asset:
+                                saved_paths.append(cleaned_p)
+                                img_idx += 1
+                            else:
+                                print(f"🚫 [Harvester OCR Reject] {cleaned_p.name}: {reject_reason} (text: '{detected_txt[:40]}')")
+                                cleaned_p.unlink(missing_ok=True)
                         else:
                             out_path.unlink(missing_ok=True)
                     except Exception:
@@ -305,7 +379,9 @@ def search_news_article_urls(
     Dynamically respects topic: only enforces Bigg Boss 10 if is_bb is True.
     """
     article_urls = []
-    clean_q = re.sub(r"[^\w\s]", " ", query).strip()
+    clean_q = sanitize_search_query(query)
+    if not clean_q:
+        clean_q = re.sub(r"[^\w\s]", " ", query).strip()
     if not clean_q:
         return article_urls
 
@@ -404,105 +480,137 @@ def harvest_news_images(
         record_discovered_article(target, query="direct_url", image_count=len(imgs))
         return imgs
 
-    # Case 2: Query string provided -> Search news portals
-    clean_q = re.sub(r"[^\w\s]", " ", target).strip()
-    article_urls = search_news_article_urls(clean_q, max_articles=5, is_bb=is_bb, entity_hint=entity_hint)
+    # Sanitize search query
+    clean_q = sanitize_search_query(target)
+    if not clean_q:
+        clean_q = re.sub(r"[^\w\s]", " ", target).strip()
     harvested_images = []
     seen_hashes = set()
+    used_news_history = set(_load_used_news_images())
 
-    # Concurrent multi-URL extraction
-    if article_urls:
-        with ThreadPoolExecutor(max_workers=min(5, len(article_urls))) as executor:
-            future_to_url = {
-                executor.submit(extract_images_from_article_url, a_url, 3, is_bb, entity_hint or clean_q): a_url
-                for a_url in article_urls
-            }
-            for future in as_completed(future_to_url):
-                a_url = future_to_url[future]
-                try:
-                    imgs = future.result()
-                    for img_p in imgs:
-                        if len(harvested_images) >= max_images:
-                            break
-                        try:
-                            h = hashlib.md5(img_p.read_bytes()).hexdigest()
-                            if h not in seen_hashes:
-                                seen_hashes.add(h)
-                                harvested_images.append(img_p)
-                        except Exception:
-                            harvested_images.append(img_p)
-                    record_discovered_article(a_url, query=target, image_count=len(imgs))
-                except Exception as ex:
-                    print(f"Notice: Error harvesting from {a_url[:40]}: {ex}")
+    # Case 3 (Direct verified Telugu news image search across top news portals) runs FIRST
+    # to find direct, fresh, episode-specific photos from recent news articles
+    try:
+        from providers.image import search_bing_images
+        top_domains = [
+            "telugu.samayam.com", "sakshi.com", "sakshipost.com", "telugu360.com",
+            "v6velugu.com", "tv9telugu.com", "10tv.in", "eenadu.net", "abplive.com",
+            "news18.com", "hindustantimes.com", "filmibeat.com", "tupaki.com",
+            "greatandhra.com", "gulte.com", "123telugu.com", "vaartha.com",
+            "biggbossteluguvoting.com", "asianetnews.com"
+        ]
+        domains_filter = " OR ".join([f"site:{d}" for d in top_domains])
+        if is_bb:
+            news_img_q = f"({clean_q} 'Bigg Boss') ({domains_filter})"
+        else:
+            news_img_q = f"({clean_q}) ({domains_filter})"
 
-    # Case 3: Direct verified Telugu news image harvesting across domains if needed
-    if len(harvested_images) < max_images:
-        try:
-            from providers.image import search_bing_images
-            top_domains = [
-                "telugu.samayam.com", "sakshi.com", "v6velugu.com", "tv9telugu.com", "10tv.in",
-                "eenadu.net", "abplive.com", "news18.com", "hindustantimes.com", "filmibeat.com",
-                "tupaki.com", "greatandhra.com", "gulte.com", "123telugu.com", "vaartha.com"
-            ]
-            domains_filter = " OR ".join([f"site:{d}" for d in top_domains])
-            if is_bb:
-                news_img_q = f"({clean_q} 'Bigg Boss') ({domains_filter})"
-            else:
-                news_img_q = f"({clean_q}) ({domains_filter})"
+        candidates = search_bing_images(news_img_q, max_results=max_images * 3)
 
-            candidates = search_bing_images(news_img_q, max_results=(max_images - len(harvested_images)) * 3)
-
-            def download_direct_cand(cand):
-                i_url = cand.get("image_url")
-                if not i_url:
-                    return None
-                ok, _ = validate_candidate_metadata(
-                    i_url,
-                    title=cand.get("title", ""),
-                    is_bb=is_bb,
-                    entity_hint=entity_hint or clean_q
-                )
-                if not ok:
-                    return None
-                try:
-                    i_resp = requests.get(i_url, headers=HEADERS, timeout=8)
-                    if i_resp.status_code == 200 and len(i_resp.content) >= 8000:
-                        with Image.open(BytesIO(i_resp.content)) as im:
-                            w, h = im.size
-                            if w >= 400 and h >= 250:
-                                im_bytes = i_resp.content
-                                f_h = hashlib.md5(im_bytes).hexdigest()
-                                h_name = f_h[:10]
-                                out_path = CACHE_DIR / f"news_domain_{h_name}.jpg"
-                                im.convert("RGB").save(out_path, "JPEG", quality=92)
-                                try:
-                                    from tools.watermark_remover import clean_and_remove_watermarks
-                                    is_clean, cleaned_p = clean_and_remove_watermarks(out_path)
-                                    if not is_clean:
-                                        out_path.unlink(missing_ok=True)
-                                        return None
-                                    out_path = cleaned_p
-                                except Exception:
-                                    pass
-                                return (f_h, out_path)
-                except Exception:
-                    pass
+        def download_direct_cand(cand):
+            i_url = cand.get("image_url")
+            if not i_url:
                 return None
+            try:
+                from data.negative_ledger import get_negative_ledger
+                neg = get_negative_ledger()
+                b_u, _ = neg.is_url_banned(i_url)
+                if b_u:
+                    return None
+                b_d, _ = neg.is_domain_banned(i_url)
+                if b_d:
+                    return None
+            except Exception:
+                pass
+            ok, _ = validate_candidate_metadata(
+                i_url,
+                title=cand.get("title", ""),
+                is_bb=is_bb,
+                entity_hint=entity_hint or clean_q
+            )
+            if not ok:
+                return None
+            try:
+                i_resp = requests.get(i_url, headers=HEADERS, timeout=8)
+                if i_resp.status_code == 200 and len(i_resp.content) >= 8000:
+                    with Image.open(BytesIO(i_resp.content)) as im:
+                        w, h = im.size
+                        if w >= 400 and h >= 250:
+                            im_bytes = i_resp.content
+                            f_h = hashlib.md5(im_bytes).hexdigest()
+                            h_name = f_h[:10]
+                            out_path = CACHE_DIR / f"news_domain_{h_name}.jpg"
+                            if out_path.name in used_news_history:
+                                return None
+                            im.convert("RGB").save(out_path, "JPEG", quality=92)
+                            try:
+                                from tools.watermark_remover import clean_and_remove_watermarks
+                                is_clean, cleaned_p = clean_and_remove_watermarks(out_path)
+                                if not is_clean:
+                                    out_path.unlink(missing_ok=True)
+                                    return None
+                                out_path = cleaned_p
+                            except Exception:
+                                pass
+                            try:
+                                from data.negative_ledger import get_negative_ledger
+                                neg = get_negative_ledger()
+                                b_h, _ = neg.is_image_hash_banned(out_path)
+                                if b_h:
+                                    out_path.unlink(missing_ok=True)
+                                    return None
+                            except Exception:
+                                pass
+                            return (f_h, out_path)
+            except Exception:
+                pass
+            return None
 
-            with ThreadPoolExecutor(max_workers=4) as cand_exec:
-                cand_futures = [cand_exec.submit(download_direct_cand, c) for c in candidates]
-                for fut in as_completed(cand_futures):
-                    if len(harvested_images) >= max_images:
-                        break
-                    res = fut.result()
-                    if res:
-                        f_h, out_path = res
-                        if f_h not in seen_hashes:
-                            seen_hashes.add(f_h)
-                            harvested_images.append(out_path)
+        with ThreadPoolExecutor(max_workers=4) as cand_exec:
+            cand_futures = [cand_exec.submit(download_direct_cand, c) for c in candidates]
+            for fut in as_completed(cand_futures):
+                if len(harvested_images) >= max_images:
+                    break
+                res = fut.result()
+                if res:
+                    f_h, out_path = res
+                    if f_h not in seen_hashes and out_path.name not in used_news_history:
+                        seen_hashes.add(f_h)
+                        harvested_images.append(out_path)
+                        _record_used_news_image(out_path.name)
 
-        except Exception as direct_err:
-            print(f"Notice: Direct news domain harvesting ({target[:30]}): {direct_err}")
+    except Exception as direct_err:
+        print(f"Notice: Direct news domain harvesting ({target[:30]}): {direct_err}")
+
+    # Case 2: In-article extraction from discovered articles if more images needed
+    if len(harvested_images) < max_images:
+        article_urls = search_news_article_urls(clean_q, max_articles=4, is_bb=is_bb, entity_hint=entity_hint)
+        if article_urls:
+            with ThreadPoolExecutor(max_workers=min(4, len(article_urls))) as executor:
+                future_to_url = {
+                    executor.submit(extract_images_from_article_url, a_url, 2, is_bb, entity_hint or clean_q): a_url
+                    for a_url in article_urls
+                }
+                for future in as_completed(future_to_url):
+                    a_url = future_to_url[future]
+                    try:
+                        imgs = future.result()
+                        for img_p in imgs:
+                            if len(harvested_images) >= max_images:
+                                break
+                            try:
+                                h = hashlib.md5(img_p.read_bytes()).hexdigest()
+                                if h not in seen_hashes and img_p.name not in used_news_history:
+                                    seen_hashes.add(h)
+                                    harvested_images.append(img_p)
+                                    _record_used_news_image(img_p.name)
+                            except Exception:
+                                if img_p.name not in used_news_history:
+                                    harvested_images.append(img_p)
+                                    _record_used_news_image(img_p.name)
+                        record_discovered_article(a_url, query=target, image_count=len(imgs))
+                    except Exception as ex:
+                        print(f"Notice: Error harvesting from {a_url[:40]}: {ex}")
 
     return harvested_images
 

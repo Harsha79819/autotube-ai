@@ -10,8 +10,17 @@ Guarantees 100% that:
 """
 
 import re
+from datetime import date
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
+
+# Bigg Boss Telugu 10 Finale Week expiry (1 week from 2026-12-14 -> expires after 2026-12-21)
+BB10_EXPIRY_DATE = "2026-12-21"
+
+
+def is_bb10_expired() -> bool:
+    """Returns True after BB10_EXPIRY_DATE so expired BB10 suggestions are no longer surfaced."""
+    return date.today().isoformat() > BB10_EXPIRY_DATE
 
 # Pre-defined known contestants / hosts mapped to aliases
 KNOWN_TELUGU_SHOW_PERSONS: Dict[str, Dict[str, Any]] = {
@@ -69,8 +78,8 @@ KNOWN_TELUGU_SHOW_PERSONS: Dict[str, Dict[str, Any]] = {
         ],
     },
     "naresh": {
-        "canonical": "Potti Naresh",
-        "search_name": "Potti Naresh Jabardasth Bigg Boss Telugu 10",
+        "canonical": "Jabardasth Naresh",
+        "search_name": "Jabardasth Naresh Bigg Boss Telugu 10",
         "aliases": ["naresh", "నరేష్", "potti naresh", "పొట్టి నరేష్", "jabardasth naresh", "జబర్దస్త్ నరేష్"],
         "disallow_terms": ["allari naresh", "vk naresh", "actor naresh", "cartoon", "anime"],
     },
@@ -294,7 +303,7 @@ PAST_SEASON_CONTESTANTS: Set[str] = {
     # Season 9 (2025)
     "shivaji", "sivaji", "prashanth", "pallavi prashanth", "teja", "tasty teja",
     # Season 8 (2024)
-    "nikhil maliyakkal", "yashmi gowda", "yashmi", "prerana", "nabeel afridi", "nabeel",
+    "nikhil", "nikhil maliyakkal", "నిఖిల్", "నిఖిల్ మలియక్కల్", "yashmi gowda", "yashmi", "prerana", "nabeel afridi", "nabeel",
     "vishnu priya", "manikanta", "kirrak seetha", "seetha", "aditya om", "nainika",
     # Season 7 (2023)
     "amar deep", "shobha shetty", "rathika rose", "rathika", "prince yawar", "bhole shavali", "ashwini sree",

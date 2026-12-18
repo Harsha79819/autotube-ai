@@ -11,6 +11,7 @@ whisper = None
 from PIL import Image, ImageFilter, ImageEnhance
 from moviepy import AudioFileClip, ImageClip, VideoFileClip, concatenate_videoclips, vfx
 from supervisor import autonomous_recover
+from utils.hardware_encoder import get_best_h264_encoder_args
 
 
 # ============================================================
@@ -176,11 +177,11 @@ def append_outro(main_video_path, outro_clip_path="assets/outro/like_share_subsc
         )
         map_args = ["-map", "[v]"]
 
-    cmd_fc = ["ffmpeg", "-y", "-i", str(main_video_path), "-i", str(outro_clip_path),
-              "-filter_complex", fc] + map_args + [
-              "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+    cmd_fc = (["ffmpeg", "-y", "-i", str(main_video_path), "-i", str(outro_clip_path),
+               "-filter_complex", fc] + map_args +
+              get_best_h264_encoder_args(bitrate="6000k", preset="ultrafast", crf="18") + [
               "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
-              "-shortest", "-movflags", "+faststart", temp_out]
+              "-shortest", "-movflags", "+faststart", temp_out])
     r_fc = subprocess.run(cmd_fc, capture_output=True, text=True)
     if r_fc.returncode == 0 and os.path.exists(temp_out) and os.path.getsize(temp_out) > 0:
         if os.path.exists(output_path):
@@ -450,49 +451,363 @@ def render_smart_canvas_image(image_path, target_width=720, target_height=720, o
                 canvas.save(out_p, "JPEG", quality=95)
                 return out_p
 
-            # Full-Bleed Cinema Framing for 9:16 Shorts/Reels & 16:9 Landscape:
-            # Scale and center-crop standard photos (0.45 <= aspect <= 2.25) to fill screen cleanly without black margins
-            if 0.45 <= orig_aspect <= 2.25:
-                scale = max(target_width / orig_w, target_height / orig_h)
-                new_w, new_h = int(orig_w * scale), int(orig_h * scale)
+            # Vertical 9:16 Shorts / Reels:
+            if target_width < target_height:
+                if orig_aspect <= 0.65:
+                    # Strict portrait: safe full-bleed cover crop
+                    scale = max(target_width / float(orig_w), target_height / float(orig_h))
+                    new_w, new_h = max(target_width, int(round(orig_w * scale))), max(target_height, int(round(orig_h * scale)))
+                    im_scaled = im.resize((new_w, new_h), Image.Resampling.LANCZOS)
+                    crop_x = max(0, (new_w - target_width) // 2)
+                    crop_y = max(0, min(new_h - target_height, int((new_h - target_height) * 0.15)))
+                    canvas = im_scaled.crop((crop_x, crop_y, crop_x + target_width, crop_y + target_height))
+                    canvas.save(out_p, "JPEG", quality=95)
+                    return out_p
+                else:
+                    # Landscape 16:9 on 9:16: Fit full width so zero faces/bodies are sliced off
+                    from PIL import ImageFilter, ImageEnhance, ImageDraw
+                    bg_scale = max(target_width / float(orig_w), target_height / float(orig_h))
+                    bg_w, bg_h = int(round(orig_w * bg_scale)), int(round(orig_h * bg_scale))
+                    bg = im.resize((bg_w, bg_h), Image.Resampling.LANCZOS)
+                    bg_cx = (bg_w - target_width) // 2
+                    bg_cy = (bg_h - target_height) // 2
+                    bg = bg.crop((bg_cx, bg_cy, bg_cx + target_width, bg_cy + target_height))
+                    bg = bg.filter(ImageFilter.GaussianBlur(radius=36))
+
+                    enhancer = ImageEnhance.Brightness(bg)
+                    bg = enhancer.enhance(0.55)
+
+                    fg_w = target_width
+                    fg_h = int(round(target_width / orig_aspect))
+                    fg = im.resize((fg_w, fg_h), Image.Resampling.LANCZOS)
+                    paste_y = (target_height - fg_h) // 2
+
+                    res_rgba = bg.convert("RGBA")
+                    shadow = Image.new("RGBA", (fg_w, fg_h + 30), (0, 0, 0, 0))
+                    s_draw = ImageDraw.Draw(shadow)
+                    s_draw.rectangle([0, 15, fg_w, fg_h + 15], fill=(0, 0, 0, 150))
+                    shadow = shadow.filter(ImageFilter.GaussianBlur(radius=16))
+                    res_rgba.paste(shadow, (0, paste_y - 15), shadow)
+
+                    fg_rgba = fg.convert("RGBA")
+                    res_rgba.paste(fg_rgba, (0, paste_y), fg_rgba)
+                    canvas = res_rgba.convert("RGB")
+                    canvas.save(out_p, "JPEG", quality=95)
+                    return out_p
+            else:
+                # Landscape 16:9 Target
+                scale = max(target_width / float(orig_w), target_height / float(orig_h))
+                new_w, new_h = max(target_width, int(round(orig_w * scale))), max(target_height, int(round(orig_h * scale)))
                 im_scaled = im.resize((new_w, new_h), Image.Resampling.LANCZOS)
                 crop_x = max(0, (new_w - target_width) // 2)
                 crop_y = max(0, (new_h - target_height) // 2)
                 canvas = im_scaled.crop((crop_x, crop_y, crop_x + target_width, crop_y + target_height))
                 canvas.save(out_p, "JPEG", quality=95)
                 return out_p
-
-            # 1. Background layer for extreme aspect ratios: cover & Gaussian blur & darken
-            scale_bg = max(target_width / orig_w, target_height / orig_h)
-            bg_w, bg_h = int(orig_w * scale_bg), int(orig_h * scale_bg)
-            bg = im.resize((bg_w, bg_h), Image.Resampling.BILINEAR)
-
-            crop_x = max(0, (bg_w - target_width) // 2)
-            crop_y = max(0, (bg_h - target_height) // 2)
-            bg = bg.crop((crop_x, crop_y, crop_x + target_width, crop_y + target_height))
-            bg = bg.filter(ImageFilter.GaussianBlur(radius=28))
-            bg = ImageEnhance.Brightness(bg).enhance(0.55)
-
-            # 2. Foreground layer: fit inside canvas with 3% margin
-            margin_w = int(target_width * 0.03)
-            margin_h = int(target_height * 0.03)
-            max_fg_w = target_width - (2 * margin_w)
-            max_fg_h = target_height - (2 * margin_h)
-
-            scale_fg = min(max_fg_w / orig_w, max_fg_h / orig_h)
-            fg_w, fg_h = int(orig_w * scale_fg), int(orig_h * scale_fg)
-            fg = im.resize((fg_w, fg_h), Image.Resampling.LANCZOS)
-
-            # 3. Paste centered
-            paste_x = (target_width - fg_w) // 2
-            paste_y = (target_height - fg_h) // 2
-            bg.paste(fg, (paste_x, paste_y))
-
-            bg.save(out_p, "JPEG", quality=95)
-            return out_p
     except Exception as e:
         print(f"Smart canvas notice for {in_p.name}: {e}")
         return in_p
+
+
+def _has_numeric_stat_or_milestone(text: str) -> bool:
+    """Return True when narration contains a concrete number, stat, percentage, or amount worth calling out."""
+    if not text:
+        return False
+    return bool(
+        re.search(
+            r"\b\d[\d,\.]*\b|\d+\s*%|కోట్ల|లక్షల|వేల|సంవత్సర|crore|lakhs?|million|billion|percent",
+            str(text),
+            re.IGNORECASE,
+        )
+    )
+
+
+def _extract_stat_card_headline(narration: str, max_chars: int = 85) -> str:
+    """Extract a crisp 1-sentence stat/key-point headline from section narration for 16:9 callout cards."""
+    clean = re.sub(r"\s+", " ", str(narration or "")).strip()
+    if not clean:
+        return "Key Insight"
+    parts = [p.strip() for p in re.split(r"[.!?।\n]+", clean) if len(p.strip()) >= 12]
+    chosen = parts[0] if parts else clean
+    for p in parts:
+        if _has_numeric_stat_or_milestone(p):
+            chosen = p
+            break
+    if len(chosen) > max_chars:
+        chosen = chosen[: max_chars - 3].rsplit(" ", 1)[0].strip() + "..."
+    return chosen
+
+
+def compose_lower_third_visual(
+    base_image_path,
+    headline: str,
+    category: str = "general",
+    channel_name: str = "",
+    target_width: int = 1920,
+    target_height: int = 1080,
+) -> Path:
+    """Composite a 16:9 broadcast lower-third bar onto a fitted documentary visual without replacing it."""
+    in_p = Path(base_image_path)
+    if not in_p.exists() or not headline or in_p.suffix.lower() in (".mp4", ".mov", ".webm", ".mkv", ".m4v"):
+        return in_p
+
+    try:
+        from PIL import Image
+        from agents.chapter_engine import render_broadcast_lower_third
+
+        variants_dir = OUTPUT_DIR / "longform_variants"
+        variants_dir.mkdir(parents=True, exist_ok=True)
+        digest = hashlib.md5(f"{in_p.name}|{headline}|{category}|{target_width}x{target_height}".encode("utf-8")).hexdigest()[:10]
+        out_jpg = variants_dir / f"lt_{digest}.jpg"
+        if out_jpg.exists() and out_jpg.stat().st_size > 2000:
+            return out_jpg
+
+        fitted_path = render_smart_canvas_image(in_p, target_width=target_width, target_height=target_height)
+        lt_png = render_broadcast_lower_third(
+            headline=headline,
+            channel_name=channel_name,
+            category=category,
+            width=target_width,
+            height=target_height,
+            output_path=str(variants_dir / f"lt_overlay_{digest}.png"),
+        )
+        with Image.open(fitted_path) as base_im, Image.open(lt_png) as lt_im:
+            base_rgba = base_im.convert("RGBA")
+            lt_rgba = lt_im.convert("RGBA")
+            if lt_rgba.size != base_rgba.size:
+                lt_rgba = lt_rgba.resize(base_rgba.size, Image.Resampling.LANCZOS)
+            composited = Image.alpha_composite(base_rgba, lt_rgba).convert("RGB")
+            composited.save(out_jpg, "JPEG", quality=95)
+        Path(lt_png).unlink(missing_ok=True)
+        if out_jpg.exists() and out_jpg.stat().st_size > 2000:
+            return out_jpg
+    except Exception as err:
+        print(f"⚠️ Broadcast lower-third composite notice: {err}")
+    return in_p
+
+
+def build_cinema_detail_crop(
+    base_image_path,
+    variant_idx: int = 1,
+    target_width: int = 1920,
+    target_height: int = 1080,
+) -> Path:
+    """Create a secondary editorial detail-crop + subtle contrast polish so sub-shots never repeat identically."""
+    in_p = Path(base_image_path)
+    if not in_p.exists() or in_p.suffix.lower() in (".mp4", ".mov", ".webm", ".mkv", ".m4v"):
+        return in_p
+
+    try:
+        from PIL import Image, ImageEnhance
+
+        variants_dir = OUTPUT_DIR / "longform_variants"
+        variants_dir.mkdir(parents=True, exist_ok=True)
+        st_info = in_p.stat()
+        digest = hashlib.md5(
+            f"{in_p.name}|{st_info.st_size}|{st_info.st_mtime_ns}|crop|{variant_idx}|{target_width}x{target_height}".encode("utf-8")
+        ).hexdigest()[:10]
+        out_jpg = variants_dir / f"detail_{digest}.jpg"
+        if out_jpg.exists() and out_jpg.stat().st_size > 2000:
+            return out_jpg
+
+        fitted_path = render_smart_canvas_image(in_p, target_width=target_width, target_height=target_height)
+        with Image.open(fitted_path) as im:
+            rgb = im.convert("RGB")
+            w, h = rgb.size
+            crop_w = int(w * 0.78)
+            crop_h = int(h * 0.78)
+            # Alternate left/right/upper-center focal regions across sub-shots
+            anchors = [
+                (int((w - crop_w) * 0.18), int((h - crop_h) * 0.25)),
+                (int((w - crop_w) * 0.82), int((h - crop_h) * 0.25)),
+                (int((w - crop_w) * 0.50), int((h - crop_h) * 0.12)),
+            ]
+            x0, y0 = anchors[variant_idx % len(anchors)]
+            cropped = rgb.crop((x0, y0, x0 + crop_w, y0 + crop_h)).resize(
+                (target_width, target_height), Image.Resampling.LANCZOS
+            )
+            cropped = ImageEnhance.Contrast(cropped).enhance(1.06)
+            cropped.save(out_jpg, "JPEG", quality=95)
+        if out_jpg.exists() and out_jpg.stat().st_size > 2000:
+            return out_jpg
+    except Exception as err:
+        print(f"⚠️ Detail crop variant notice: {err}")
+    return in_p
+
+
+def _parse_comparison_from_narration(narration: str) -> dict | None:
+    """
+    Detects comparison / versus / voting / specs splits in narration and extracts
+    left/right titles, optional percentages, and bullet points for 16:9 VS cards.
+    """
+    clean = re.sub(r"\s+", " ", str(narration or "")).strip()
+    if not clean or len(clean) < 12:
+        return None
+
+    m = re.search(
+        r"([A-Za-z0-9\u0C00-\u0C7F][A-Za-z0-9\u0C00-\u0C7F\s\-]{1,28}?)\s*(?:\bvs\.?\b|\bversus\b|వర్సెస్|పోలిస్తే)\s*([A-Za-z0-9\u0C00-\u0C7F][A-Za-z0-9\u0C00-\u0C7F\s\-]{1,28})",
+        clean,
+        re.IGNORECASE,
+    )
+    if not m:
+        return None
+
+    left_title = " ".join(m.group(1).strip().split()[-3:])
+    right_title = " ".join(m.group(2).strip().split()[:3])
+    if len(left_title) < 2 or len(right_title) < 2:
+        return None
+
+    pct_matches = re.findall(r"(\d{1,3}(?:\.\d+)?)\s*%", clean)
+    left_pct = float(pct_matches[0]) if len(pct_matches) >= 1 else None
+    right_pct = float(pct_matches[1]) if len(pct_matches) >= 2 else (round(100.0 - left_pct, 1) if left_pct is not None and left_pct <= 100.0 else None)
+
+    header = "HEAD-TO-HEAD COMPARISON"
+    if any(k in clean.lower() for k in ("voting", "ఓటింగ్", "poll", "పోల్")):
+        header = "VOTING TREND COMPARISON"
+    elif any(k in clean.lower() for k in ("box office", "collection", "కోట్ల", "crore")):
+        header = "BOX OFFICE COMPARISON"
+    elif any(k in clean.lower() for k in ("camera", "battery", "chip", "processor", "ram", "phone")):
+        header = "SPECS COMPARISON"
+
+    return {
+        "header_title": header,
+        "left_title": left_title,
+        "right_title": right_title,
+        "left_pct": left_pct,
+        "right_pct": right_pct,
+    }
+
+
+def prepare_longform_subshot_visual(
+    base_image_path,
+    narration: str,
+    section_num: int,
+    sub_idx: int,
+    all_images: list,
+    category: str = "general",
+    target_width: int = 1920,
+    target_height: int = 1080,
+    broll_budget_left: int = 0,
+) -> tuple[Path, bool]:
+    """
+    Generate visual variety for 16:9 multi-subshot sections so viewers never stare at identical repeated frames.
+    Returns (effective_media_path, used_broll).
+    """
+    in_p = Path(base_image_path)
+    if sub_idx <= 0 or in_p.suffix.lower() in (".mp4", ".mov", ".webm", ".mkv", ".m4v"):
+        return in_p, False
+
+    # When a rich pool of unique visuals is supplied (20+ images), use distinct non-repeating images
+    # directly for sub-shots instead of repeating the first 10 images or generating text cards.
+    if len(all_images) >= 20:
+        pool_offset = 10 + ((section_num - 1) * 3 + (sub_idx - 1))
+        cand_p = Path(all_images[pool_offset % len(all_images)])
+        if cand_p.exists() and cand_p.resolve() != in_p.resolve():
+            return cand_p, False
+
+    variants_dir = OUTPUT_DIR / "longform_variants"
+    variants_dir.mkdir(parents=True, exist_ok=True)
+
+    # Sub-shot 1: Render a 16:9 VS / Poll / Spec Comparison Card when narration compares two contenders/products
+    if sub_idx == 1:
+        comp_info = _parse_comparison_from_narration(narration)
+        if comp_info:
+            try:
+                from agents.typography_card import render_comparison_card
+
+                comp_out = variants_dir / f"vs_sec{section_num:03d}_sub{sub_idx}.jpg"
+                right_img = None
+                if len(all_images) >= 2:
+                    alt_cand = Path(all_images[(section_num + 1) % len(all_images)])
+                    if alt_cand.exists() and alt_cand.resolve() != in_p.resolve():
+                        right_img = str(alt_cand)
+                ok = render_comparison_card(
+                    left_title=comp_info["left_title"],
+                    right_title=comp_info["right_title"],
+                    output_path=str(comp_out),
+                    header_title=comp_info["header_title"],
+                    left_pct=comp_info["left_pct"],
+                    right_pct=comp_info["right_pct"],
+                    left_image_path=str(in_p),
+                    right_image_path=right_img,
+                    topic_category=category,
+                    width=target_width,
+                    height=target_height,
+                )
+                if ok and comp_out.exists() and comp_out.stat().st_size > 2000:
+                    return comp_out, False
+            except Exception as comp_err:
+                print(f"⚠️ Long-form VS card notice: {comp_err}")
+
+    # Sub-shot 1: Render a 16:9 Stat/Key-Point Typography Callout Card when narration has concrete numbers/facts
+    if sub_idx == 1 and _has_numeric_stat_or_milestone(narration) and len(str(narration or "").strip()) >= 15:
+        try:
+            from agents.typography_card import generate_typography_card
+
+            headline = _extract_stat_card_headline(narration)
+            card_out = variants_dir / f"stat_sec{section_num:03d}_sub{sub_idx}.jpg"
+            ok = generate_typography_card(
+                headline_text=headline,
+                output_path=str(card_out),
+                topic_category=category,
+                aspect_ratio="16:9",
+                badge_label="KEY INSIGHT",
+                bg_image_path=str(in_p),
+            )
+            if ok and card_out.exists() and card_out.stat().st_size > 2000:
+                return card_out, False
+        except Exception as card_err:
+            print(f"⚠️ Long-form stat card notice: {card_err}")
+
+    # Optional Pexels landscape B-roll clip on atmospheric/general topics when key is available
+    cat_low = str(category or "").lower()
+    _topic_txt_p = OUTPUT_DIR / "topic.txt"
+    _topic_txt_low = _topic_txt_p.read_text(encoding="utf-8").strip().lower() if _topic_txt_p.exists() else ""
+    try:
+        from utils.season_guard import is_bigg_boss_topic
+        _is_bb_broll = is_bigg_boss_topic(f"{cat_low} {_topic_txt_low} {narration}")
+    except Exception:
+        _is_bb_broll = False
+    is_person_sensitive = _is_bb_broll or any(
+        k in f"{cat_low} {_topic_txt_low}"
+        for k in ("bigg boss", "biggboss", "బిగ్ బాస్", "cinema", "movie", "roast", "celebrity", "entertainment", "reality", "news", "sports", "politics")
+    )
+    if (
+        broll_budget_left > 0
+        and sub_idx == 1
+        and not is_person_sensitive
+        and os.getenv("PEXELS_API_KEY")
+        and os.getenv("AUTOTUBE_16_9_BROLL", "true").lower() in ("true", "1", "yes")
+    ):
+        try:
+            from agents.short_clip_fetcher import extract_keywords_from_scene_text, fetch_priority2_pexels_clip
+
+            kw = extract_keywords_from_scene_text(narration, overall_context=category or "documentary")
+            ctx_q = kw.get("context_query") or ""
+            emo_q = kw.get("emotion_query") or ""
+            if any(k in f"{cat_low} {_topic_txt_low}" for k in ("tech", "ai", "science", "finance", "crypto", "software", "code", "browser")):
+                broll_q = ctx_q if (ctx_q and "reaction" not in ctx_q.lower()) else "futuristic technology network data screen"
+            else:
+                broll_q = ctx_q or emo_q or "cinematic abstract background"
+            broll_out = variants_dir / f"broll_sec{section_num:03d}_sub{sub_idx}.mp4"
+            if fetch_priority2_pexels_clip(broll_q, broll_out, duration=5.0, width=target_width, height=target_height):
+                return broll_out, True
+        except Exception as broll_err:
+            print(f"⚠️ 16:9 B-roll fallback notice: {broll_err}")
+
+    # For sub_idx >= 2, try a non-adjacent alternate visual from all_images if pool is rich
+    if sub_idx >= 2 and len(all_images) >= 5:
+        alt_idx = (section_num + sub_idx * 2) % len(all_images)
+        alt_p = Path(all_images[alt_idx])
+        if alt_p.exists() and alt_p.resolve() != in_p.resolve():
+            return alt_p, False
+
+    return build_cinema_detail_crop(
+        in_p,
+        variant_idx=sub_idx,
+        target_width=target_width,
+        target_height=target_height,
+    ), False
 
 
 
@@ -538,6 +853,9 @@ def get_images():
             existing_ext = asset_map[num].suffix.lower()
             if existing_ext in (".jpg", ".jpeg", ".png", ".webp") and ext in (".mp4", ".mov", ".webm", ".mkv"):
                 asset_map[num] = path
+        else:
+            asset_map[num] = path
+
     if not asset_map:
         return []
 
@@ -548,7 +866,17 @@ def get_images():
     # Ensure every single slot from 1 to needed_count has a valid file without gaps
     result = []
     fallback_dir = ASSETS_DIR / "fallback"
-    fallback_pool = sorted(fallback_dir.glob("*.jpg")) if fallback_dir.exists() else []
+    _t_p = OUTPUT_DIR / "topic.txt"
+    _s_p = OUTPUT_DIR / "script.txt"
+    _ctx_bb = (_t_p.read_text(encoding="utf-8") if _t_p.exists() else "") + " " + (_s_p.read_text(encoding="utf-8")[:300] if _s_p.exists() else "")
+    try:
+        from utils.season_guard import is_bigg_boss_topic
+        _is_bb_fb = is_bigg_boss_topic(_ctx_bb)
+    except Exception:
+        _is_bb_fb = False
+    kf_dir = ASSETS_DIR.parent / "data" / "cache" / "keyframes"
+    kf_pool = sorted(kf_dir.glob("yt_*.jpg"), key=lambda x: x.stat().st_mtime, reverse=True)[:30] if (_is_bb_fb and kf_dir.exists()) else []
+    fallback_pool = kf_pool if kf_pool else (sorted(fallback_dir.glob("*.jpg")) if fallback_dir.exists() else [])
 
     for i in range(1, needed_count + 1):
         if i in asset_map and asset_map[i].exists() and asset_map[i].stat().st_size > 1000:
@@ -641,7 +969,7 @@ def ensure_visual_assets_exist(needed_count=None):
         m = re.fullmatch(r"(\d+)\.(mp4|mov|webm|mkv|jpg|jpeg|png|webp)", path.name, re.IGNORECASE)
         if m:
             num = int(m.group(1))
-            ext = m.group(2).lower()
+            ext = f".{m.group(2).lower()}"
             if ext in (".mp4", ".mov", ".webm", ".mkv"):
                 # If mp4 exists, make sure a jpg keyframe also exists
                 jpg_path = ASSETS_DIR / f"{num}.jpg"
@@ -691,6 +1019,7 @@ def ensure_visual_assets_exist(needed_count=None):
                         headline_text=f"Scene {i} Key Concept",
                         output_path=str(target_jpg),
                         topic_category="general",
+                        aspect_ratio=aspect_ratio,
                         subtext=f"Scene {i}",
                     )
                     print(f"[Self-Healing] Synthesized distinct typography card -> {i}.jpg")
@@ -1772,10 +2101,31 @@ def create_video(aspect_ratio="9:16"):
         scene_clips = []
         scene_durations = []
 
-        # Long-Form Chapter Bumpers Integration (16:9)
+        # Long-Form Chapter Bumpers & Broadcast Lower-Thirds Integration (16:9)
         # Bumper cards ("అధ్యాయం 1") are STRICTLY disabled for videos < 300s, roasts, comedy, entertainment, and Bigg Boss
         chapter_bumpers_map = {}
+        chapter_titles_by_sec = {}
         script_low = str(script or "").lower()
+        topic_hint = ""
+        try:
+            if (OUTPUT_DIR / "topic.txt").exists():
+                topic_hint = (OUTPUT_DIR / "topic.txt").read_text(encoding="utf-8").strip()
+        except Exception:
+            pass
+        longform_category = f"{topic_hint} {script_low[:400]}".strip() or "general"
+
+        if aspect_ratio == "16:9" and (OUTPUT_DIR / "chapters.json").exists():
+            try:
+                import json
+                ch_list = json.loads((OUTPUT_DIR / "chapters.json").read_text(encoding="utf-8"))
+                for ch in ch_list:
+                    c_title = str(ch.get("title", "")).strip()
+                    s_target = int(ch.get("section_index", 0)) + 1
+                    if c_title:
+                        chapter_titles_by_sec[s_target] = c_title
+            except Exception as lt_ch_err:
+                print(f"⚠️ Chapter lower-third map notice: {lt_ch_err}")
+
         is_roast_or_entertainment = any(
             k in script_low for k in ("roast", "funny", "comedy", "bigg boss", "biggboss", "sarcastic", "రోస్ట్", "కామెడీ", "బిగ్ బాస్")
         )
@@ -1809,6 +2159,8 @@ def create_video(aspect_ratio="9:16"):
         else:
             print("🎬 [16:9 Director] Skipping chapter bumper title cards (clean authentic visuals preserved).")
 
+        broll_budget_left = 4 if aspect_ratio == "16:9" else 0
+
         # Flatten timed_sections into calibrated shots
         scene_jobs = []
         for item in timed_sections:
@@ -1838,30 +2190,69 @@ def create_video(aspect_ratio="9:16"):
             # Check if this section begins a new chapter
             has_bumper = (sec_num in chapter_bumpers_map)
             bumper_img = chapter_bumpers_map.get(sec_num)
+            chapter_hl = chapter_titles_by_sec.get(sec_num, "")
+            narration_text = item.get("narration", "")
 
             if duration > max_shot_len or (has_bumper and duration >= 4.0):
                 num_sub = max(2, int(round(duration / target_sub_len)))
                 sub_len = duration / num_sub
                 for s_i in range(num_sub):
-                    # Opening sub-shot of a chapter gets the chapter bumper slate!
-                    effective_img = (bumper_img if (s_i == 0 and has_bumper) else img_path)
+                    if s_i == 0 and has_bumper:
+                        effective_img = bumper_img
+                    elif s_i == 0 and aspect_ratio == "16:9" and chapter_hl:
+                        effective_img = compose_lower_third_visual(
+                            img_path,
+                            headline=chapter_hl,
+                            category=longform_category,
+                            target_width=target_w,
+                            target_height=target_h,
+                        )
+                    elif s_i > 0 and aspect_ratio == "16:9":
+                        effective_img, used_broll = prepare_longform_subshot_visual(
+                            base_image_path=img_path,
+                            narration=narration_text,
+                            section_num=sec_num,
+                            sub_idx=s_i,
+                            all_images=images,
+                            category=longform_category,
+                            target_width=target_w,
+                            target_height=target_h,
+                            broll_budget_left=broll_budget_left,
+                        )
+                        if used_broll:
+                            broll_budget_left = max(0, broll_budget_left - 1)
+                    else:
+                        effective_img = img_path
+
                     scene_jobs.append({
                         "section": sec_num,
                         "visual": vis_num,
                         "image_path": effective_img,
                         "duration": sub_len,
-                        "narration": item.get("narration", ""),
+                        "narration": narration_text,
                         "sub_idx": s_i + 1,
                         "is_chapter_bumper": (s_i == 0 and has_bumper),
                     })
             else:
-                effective_img = bumper_img if has_bumper else img_path
+                if has_bumper:
+                    effective_img = bumper_img
+                elif aspect_ratio == "16:9" and chapter_hl:
+                    effective_img = compose_lower_third_visual(
+                        img_path,
+                        headline=chapter_hl,
+                        category=longform_category,
+                        target_width=target_w,
+                        target_height=target_h,
+                    )
+                else:
+                    effective_img = img_path
+
                 scene_jobs.append({
                     "section": sec_num,
                     "visual": vis_num,
                     "image_path": effective_img,
                     "duration": duration,
-                    "narration": item.get("narration", ""),
+                    "narration": narration_text,
                     "sub_idx": 1,
                     "is_chapter_bumper": has_bumper,
                 })
@@ -1953,9 +2344,9 @@ def create_video(aspect_ratio="9:16"):
 
         if tasks_to_render:
             import concurrent.futures
-            max_workers = min(2, len(tasks_to_render))
-            print(f"⚡ [Video Multiprocessing] Concurrently rendering {len(tasks_to_render)}/{len(render_tasks)} scene clips ({max_workers} processes, low-heat throttle)...")
-            with concurrent.futures.ProcessPoolExecutor(max_workers=max_workers) as ex:
+            max_workers = 1
+            print(f"⚡ [Video Workers] Sequentially rendering {len(tasks_to_render)}/{len(render_tasks)} scene clips ({max_workers} worker, cool-mode FFmpeg)...")
+            with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as ex:
                 list(ex.map(_render_scene_clip_process, tasks_to_render))
         else:
             print(f"⚡ [Video Acceleration] All {len(render_tasks)} scene clips found in disk cache! Zero rendering needed.")
@@ -1999,6 +2390,19 @@ def create_video(aspect_ratio="9:16"):
         audio.close()
         raise RuntimeError("No video clips were created.")
 
+    # Persist actual rendered visual cut count for downstream validation/review
+    try:
+        (OUTPUT_DIR / "render_metrics.json").write_text(
+            json.dumps({
+                "visual_cuts": len(scene_clips),
+                "aspect_ratio": aspect_ratio,
+                "audio_duration_sec": round(float(audio_duration), 2),
+            }, indent=2),
+            encoding="utf-8",
+        )
+    except Exception:
+        pass
+
     # --------------------------------------------------------
     # Assemble with Transitions
     # --------------------------------------------------------
@@ -2030,17 +2434,27 @@ def create_video(aspect_ratio="9:16"):
             except Exception:
                 pass
 
+        # Use clean voice_paced.wav ONLY when its duration matches VOICE_FILE (prevents desync & -shortest cutoffs)
+        voice_clean_path = VOICE_FILE
+        cand_paced = OUTPUT_DIR / "voice_paced.wav"
+        if cand_paced.exists() and cand_paced.stat().st_size > 1000:
+            paced_dur = get_clip_duration(cand_paced)
+            if paced_dur > 0 and abs(paced_dur - audio_duration) <= 0.35:
+                voice_clean_path = cand_paced
+            else:
+                print(f"⚠️ [Audio Sync Guard] Skipping voice_paced.wav ({paced_dur:.2f}s != voice.mp3 {audio_duration:.2f}s); using voice.mp3 to prevent cutoff/desync.")
+
         if aspect_ratio == "16:9" or audio_duration >= 90.0:
             print("🎵 [Audio Mixer] Using chapter-aware multi-track long-form BGM progression...")
             mixed_res = audio_mixer.mix_longform_background_music(
-                voice_path=str(VOICE_FILE),
+                voice_path=str(voice_clean_path),
                 output_path=str(mixed_audio_file),
                 chapters_data=ch_data,
             )
         else:
             mood_track = audio_mixer.select_mood_music()
             mixed_res = audio_mixer.mix_with_background_music(
-                voice_path=str(VOICE_FILE),
+                voice_path=str(voice_clean_path),
                 music_path=mood_track,
                 output_path=str(mixed_audio_file),
             )
@@ -2048,6 +2462,30 @@ def create_video(aspect_ratio="9:16"):
             final_audio_path = Path(mixed_res)
     except Exception as bgm_err:
         print(f"⚠️ Audio mixer notice: {bgm_err}. Using voiceover directly.")
+
+    # --------------------------------------------------------
+    # Audio/Video Duration Sync Guard: NEVER allow shorter video to truncate audio mid-word
+    # --------------------------------------------------------
+    try:
+        v_raw_dur = get_clip_duration(raw_assembled)
+        a_final_dur = get_clip_duration(final_audio_path)
+        if v_raw_dur > 0 and a_final_dur > 0 and (v_raw_dur + 0.05) < a_final_dur:
+            pad_needed = (a_final_dur - v_raw_dur) + 0.15
+            padded_raw = OUTPUT_DIR / "assembled_raw_padded.mp4"
+            print(f"⚠️ [Sync Guard] Padding video tail by +{pad_needed:.2f}s ({v_raw_dur:.2f}s -> {a_final_dur + 0.15:.2f}s) so audio is never truncated.")
+            r_pad = subprocess.run(
+                [
+                    "ffmpeg", "-y", "-i", str(raw_assembled),
+                    "-vf", f"tpad=stop_mode=clone:stop_duration={pad_needed:.3f}",
+                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+                    "-an", str(padded_raw),
+                ],
+                capture_output=True, text=True, timeout=120,
+            )
+            if r_pad.returncode == 0 and padded_raw.exists() and padded_raw.stat().st_size > 1000:
+                shutil.move(str(padded_raw), str(raw_assembled))
+    except Exception as pad_err:
+        print(f"⚠️ [Sync Guard] Padding notice: {pad_err}")
 
     # --------------------------------------------------------
     # Multiplex Audio & Video

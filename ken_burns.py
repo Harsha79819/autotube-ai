@@ -6,10 +6,12 @@ import time
 import uuid
 from pathlib import Path
 
-# Available ffmpeg xfade transitions (smooth, cinematic, no glitchy pixelize)
+from utils.hardware_encoder import get_best_h264_encoder_args
+
+# Available ffmpeg xfade transitions (smooth, cinematic, no black-screen circlecrop or noisy dissolve)
 TRANSITIONS = [
-    "fade", "smoothleft", "smoothright", "dissolve", "circlecrop",
-    "wipeleft", "wiperight", "circleopen"
+    "fade", "smoothleft", "smoothright",
+    "wipeleft", "wiperight", "slideleft", "slideright"
 ]
 
 DIRECTIONS = [
@@ -156,10 +158,7 @@ def build_ken_burns_clip(
         "-i", str(image_path),
         "-vf", vf,
         "-t", str(duration_seconds),
-        "-c:v", "libx264",
-        "-preset", "ultrafast",
-        "-crf", "18",
-        "-pix_fmt", "yuv420p",
+        *get_best_h264_encoder_args(bitrate="6000k", preset="ultrafast", crf="18"),
         str(output_path),
     ]
 
@@ -209,10 +208,7 @@ def prepare_scene_clip(
             "-vf", vf,
             "-t", str(duration_seconds),
             "-an",
-            "-c:v", "libx264",
-            "-preset", "ultrafast",
-            "-crf", "18",
-            "-pix_fmt", "yuv420p",
+            *get_best_h264_encoder_args(bitrate="6000k", preset="ultrafast", crf="18"),
             str(output_path),
         ]
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=45)
@@ -268,6 +264,63 @@ def assemble_with_transitions(
         shutil.copyfile(scene_clips[0], output_path)
         return str(output_path)
 
+    # Chunked batch xfade for long-form videos (> 14 clips) to prevent FFmpeg filtergraph overload/timeouts
+    if len(scene_clips) > 14:
+        batch_size = 10
+        batch_dir = Path(output_path).parent / f"xfade_batches_{uuid.uuid4().hex[:6]}"
+        batch_dir.mkdir(parents=True, exist_ok=True)
+        batch_outputs = []
+        try:
+            num_batches = (len(scene_clips) + batch_size - 1) // batch_size
+            print(f"🎬 [Chunked Assembly] Assembling {len(scene_clips)} clips in {num_batches} smooth batches...")
+            for b_idx in range(num_batches):
+                start_i = b_idx * batch_size
+                end_i = min(len(scene_clips), start_i + batch_size)
+                b_clips = scene_clips[start_i:end_i]
+                b_durs = scene_durations[start_i:end_i] if scene_durations and len(scene_durations) >= end_i else None
+                b_raw = batch_dir / f"batch_{b_idx:03d}_raw.mp4"
+                b_out = batch_dir / f"batch_{b_idx:03d}.mp4"
+                assemble_with_transitions(
+                    scene_clips=b_clips,
+                    output_path=str(b_raw),
+                    get_clip_duration=get_clip_duration,
+                    transition_duration=transition_duration,
+                    scene_durations=b_durs,
+                )
+                # Trim non-final batch accurately to exact sum(b_durs) so audio/video timing stays locked
+                if b_durs and b_idx < num_batches - 1:
+                    exact_dur = sum(float(d) for d in b_durs)
+                    subprocess.run(
+                        [
+                            "ffmpeg", "-y", "-i", str(b_raw),
+                            "-t", f"{exact_dur:.3f}",
+                            *get_best_h264_encoder_args(bitrate="8000k", preset="veryfast", crf="21"),
+                            "-an",
+                            str(b_out),
+                        ],
+                        capture_output=True, text=True, timeout=120,
+                    )
+                    if b_out.exists() and b_out.stat().st_size > 1000:
+                        batch_outputs.append(str(b_out.resolve()))
+                        continue
+                batch_outputs.append(str(b_raw.resolve()))
+
+            concat_list_path = batch_dir / "batch_concat.txt"
+            with open(concat_list_path, "w", encoding="utf-8") as cf:
+                for bo in batch_outputs:
+                    escaped = str(Path(bo).resolve()).replace("'", "'\\''")
+                    cf.write(f"file '{escaped}'\n")
+            r_join = subprocess.run(
+                ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_list_path), "-c", "copy", "-movflags", "+faststart", str(output_path)],
+                capture_output=True, text=True, timeout=120,
+            )
+            if r_join.returncode == 0 and os.path.exists(output_path) and os.path.getsize(output_path) > 1000:
+                print(f"✅ [Chunked Assembly] Merged {num_batches} batches seamlessly into {Path(output_path).name}!")
+                return str(output_path)
+            raise RuntimeError(f"Chunked batch concat failed: {r_join.stderr}")
+        finally:
+            shutil.rmtree(batch_dir, ignore_errors=True)
+
     if get_clip_duration is None:
         get_clip_duration = globals().get("get_clip_duration")
 
@@ -308,10 +361,7 @@ def assemble_with_transitions(
         *inputs,
         "-filter_complex", ";".join(filter_parts),
         "-map", f"[{prev}]",
-        "-c:v", "libx264",
-        "-preset", preset,
-        "-crf", "21",
-        "-pix_fmt", "yuv420p",
+        *get_best_h264_encoder_args(bitrate="8000k", preset=preset, crf="21"),
         "-colorspace", "bt709",
         "-color_primaries", "bt709",
         "-color_trc", "bt709",
@@ -386,10 +436,7 @@ def assemble_with_transitions(
             "-f", "concat",
             "-safe", "0",
             "-i", str(concat_list_path),
-            "-c:v", "libx264",
-            "-preset", "veryfast",
-            "-crf", "21",
-            "-pix_fmt", "yuv420p",
+            *get_best_h264_encoder_args(bitrate="8000k", preset="veryfast", crf="21"),
             "-colorspace", "bt709",
             "-color_primaries", "bt709",
             "-color_trc", "bt709",

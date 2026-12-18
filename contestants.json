@@ -56,7 +56,11 @@
       "sudigali sudheer",
       "సుడిగాలి సుధీర్",
       "sudheer anand",
-      "sudheer kumar"
+      "sudheer kumar",
+      "sudhir chaudhary",
+      "zee news",
+      "daily news",
+      "dna news"
     ]
   },
   "sudheer_reddy": {
@@ -87,7 +91,11 @@
       "sudigali sudheer",
       "సుడిగాలి సుధీర్",
       "sudheer anand",
-      "sudheer kumar"
+      "sudheer kumar",
+      "sudhir chaudhary",
+      "zee news",
+      "daily news",
+      "dna news"
     ]
   },
   "rohit": {
@@ -260,9 +268,9 @@
   },
   "naresh": {
     "slug": "potti_naresh",
-    "full_name": "Potti Naresh (Jabardasth Naresh)",
-    "nickname": "Potti Naresh",
-    "telugu_name": "పొట్టి నరేష్",
+    "full_name": "Jabardasth Naresh",
+    "nickname": "Naresh",
+    "telugu_name": "నరేష్",
     "role": "Comedian and actor",
     "origin": "Hanmanthapur, Jangaon district, Telangana",
     "type": "CELEBRITY",
@@ -290,9 +298,9 @@
   },
   "potti_naresh": {
     "slug": "potti_naresh",
-    "full_name": "Potti Naresh (Jabardasth Naresh)",
-    "nickname": "Potti Naresh",
-    "telugu_name": "పొట్టి నరేష్",
+    "full_name": "Jabardasth Naresh",
+    "nickname": "Naresh",
+    "telugu_name": "నరేష్",
     "role": "Comedian and actor",
     "origin": "Hanmanthapur, Jangaon district, Telangana",
     "type": "CELEBRITY",
@@ -339,7 +347,10 @@
       "త్రిగుణ్",
       "trigun",
       "thrigun eswaran",
-      "adith arun"
+      "adith arun",
+      "థ్రిగుణ్",
+      "థ్రిగున్",
+      "త్రిగున్"
     ],
     "clash_terms": [
       "anime",
@@ -361,7 +372,7 @@
     "role": "Television and film actress",
     "origin": "Kolkata, West Bengal",
     "type": "CELEBRITY",
-    "status": "IN HOUSE",
+    "status": "IN HOUSE · FINAL CAPTAIN",
     "instagram_handle": "@debjanimodak",
     "show_hashtag": "#BiggBossTelugu10",
     "show_hashtags": [
@@ -429,11 +440,43 @@
       "రామ్ ప్రసాద్",
       "auto ram prasad",
       "ఆటో రాంప్రసాద్",
-      "ramprasad"
+      "ramprasad",
+      "రాంప్రసాద్",
+      "రాం ప్రసాద్"
     ],
     "clash_terms": [
       "cartoon",
       "anime"
+    ]
+  },
+  "ramakrishna": {
+    "slug": "ramakrishna",
+    "full_name": "Ramakrishna Koyya",
+    "nickname": "Navarasalu Mava RK",
+    "telugu_name": "రామకృష్ణ కొయ్య",
+    "role": "Content creator, actor and comedian",
+    "origin": "Srikakulam, Andhra Pradesh",
+    "type": "WILDCARD",
+    "status": "IN HOUSE",
+    "instagram_handle": "@navarasalu_mava_rk",
+    "show_hashtag": "#BiggBossTelugu10",
+    "show_hashtags": [
+      "#BiggBossTelugu10",
+      "#BBTelugu10",
+      "#BiggBoss10"
+    ],
+    "aliases": [
+      "ramakrishna",
+      "రామకృష్ణ",
+      "ramakrishna koyya",
+      "రామకృష్ణ కొయ్య",
+      "navarasalu mava",
+      "నవరసాలు మావ"
+    ],
+    "clash_terms": [
+      "cartoon",
+      "anime",
+      "mission"
     ]
   },
   "shalini": {
@@ -476,7 +519,7 @@
     "role": "Film actor and character artist",
     "origin": "Narasaraopet, Andhra Pradesh",
     "type": "CELEBRITY",
-    "status": "IN HOUSE",
+    "status": "ELIMINATED (WEEK 12)",
     "instagram_handle": "@temper_vamsi",
     "show_hashtag": "#BiggBossTelugu10",
     "show_hashtags": [
@@ -489,7 +532,9 @@
       "టెంపర్ వంశీ",
       "vamsi",
       "వంశీ",
-      "vamsi krishna"
+      "vamsi krishna",
+      "వాంశీ",
+      "వంశి"
     ],
     "clash_terms": [
       "cartoon",
@@ -560,7 +605,7 @@
     "role": "Actress, model and television presenter",
     "origin": "Hyderabad, Telangana",
     "type": "CELEBRITY",
-    "status": "IN HOUSE",
+    "status": "ELIMINATED (WEEK 12)",
     "instagram_handle": "@varshini_sounderajan",
     "show_hashtag": "#BiggBossTelugu10",
     "show_hashtags": [
@@ -617,7 +662,7 @@
     "role": "Choreographer and dancer",
     "origin": "Hyderabad",
     "type": "LATE ENTRANT",
-    "status": "IN HOUSE",
+    "status": "ELIMINATED",
     "instagram_handle": "@neethu_natraj_official",
     "show_hashtag": "#BiggBossTelugu10",
     "show_hashtags": [
@@ -686,6 +731,116 @@
       "మిథిలేష్ రెడ్డి"
     ],
     "clash_terms": [
+      "cartoon",
+      "anime"
+    ]
+  },
+  "shiv": {
+    "slug": "shiv",
+    "full_name": "Shiv",
+    "nickname": "Shiv",
+    "telugu_name": "శివ్",
+    "role": "Contestant, Entertainer and Influencer",
+    "origin": "Hyderabad, Telangana",
+    "type": "CELEBRITY",
+    "status": "IN HOUSE",
+    "instagram_handle": "@shiv",
+    "show_hashtag": "#BiggBossTelugu10",
+    "show_hashtags": [
+      "#BiggBossTelugu10",
+      "#BBTelugu10",
+      "#BiggBoss10"
+    ],
+    "aliases": [
+      "shiv",
+      "shiva",
+      "శివ్",
+      "శివ",
+      "anchor shiva"
+    ],
+    "clash_terms": [
+      "lord shiva",
+      "shiva rajkumar",
+      "temple",
+      "pooja",
+      "cartoon",
+      "anime"
+    ]
+  },
+  "swetha": {
+    "slug": "swetha",
+    "full_name": "Swetha Naidu",
+    "nickname": "Swetha",
+    "telugu_name": "శ్వేత నాయుడు",
+    "role": "Dancer, actress, social media star and YouTuber",
+    "origin": "Hyderabad, Telangana",
+    "type": "CELEBRITY",
+    "status": "ELIMINATED (WEEK 10)",
+    "is_active": false,
+    "instagram_handle": "@swethanaidu_official",
+    "show_hashtag": "#BiggBossTelugu10",
+    "show_hashtags": [
+      "#BiggBossTelugu10",
+      "#BBTelugu10",
+      "#BiggBoss10"
+    ],
+    "aliases": [
+      "swetha",
+      "swetha naidu",
+      "sweatha",
+      "swethanaidu",
+      "శ్వేత",
+      "శ్వేతా",
+      "శ్వేత నాయుడు",
+      "శ్వేతా నాయుడు",
+      "స్వేత",
+      "స్వేతా",
+      "స్వేతా నాయుడు",
+      "స్వేత నాయుడు"
+    ],
+    "clash_terms": [
+      "swetha tiwari",
+      "shweta tiwari",
+      "shweta basu",
+      "cartoon",
+      "anime"
+    ]
+  },
+  "swetha_naidu": {
+    "slug": "swetha",
+    "full_name": "Swetha Naidu",
+    "nickname": "Swetha",
+    "telugu_name": "శ్వేత నాయుడు",
+    "role": "Dancer, actress, social media star and YouTuber",
+    "origin": "Hyderabad, Telangana",
+    "type": "CELEBRITY",
+    "status": "ELIMINATED (WEEK 10)",
+    "is_active": false,
+    "instagram_handle": "@swethanaidu_official",
+    "show_hashtag": "#BiggBossTelugu10",
+    "show_hashtags": [
+      "#BiggBossTelugu10",
+      "#BBTelugu10",
+      "#BiggBoss10"
+    ],
+    "aliases": [
+      "swetha",
+      "swetha naidu",
+      "sweatha",
+      "swethanaidu",
+      "శ్వేత",
+      "శ్వేతా",
+      "శ్వేత నాయుడు",
+      "శ్వేతా నాయుడు",
+      "స్వేత",
+      "స్వేతా",
+      "స్వేతా నాయుడు",
+      "స్వేత నాయుడు"
+    ],
+    "clash_terms": [
+      "swetha tiwari",
+      "shweta tiwari",
+      "shweta basu",
       "cartoon",
       "anime"
     ]

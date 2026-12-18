@@ -5,6 +5,10 @@ and top-level fatal crash recovery saving to logs/crash_report.txt.
 """
 import os
 import sys
+
+# Cap BLAS/OpenMP/Torch thread pools to prevent laptop overheating on macOS
+for _env_k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_env_k, "2")
 import time
 import runpy
 import traceback
@@ -125,7 +129,7 @@ def run_app():
     try:
         # Ensure fresh code reload for modified agent modules
         for mod in list(sys.modules.keys()):
-            if mod.startswith("agents.") or mod in ("telugu_phonetic_normalizer", "pipeline", "supervisor", "liquid_ui"):
+            if mod.startswith(("agents.", "providers.", "utils.", "config.", "data.", "tools.")) or mod in ("telugu_phonetic_normalizer", "pipeline", "supervisor", "liquid_ui", "edge_tts_generator", "audio_mixer", "ken_burns", "daily_scheduler"):
                 sys.modules.pop(mod, None)
 
         # Run the full studio dashboard

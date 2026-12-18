@@ -143,30 +143,69 @@ def audit_and_heal_visual_assets(
                     if ref:
                         av_p = str(ref)
 
+            healed = False
             if is_bb:
-                badge = f"{b_ent.upper()} • BIGG BOSS 10" if b_ent else "HIGHLIGHT • BIGG BOSS 10"
-                subtext = "Bigg Boss Telugu 10 • Star Maa"
-            else:
-                badge = f"{b_ent.upper()} • EXCLUSIVE" if b_ent else "HIGHLIGHT • EXCLUSIVE"
-                subtext = "AutoTube Exclusive Update"
+                try:
+                    from agents.image_agent import _is_too_dark_image, image_hash, image_dhash, is_perceptual_duplicate
+                    from tools.ocr_guard import check_asset_prior_seasons
+                    existing_hashes = set()
+                    existing_dhashes = []
+                    for ap in ASSETS_DIR.glob("*.jpg"):
+                        if ap.name != filename:
+                            ah = image_hash(ap)
+                            adh = image_dhash(ap)
+                            if ah:
+                                existing_hashes.add(ah)
+                            if adh:
+                                existing_dhashes.append(adh)
+                    kf_dir = ROOT / "data" / "cache" / "keyframes"
+                    if kf_dir.exists():
+                        for kf in sorted(kf_dir.glob("*.jpg")):
+                            kh = image_hash(kf)
+                            kdh = image_dhash(kf)
+                            if (kh and kh in existing_hashes) or (kdh and is_perceptual_duplicate(kdh, existing_dhashes, max_dist=10)):
+                                continue
+                            if _is_too_dark_image(kf, min_mean_luma=42.0):
+                                continue
+                            ok_ocr, _, _ = check_asset_prior_seasons(kf, is_bb=True, allow_current_promo_bug=True)
+                            if not ok_ocr:
+                                continue
+                            import shutil
+                            shutil.copy2(kf, img_path)
+                            clean_and_crop_image(img_path, aspect_ratio=aspect_ratio)
+                            healed = True
+                            report["healed_count"] += 1
+                            report["details"][filename] = f"HEALED ({defect_reason}) -> Promo Keyframe ({kf.name})"
+                            print(f"✨ [Vision Gate] Auto-healed {filename}: {defect_reason} -> Clean Promo Keyframe ({kf.name})")
+                            break
+                except Exception:
+                    pass
 
-            healed = generate_typography_card(
-                headline_text=spoken,
-                output_path=str(img_path),
-                topic_category="entertainment",
-                aspect_ratio=aspect_ratio,
-                badge_label=badge,
-                avatar_image_path=av_p,
-                subtext=subtext,
-            )
+            if not healed:
+                if is_bb:
+                    badge = f"{b_ent.upper()} • BIGG BOSS 10" if b_ent else "HIGHLIGHT • BIGG BOSS 10"
+                    subtext = "Bigg Boss Telugu 10 • Star Maa"
+                else:
+                    badge = f"{b_ent.upper()} • EXCLUSIVE" if b_ent else "HIGHLIGHT • EXCLUSIVE"
+                    subtext = "AutoTube Exclusive Update"
 
-            if healed:
-                clean_and_crop_image(img_path, aspect_ratio=aspect_ratio)
-                report["healed_count"] += 1
-                report["details"][filename] = f"HEALED ({defect_reason}) -> Canva Editorial Card ({badge})"
-                print(f"✨ [Vision Gate] Auto-healed {filename}: {defect_reason} -> Canva Editorial Card ({badge})")
-            else:
-                report["details"][filename] = f"FAILED_TO_HEAL: {defect_reason}"
+                healed = generate_typography_card(
+                    headline_text=spoken,
+                    output_path=str(img_path),
+                    topic_category="entertainment",
+                    aspect_ratio=aspect_ratio,
+                    badge_label=badge,
+                    avatar_image_path=av_p,
+                    subtext=subtext,
+                )
+
+                if healed:
+                    clean_and_crop_image(img_path, aspect_ratio=aspect_ratio)
+                    report["healed_count"] += 1
+                    report["details"][filename] = f"HEALED ({defect_reason}) -> Canva Editorial Card ({badge})"
+                    print(f"✨ [Vision Gate] Auto-healed {filename}: {defect_reason} -> Canva Editorial Card ({badge})")
+                else:
+                    report["details"][filename] = f"FAILED_TO_HEAL: {defect_reason}"
         else:
             # Guarantee 1080x1920 scaling even on clean images
             try:

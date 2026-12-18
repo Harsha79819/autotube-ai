@@ -6,6 +6,7 @@ import time
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+from typing import Optional
 from urllib.parse import quote_plus, urljoin, urlparse
 
 from bs4 import BeautifulSoup
@@ -16,6 +17,35 @@ RSS_URL = (
     "https://news.google.com/rss/search?"
     "q={query}&hl=en-IN&gl=IN&ceid=IN:en"
 )
+TELUGU_RSS_URL = (
+    "https://news.google.com/rss/search?"
+    "q={query}&hl=te&gl=IN&ceid=IN:te"
+)
+
+_GENERIC_STOPWORDS = {
+    "latest", "news", "today", "technology", "tech", "recent", "breaking",
+    "current", "newest", "topic", "your", "video", "create", "make", "about",
+    "please", "under", "buy", "best", "top", "good", "with", "from", "which",
+    "will", "january", "february", "march", "april", "may", "june", "july",
+    "august", "september", "october", "november", "december", "2024", "2025",
+    "2026", "2027", "000", "50", "75", "30", "and", "the", "for", "india",
+    "వార్తలు", "తాజా", "అప్డేట్", "అప్డేట్స్", "వీడియో", "గురించి", "ఈరోజు", "నేడు",
+}
+
+
+def _extract_topic_tokens(text: str) -> set:
+    """Extract meaningful English and Indic/Telugu tokens for news matching."""
+    en_tokens = {
+        w.lower()
+        for w in re.findall(r"[A-Za-z0-9]+", text or "")
+        if len(w) >= 3 and w.lower() not in _GENERIC_STOPWORDS
+    }
+    te_tokens = {
+        w.strip()
+        for w in re.findall(r"[\u0C00-\u0C7F]+", text or "")
+        if len(w.strip()) >= 2 and w.strip() not in _GENERIC_STOPWORDS
+    }
+    return en_tokens | te_tokens
 
 
 def _clean(text):
@@ -588,26 +618,91 @@ def _fetch_article_text(url, max_chars=6000):
     content = _fetch_article_content(url, max_chars=max_chars)
     return content.get("text", "")
 
+def _extract_explicit_season(text: str) -> Optional[str]:
+    """Extract an explicit Bigg Boss / show season number (e.g. '10' or '3') if stated."""
+    m = re.search(
+        r"(?:bigg\s*boss(?:\s*telugu)?|biggboss|bb|బిగ్[\s\u200c]*బాస్(?:\s*తెలుగు)?|season|సీజన్)[\s\-:#]*(\d{1,2})\b",
+        str(text or ""),
+        re.IGNORECASE,
+    )
+    return m.group(1) if m else None
+
+
+def _is_article_season_compatible(topic: str, headline: str, url: str = "", snippet: str = "") -> bool:
+    """Reject articles explicitly tagged with a different Bigg Boss season (e.g. 2019 Season 3 for Season 10)."""
+    target_season = _extract_explicit_season(topic)
+    if not target_season:
+        return True
+    haystack = " ".join([headline or "", url or "", snippet or ""])
+    found_seasons = re.findall(
+        r"(?:bigg\s*boss(?:\s*telugu)?|biggboss|bb|బిగ్[\s\u200c]*బాస్(?:\s*తెలుగు)?|season|సీజన్)[\s\-:#]*(\d{1,2})\b",
+        haystack,
+        re.IGNORECASE,
+    )
+    if found_seasons and target_season not in found_seasons:
+        return False
+    return True
+
+
+def _is_article_episode_fresh(topic: str, headline: str, url: str = "", snippet: str = "") -> bool:
+    """Reject stale early-season Bigg Boss episode recaps (e.g., Day 18 / Week 3 articles) for current-week topics."""
+    t_low = str(topic or "").lower()
+    if not ("bigg boss" in t_low or "బిగ్ బాస్" in t_low or "bb10" in t_low or _extract_explicit_season(topic) == "10"):
+        return True
+
+    # Allow explicit historical queries if the user specifically asked for an old day/week
+    if re.search(r"\b(?:week|వారం|day|డే)\s*[-:]?\s*(?:[1-9]|1[01]|[1-6]\d)\b", t_low, re.IGNORECASE):
+        return True
+
+    try:
+        from data.bb10_contestants import CURRENT_WEEK, CURRENT_DAY
+    except Exception:
+        CURRENT_WEEK, CURRENT_DAY = 13, 86
+
+    haystack = " ".join([headline or "", url or "", snippet or ""]).lower()
+
+    # Reject explicit old day numbers (e.g., 'day-18', 'day 25') more than 14 days behind CURRENT_DAY
+    for d_str in re.findall(r"\bday[\s\-_:]*(\d{1,2})\b", haystack, re.IGNORECASE):
+        if int(d_str) < max(1, CURRENT_DAY - 14):
+            return False
+
+    # Reject explicit old week numbers (e.g., 'week 3', 'third week') when we are in Week 13
+    for w_str in re.findall(r"\b(?:week|వారం)[\s\-_:]*(\d{1,2})\b", haystack, re.IGNORECASE):
+        if int(w_str) < max(1, CURRENT_WEEK - 1):
+            return False
+    if re.search(r"\b(?:first|second|third|fourth|fifth|1st|2nd|3rd|4th|5th)\s+week\b", haystack, re.IGNORECASE):
+        return False
+
+    # Reject evicted contestants from earlier weeks (Week 1-12) appearing in headline/snippet as active contenders when not in topic
+    early_evicted = (
+        "shalini", "rohit patnam", "jhansi", "chaithra", "charan mahadev", "krishnudu", "srishti",
+        "varshini", "వర్షిణి", "temper vamsi", "టెంపర్ వంశీ", "swetha", "శ్వేత", "neethu", "నీతూ", "నీతు",
+    )
+    hs_low = " ".join([str(headline or ""), str(snippet or "")]).lower()
+    for ev in early_evicted:
+        if ev in hs_low and ev not in t_low:
+            return False
+    if (re.search(r"\bvamsi\b", hs_low) or "వంశీ" in hs_low) and ("vamsi" not in t_low and "వంశీ" not in t_low):
+        return False
+    if "new-captain-sudheer" in haystack or "sudheer captain" in hs_low or "సుధీర్ కెప్టెన్" in hs_low:
+        if "sudheer" not in t_low and "సుధీర్" not in t_low:
+            return False
+
+    return True
+
+
 def _score_news_article(topic, title, snippet, article_text, published_at):
     """
     Score a news article for topic relevance and freshness.
 
     Higher score = better candidate.
     """
+    if not _is_article_season_compatible(topic, title or "", snippet=snippet or ""):
+        return -100
+    if not _is_article_episode_fresh(topic, title or "", snippet=snippet or ""):
+        return -100
 
-    topic_words = {
-        word.lower()
-        for word in re.findall(r"[A-Za-z0-9]+", topic)
-        if len(word) >= 3
-        and word.lower() not in {
-            "latest", "news", "today", "technology", "tech", "recent", "breaking",
-            "current", "newest", "topic", "your", "video", "create", "make", "about",
-            "please", "under", "buy", "best", "top", "good", "with", "from", "which",
-            "will", "january", "february", "march", "april", "may", "june", "july",
-            "august", "september", "october", "november", "december", "2024", "2025",
-            "2026", "2027", "000", "50", "75", "30", "and", "the", "for", "india",
-        }
-    }
+    topic_words = _extract_topic_tokens(topic)
 
     combined = " ".join(
         [
@@ -693,8 +788,10 @@ def _score_news_article(topic, title, snippet, article_text, published_at):
             score += 10
         elif age <= timedelta(days=30):
             score += 3
-        else:
+        elif age <= timedelta(days=180):
             score -= 10
+        else:
+            score -= 50
 
     except Exception:
         # Do not reject a source just because its date format
@@ -712,12 +809,17 @@ def _extract_clean_search_query(topic: str) -> str:
     """
     clean_t = re.sub(r"[,\(\)\[\]\"']", " ", topic)
     clean_t = re.sub(
-        r"\b(?:to\s+buy|under|rs|in\s+october|in\s+november|in\s+december|in\s+january|in\s+february|in\s+march|in\s+april|in\s+may|in\s+june|in\s+july|in\s+august|in\s+september)\b",
+        r"\b(?:to\s+buy|under|below|rs\.?|inr|₹)\s*\d{4,6}\b",
         " ",
         clean_t,
         flags=re.I,
     )
-    clean_t = re.sub(r"\b\d{2,6}\b", " ", clean_t)
+    clean_t = re.sub(
+        r"\b(?:in\s+october|in\s+november|in\s+december|in\s+january|in\s+february|in\s+march|in\s+april|in\s+may|in\s+june|in\s+july|in\s+august|in\s+september)\b",
+        " ",
+        clean_t,
+        flags=re.I,
+    )
     words = [w.strip() for w in clean_t.split() if len(w.strip()) >= 2]
     if len(words) > 6:
         words = words[:6]
@@ -750,33 +852,36 @@ def verify_news_topic(topic, limit=5):
         }
 
     search_query = _extract_clean_search_query(topic)
-    url = RSS_URL.format(
-        query=quote_plus(search_query)
+    has_telugu = bool(re.search(r"[\u0C00-\u0C7F]", topic))
+    is_regional_te = has_telugu or any(
+        k in topic.lower() for k in ("telugu", "hyderabad", "andhra", "telangana", "tollywood", "bigg boss")
     )
 
-    try:
-        response = requests.get(
-            url,
-            timeout=15,
-            headers={
-                "User-Agent": "AutoTube-AI/1.0"
-            },
-        )
+    feed_urls = [RSS_URL.format(query=quote_plus(search_query))]
+    if is_regional_te:
+        feed_urls.append(TELUGU_RSS_URL.format(query=quote_plus(search_query)))
 
-        response.raise_for_status()
+    rss_items = []
+    last_rss_error = None
+    for feed_url in feed_urls:
+        try:
+            response = requests.get(
+                feed_url,
+                timeout=15,
+                headers={"User-Agent": "AutoTube-AI/1.0"},
+            )
+            response.raise_for_status()
+            root = ET.fromstring(response.content)
+            rss_items.extend(root.findall(".//item"))
+        except Exception as error:
+            last_rss_error = error
 
-        root = ET.fromstring(
-            response.content
-        )
-
-    except Exception as error:
+    if not rss_items and last_rss_error is not None:
         return {
             "status": "UNVERIFIED",
             "topic": topic,
             "articles": [],
-            "summary": (
-                f"News source lookup failed: {error}"
-            ),
+            "summary": f"News source lookup failed: {last_rss_error}",
         }
 
     candidates = []
@@ -786,7 +891,7 @@ def verify_news_topic(topic, limit=5):
     # COLLECT CANDIDATES
     # --------------------------------------------------------
 
-    for item in root.findall(".//item"):
+    for item in rss_items:
 
         title = _clean(
             item.findtext("title") or ""
@@ -957,22 +1062,7 @@ def verify_news_topic(topic, limit=5):
     # the article content before returning SOURCES_FOUND.
     # --------------------------------------------------------
 
-    verification_words = {
-        word.lower()
-        for word in re.findall(
-            r"[A-Za-z0-9]+",
-            topic,
-        )
-        if len(word) >= 3
-        and word.lower() not in {
-            "latest", "news", "today", "technology", "tech", "recent", "breaking",
-            "current", "newest", "topic", "your", "video", "create", "make", "about",
-            "please", "under", "buy", "best", "top", "good", "with", "from", "which",
-            "will", "january", "february", "march", "april", "may", "june", "july",
-            "august", "september", "october", "november", "december", "2024", "2025",
-            "2026", "2027", "000", "50", "75", "30", "and", "the", "for", "india",
-        }
-    }
+    verification_words = _extract_topic_tokens(topic)
 
     category_nouns = {
         w for w in (
@@ -1013,8 +1103,33 @@ def verify_news_topic(topic, limit=5):
             if category_nouns:
                 category_ok = any(cn in combined for cn in category_nouns)
 
+            # Reject articles targeting a different explicit show season OR stale earlier weeks/days (e.g., Day 18 in Week 13)
+            season_ok = _is_article_season_compatible(
+                topic,
+                article.get("headline", ""),
+                url=article.get("resolved_url", "") or article.get("url", ""),
+                snippet=article.get("snippet", ""),
+            ) and _is_article_episode_fresh(
+                topic,
+                article.get("headline", ""),
+                url=article.get("resolved_url", "") or article.get("url", ""),
+                snippet=article.get("snippet", ""),
+            )
+
+            # Reject stale >14d articles for ongoing live/show/latest topics
+            fresh_ok = True
+            if _extract_explicit_season(topic) or any(k in topic.lower() for k in ("bigg boss", "బిగ్ బాస్", "లైవ్", "live", "రచ్చ", "today", "latest", "recent")):
+                pub_str = article.get("published_at", "")
+                if pub_str:
+                    try:
+                        pub_dt = datetime.strptime(pub_str, "%a, %d %b %Y %H:%M:%S %Z").replace(tzinfo=timezone.utc)
+                        if (datetime.now(timezone.utc) - pub_dt) > timedelta(days=14):
+                            fresh_ok = False
+                    except Exception:
+                        pass
+
             # Accept the article only if it actually matches the subject matter
-            if category_ok and (len(matched_words) >= 2 or (len(matched_words) >= 1 and article_score >= 35)):
+            if category_ok and season_ok and fresh_ok and (len(matched_words) >= 2 or (len(matched_words) >= 1 and article_score >= 35)):
 
                 article["_matched_topic_words"] = len(
                     matched_words
@@ -1371,10 +1486,14 @@ def validate_visual_assets(assets_dir=None, fallback_dir=None):
         is_watermarked = False
         reason = "Clean"
 
-        # Check 1: File size
-        if img_path.stat().st_size < 1024:
+        # Check 1: File exists & file size
+        try:
+            if not img_path.exists() or img_path.stat().st_size < 1024:
+                is_corrupt = True
+                reason = "File missing or size below 1KB (empty or truncated)"
+        except OSError as stat_err:
             is_corrupt = True
-            reason = "File size below 1KB (empty or truncated)"
+            reason = f"File stat error: {stat_err}"
 
         # Check 2: Header integrity & decodability
         if not is_corrupt:
@@ -1408,7 +1527,7 @@ def validate_visual_assets(assets_dir=None, fallback_dir=None):
         if not is_corrupt and not is_watermarked:
             try:
                 from tools.ocr_guard import check_asset_prior_seasons
-                is_clean, ocr_txt, rej_reason = check_asset_prior_seasons(img_path, is_bb=True)
+                is_clean, ocr_txt, rej_reason = check_asset_prior_seasons(img_path, is_bb=True, allow_current_promo_bug=True)
                 if not is_clean:
                     is_watermarked = True
                     reason = f"OCR Defect: {rej_reason} (Found: '{ocr_txt[:40]}')"
@@ -1519,12 +1638,17 @@ def validate_visual_assets(assets_dir=None, fallback_dir=None):
                             except Exception:
                                 pass
 
-                    # 4. Read metadata for run context
-                    meta_file = root / "output" / "metadata.json"
-                    if meta_file.exists():
+                    # 4. Read metadata / topic / title / script for run context (metadata.json doesn't exist yet during image gen!)
+                    for ctx_name in ("metadata.json", "topic.txt", "title.txt", "script.txt"):
+                        ctx_f = root / "output" / ctx_name
+                        if not ctx_f.exists():
+                            continue
                         try:
-                            m_d = json.loads(meta_file.read_text(encoding="utf-8"))
-                            topic_str = m_d.get("title", "")
+                            if ctx_name.endswith(".json"):
+                                m_d = json.loads(ctx_f.read_text(encoding="utf-8"))
+                                topic_str = f"{topic_str} {m_d.get('title', '')}".strip()
+                            else:
+                                topic_str = f"{topic_str} {ctx_f.read_text(encoding='utf-8')[:400]}".strip()
                         except Exception:
                             pass
 
@@ -1542,6 +1666,7 @@ def validate_visual_assets(assets_dir=None, fallback_dir=None):
 
                     if not headline:
                         headline = f"{b_ent} Key Update" if b_ent else (topic_str[:45] if topic_str else "Bigg Boss 10 Exclusive")
+                    headline = re.sub(r"^NARRATION:\s*", "", str(headline), flags=re.IGNORECASE).strip()
                     combined_ctx = f"{topic_str} {headline} {b_ent}".lower()
 
                     # PRIORITY: If genuine contestant photo exists, crop & use it DIRECTLY! Never render a dummy card
@@ -1555,32 +1680,64 @@ def validate_visual_assets(assets_dir=None, fallback_dir=None):
                         cat_tag = " • BIGG BOSS 10" if (is_bigg_boss_context(combined_ctx) or "bigg boss" in combined_ctx) else ""
                         reason += f" -> restored contestant portrait ({b_ent.upper()}{cat_tag})"
                     else:
-                        # Fallback to high-grade editorial card with actual topic/contestant text (never 'Scene X • Key Highlight')
-                        if is_bigg_boss_context(combined_ctx) or "bigg boss" in combined_ctx:
-                            subtext = "Bigg Boss Telugu 10 • Star Maa"
-                            badge_label = f"{b_ent.upper()} • BIGG BOSS 10" if b_ent else "BIGG BOSS 10 • UPDATE"
-                        elif any(k in combined_ctx for k in ["movie", "cinema", "film", "teaser", "trailer", "box office"]):
-                            subtext = "Tollywood Special • AutoTube"
-                            badge_label = f"{b_ent.upper()} • TOLLYWOOD" if b_ent else "HIGHLIGHT • TOLLYWOOD"
-                        else:
-                            subtext = "Trending News • AutoTube"
-                            badge_label = f"{b_ent.upper()} • EXCLUSIVE" if b_ent else "TOP HIGHLIGHT"
+                        is_bb_ctx = is_bigg_boss_context(combined_ctx) or any(k in combined_ctx for k in ("bigg boss", "bb10", "బిగ్ బాస్", "బిగ్‌బాస్"))
+                        if is_bb_ctx:
+                            kf_dir = Path(__file__).resolve().parent.parent / "data" / "cache" / "keyframes"
+                            if kf_dir.exists():
+                                from agents.image_agent import _is_too_dark_image, image_hash, image_dhash, is_perceptual_duplicate
+                                from tools.ocr_guard import check_asset_prior_seasons
+                                ex_h, ex_dh = set(), []
+                                for ap in Path(assets_dir).glob("*.jpg"):
+                                    if ap.name != filename:
+                                        ah, adh = image_hash(ap), image_dhash(ap)
+                                        if ah:
+                                            ex_h.add(ah)
+                                        if adh:
+                                            ex_dh.append(adh)
+                                for kf in sorted(kf_dir.glob("*.jpg"), key=lambda f: f.stat().st_mtime, reverse=True):
+                                    kh, kdh = image_hash(kf), image_dhash(kf)
+                                    if (kh and kh in ex_h) or (kdh and is_perceptual_duplicate(kdh, ex_dh, max_dist=10)):
+                                        continue
+                                    if _is_too_dark_image(kf, min_mean_luma=18.0):
+                                        continue
+                                    ok_ocr, _, _ = check_asset_prior_seasons(kf, is_bb=True, allow_current_promo_bug=True)
+                                    if not ok_ocr:
+                                        continue
+                                    from providers.image import clean_and_crop_image
+                                    shutil.copy2(kf, str(img_path))
+                                    clean_and_crop_image(img_path, aspect_ratio="9:16")
+                                    replaced_canva = True
+                                    replaced.append(filename)
+                                    print(f"🛡️ [Asset Safety] Replaced {filename} with clean BB10 Promo Keyframe ({kf.name})")
+                                    reason += f" -> replaced with promo keyframe ({kf.name})"
+                                    break
+                        if not replaced_canva:
+                            # Fallback to high-grade editorial card with actual topic/contestant text
+                            if is_bb_ctx:
+                                subtext = "Bigg Boss Telugu 10 • Star Maa"
+                                badge_label = f"{b_ent.upper()} • BIGG BOSS 10" if b_ent else "BIGG BOSS 10 • UPDATE"
+                            elif any(k in combined_ctx for k in ["movie", "cinema", "film", "teaser", "trailer", "box office"]):
+                                subtext = "Tollywood Special • AutoTube"
+                                badge_label = f"{b_ent.upper()} • TOLLYWOOD" if b_ent else "HIGHLIGHT • TOLLYWOOD"
+                            else:
+                                subtext = "Trending News • AutoTube"
+                                badge_label = f"{b_ent.upper()} • EXCLUSIVE" if b_ent else "TOP HIGHLIGHT"
 
-                        if generate_typography_card(
-                            headline_text=headline,
-                            output_path=str(img_path),
-                            topic_category="entertainment",
-                            aspect_ratio="9:16",
-                            badge_label=badge_label,
-                            avatar_image_path=av_p,
-                            subtext=subtext,
-                        ):
-                            from providers.image import clean_and_crop_image
-                            clean_and_crop_image(img_path, aspect_ratio="9:16")
-                            replaced_canva = True
-                            replaced.append(filename)
-                            print(f"🛡️ [Asset Safety] Generated clean Editorial Card for {filename} ({badge_label})")
-                            reason += f" -> replaced with editorial card ({badge_label})"
+                            if generate_typography_card(
+                                headline_text=headline,
+                                output_path=str(img_path),
+                                topic_category="entertainment",
+                                aspect_ratio="9:16",
+                                badge_label=badge_label,
+                                avatar_image_path=av_p,
+                                subtext=subtext,
+                            ):
+                                from providers.image import clean_and_crop_image
+                                clean_and_crop_image(img_path, aspect_ratio="9:16")
+                                replaced_canva = True
+                                replaced.append(filename)
+                                print(f"🛡️ [Asset Safety] Generated clean Editorial Card for {filename} ({badge_label})")
+                                reason += f" -> replaced with editorial card ({badge_label})"
                 except Exception as canva_err:
                     print(f"⚠️ Canva replacement note: {canva_err}")
 
@@ -1610,5 +1767,50 @@ def validate_visual_assets(assets_dir=None, fallback_dir=None):
         "replaced": replaced,
         "details": details,
     }
+
+
+def fetch_wikipedia_fact_pack(topic: str, timeout: int = 6):
+    """Fetch a grounded Wikipedia summary + image URL for long-form evergreen/mystery/tech topics (zero LLM quota)."""
+    import urllib.parse
+    q = re.sub(r"[\#\U00010000-\U0010ffff]+", " ", str(topic or "")).strip()
+    if not q:
+        return None
+    headers = {"User-Agent": "AutoTube-AI/1.0 (https://localhost)"}
+    try:
+        search_url = (
+            "https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch="
+            + urllib.parse.quote_plus(q[:120])
+        )
+        sr = requests.get(search_url, timeout=timeout, headers=headers)
+        if sr.status_code != 200:
+            return None
+        hits = (sr.json().get("query") or {}).get("search") or []
+        if not hits:
+            return None
+        page_title = hits[0].get("title") or ""
+        if not page_title:
+            return None
+        sum_url = "https://en.wikipedia.org/api/rest_v1/page/summary/" + urllib.parse.quote(page_title.replace(" ", "_"))
+        sm = requests.get(sum_url, timeout=timeout, headers=headers)
+        if sm.status_code != 200:
+            return None
+        data = sm.json()
+        extract = (data.get("extract") or "").strip()
+        if len(extract) < 80:
+            return None
+        imgs = []
+        thumb = (data.get("originalimage") or {}).get("source") or (data.get("thumbnail") or {}).get("source")
+        if thumb:
+            imgs.append({"url": thumb, "caption": page_title})
+        return {
+            "headline": data.get("title") or page_title,
+            "article_text": extract,
+            "resolved_url": ((data.get("content_urls") or {}).get("desktop") or {}).get("page", ""),
+            "source": "Wikipedia",
+            "media": {"images": imgs, "videos": []},
+        }
+    except Exception:
+        return None
+
 
 

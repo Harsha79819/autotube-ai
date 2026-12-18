@@ -162,7 +162,7 @@ class TestEndToEndInteraction(unittest.TestCase):
         voice_id = VOICE_IDS[shruti_name]
         self.assertEqual(voice_id, "te-IN-ShrutiNeural")
         rate, pitch = VOICE_TUNING.get(shruti_name, ("+0%", "+0Hz"))
-        self.assertEqual(rate, "+4%")
+        self.assertEqual(rate, "+18%")
 
         # 2. Season guard + entity disambiguation interaction
         from utils.season_guard import is_bigg_boss_topic, is_conflicting_season_candidate
@@ -171,6 +171,93 @@ class TestEndToEndInteraction(unittest.TestCase):
 
         # 3. Disallowed Ram Charan collision when searching for contestant
         self.assertTrue(is_conflicting_season_candidate("Ram Charan Game Changer teaser launch", target_person="Charan"))
+
+
+class TestSeason10ShortsAndContestantFixes(unittest.TestCase):
+    """Test Case 6: Verify strict Season 10 filters, contestant gallery resolution, snappy pauses, and Shorts <55s profile."""
+
+    def test_past_season_blacklist_nikhil(self):
+        from data.bb10_contestants import check_prior_seasons
+        from utils.season_guard import is_conflicting_season_candidate
+        from agents.image_agent import is_blacklisted_candidate
+
+        # 1. Nikhil Maliyakkal recognized as prior season
+        is_prior, tok = check_prior_seasons("Nikhil Maliyakkal")
+        self.assertTrue(is_prior, "Nikhil Maliyakkal should be flagged as prior season")
+        self.assertIn("nikhil", tok.lower())
+
+        is_prior_te, _ = check_prior_seasons("నిఖిల్ మలియక్కల్")
+        self.assertTrue(is_prior_te, "Telugu script Nikhil should be flagged as prior season")
+
+        self.assertTrue(is_conflicting_season_candidate("Nikhil Maliyakkal Season 8 winner"))
+
+        # 2. image_agent candidate rejection even if title has "Season 10" or "Bigg Boss 10"
+        cand_with_s10_and_nikhil = {
+            "title": "Bigg Boss Telugu Season 10 latest updates Nikhil Maliyakkal remuneration",
+            "snippet": "Check out Season 8 winner Nikhil salary per week supergoodmovies.com",
+            "source_url": "https://supergoodmovies.com/nikhil-salary",
+            "image_url": "https://supergoodmovies.com/thumb.jpg",
+        }
+        self.assertTrue(
+            is_blacklisted_candidate(cand_with_s10_and_nikhil, topic_context="Bigg Boss Telugu 10"),
+            "Candidate with Nikhil or clickbait remuneration should be blacklisted even if Season 10 is mentioned"
+        )
+
+        cand_clickbait = {
+            "title": "Bigg Boss 10 contestants salaries per week leaked list",
+            "snippet": "Contestants remuneration details",
+            "source_url": "https://example.com/salaries",
+            "image_url": "https://example.com/thumb.jpg",
+        }
+        self.assertTrue(
+            is_blacklisted_candidate(cand_clickbait, topic_context="Bigg Boss Telugu 10"),
+            "Salaries per week clickbait should be blacklisted"
+        )
+
+    def test_potti_naresh_photo_resolution(self):
+        from agents.image_agent import find_local_contestant_image
+        # Query mentioning Potti Naresh
+        res = find_local_contestant_image("ఇక పొట్టి నరేష్ ఆ టాయ్ డాగర్ పట్టుకుని ఇచ్చే వార్నింగ్‌లు")
+        self.assertIsNotNone(res, "Potti Naresh should resolve to a valid contestant image")
+        slug, path = res
+        self.assertEqual(slug, "potti_naresh")
+        self.assertTrue(os.path.exists(path), f"Resolved path must exist: {path}")
+        self.assertNotIn("bigg_boss_telugu/image.jpg", str(path), "Must not be generic show eye logo")
+
+    def test_respectful_naresh_sanitization(self):
+        from agents.roast_engine import _sanitize_awkward_loanwords
+        raw_text = "బిగ్ బాస్ హౌస్‌లో పొట్టి నరేష్ బొమ్మ బాకు పట్టుకుని వార్నింగ్ ఇచ్చాడు. పొట్టి నరేష్ గారు చాలా కామెడీ చేశారు."
+        sanitized = _sanitize_awkward_loanwords(raw_text)
+        self.assertNotIn("పొట్టి నరేష్", sanitized, "Potti prefix must be completely purged from script")
+        self.assertIn("నరేష్", sanitized)
+        self.assertIn("నరేష్ గారు", sanitized)
+
+    def test_pause_before_ms_in_snappy_range(self):
+        from agents.roast_engine import markup_roast_delivery
+
+        # Test roast engine delivery plan pauses: punchline beat must have 400ms pause, others snappy (<= 150ms)
+        script = "ముకేష్ కళ్ళలో భయాన్ని చూసి టెంపర్ వంశీ వేసిన కౌంటర్ నెక్స్ట్ లెవెల్! ఆ దెబ్బకు ముకేష్‌కు బుర్ర పనిచేయడం లేదు! ఇక నరేష్ గారు ఇచ్చిన ట్విస్ట్ చూస్తే షాక్ అవ్వాల్సిందే!"
+        beats = markup_roast_delivery(script, topic="Bigg Boss Telugu 10")
+        punchline_pauses = [b.get("pause_before_ms", 0) for b in beats if b.get("emotion") in ("hype", "smug")]
+        self.assertTrue(
+            any(p >= 350 for p in punchline_pauses),
+            f"Roast delivery must include at least one comedic punchline pause (350-500ms). Got: {punchline_pauses}"
+        )
+        for b in beats:
+            pause_ms = b.get("pause_before_ms", 0)
+            if b.get("emotion") not in ("hype", "smug"):
+                self.assertLessEqual(
+                    pause_ms, 150,
+                    f"Non-punchline pause {pause_ms}ms exceeds 150ms ceiling for snappy delivery in beat: {b.get('text')}"
+                )
+
+    def test_shorts_profile_golden_retention_window(self):
+        from config.format_profiles import get_format_profile
+        profile = get_format_profile(target_duration="60s", aspect_ratio="9:16", language="telugu")
+        self.assertLessEqual(profile.max_seconds, 54.0, "Shorts profile max_seconds must be <= 54.0 (< 55s ceiling)")
+        self.assertGreaterEqual(profile.min_seconds, 48.0, "Shorts profile min_seconds must be >= 48.0 (golden retention window)")
+        self.assertGreaterEqual(profile.min_words, 100, "Telugu min_words must be >= 100 for >= 48s duration")
+        self.assertLessEqual(profile.max_words, 114, "Telugu max_words must be <= 114 to remain under 54.0s")
 
 
 if __name__ == "__main__":

@@ -18,12 +18,10 @@ ROOT = Path(__file__).resolve().parent
 
 def get_nature_bg_markup() -> str:
     """
-    Generates a lightweight, 0% GPU overhead realistic Alpine backdrop.
-    Static image composition eliminates 100% of continuous GPU compositing, heating, and fan noise.
+    Generates a Reflect.app-inspired Cosmic Obsidian & Luminous Violet Aura backdrop (0% GPU overhead).
     """
-    bg_url = "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80"
     return (
-        f'<div class="nature-bg-container" style="background-image: url(\'{bg_url}\');">'
+        '<div class="nature-bg-container">'
         '<div class="nature-vignette-overlay"></div>'
         '</div>'
     )
@@ -31,38 +29,63 @@ def get_nature_bg_markup() -> str:
 
 HUD_GLASS_CSS = """
 :root {
-  /* Pristine Deep Atmospheric Alpine Nature */
-  --bg-base: #03080e;
+  /* Reflect.app Inspired Cosmic Obsidian & Luminous Violet Aura */
+  --bg-base: #030014;
   --bg-gradient:
-    radial-gradient(ellipse at 50% 0%, rgba(6, 182, 212, 0.16) 0%, rgba(14, 116, 144, 0.08) 45%, transparent 70%),
-    radial-gradient(circle at 18% 75%, rgba(20, 184, 166, 0.12) 0%, transparent 48%),
-    radial-gradient(circle at 85% 85%, rgba(2, 132, 199, 0.14) 0%, transparent 50%),
-    #03080e;
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(124, 58, 237, 0.28) 0%, rgba(99, 102, 241, 0.12) 45%, transparent 72%),
+    radial-gradient(circle at 15% 80%, rgba(168, 85, 247, 0.14) 0%, transparent 48%),
+    radial-gradient(circle at 85% 75%, rgba(79, 70, 229, 0.14) 0%, transparent 50%),
+    #030014;
 
-  /* Apple / iOS Translucent Frosted iPhone Glass - Optimized Lightweight Blur */
-  --panel-bg: rgba(6, 20, 32, 0.78);
-  --panel-bg-light: rgba(8, 26, 42, 0.72);
-  --panel-blur: blur(8px);
-  --panel-border: 1px solid rgba(125, 211, 252, 0.28);
-  --panel-radius: 24px;
-  --panel-shadow: 0 16px 40px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  /* Reflect Frosted Dark Violet Glass */
+  --panel-bg: rgba(13, 10, 32, 0.84);
+  --panel-bg-light: rgba(20, 15, 46, 0.82);
+  --panel-blur: none;
+  --panel-border: 1px solid rgba(168, 85, 247, 0.26);
+  --panel-radius: 18px;
+  --panel-shadow: 0 14px 36px rgba(3, 0, 20, 0.72), inset 0 1px 0 rgba(216, 180, 254, 0.22);
 
-  /* Modern Cyan-to-Teal Accents (Zero Orange) */
-  --accent: #06b6d4;
-  --accent-light: #38bdf8;
-  --accent-dark: #0284c7;
-  --accent-gradient: linear-gradient(135deg, #0284c7 0%, #0ea5e9 45%, #06b6d4 100%);
-  --accent-glow: 0 4px 24px rgba(6, 182, 212, 0.45);
+  /* Luminous Violet-Indigo Accents */
+  --accent: #8b5cf6;
+  --accent-light: #c084fc;
+  --accent-dark: #6d28d9;
+  --accent-gradient: linear-gradient(135deg, #6d28d9 0%, #8b5cf6 50%, #a855f7 100%);
+  --accent-glow: 0 4px 24px rgba(139, 92, 246, 0.45);
 
   /* Status Colors */
-  --status-ok: #2dd4bf;
-  --status-ready: #38bdf8;
+  --status-ok: #34d399;
+  --status-ready: #c084fc;
 
-  /* Typography - High Contrast WCAG AAA Compliant */
-  --text-primary: #ffffff;
+  /* Typography - High Contrast Silver-White */
+  --text-primary: #f8fafc;
   --text-secondary: #e2e8f0;
   --text-muted: #94a3b8;
-  --text-label-spacing: 0.06em;
+  --text-label-spacing: 0.05em;
+}
+
+/* Compact Single-Screen Container Spacing */
+.block-container {
+  padding-top: 1.0rem !important;
+  padding-bottom: 1.5rem !important;
+  max-width: 1320px !important;
+}
+
+/* Compact Reflect-style Video Player Shell */
+.reflect-video-shell {
+  max-width: 245px;
+  margin: 0 auto 10px auto;
+  padding: 6px;
+  background: linear-gradient(160deg, rgba(139, 92, 246, 0.22), rgba(15, 11, 38, 0.92));
+  border: 1px solid rgba(168, 85, 247, 0.38);
+  border-radius: 18px;
+  box-shadow: 0 12px 32px rgba(109, 40, 217, 0.28);
+}
+.reflect-video-shell [data-testid="stVideo"],
+.reflect-video-shell video {
+  max-height: 360px !important;
+  width: 100% !important;
+  border-radius: 12px !important;
+  object-fit: contain !important;
 }
 
 /* Streamlit Base Overrides */
@@ -117,7 +140,7 @@ header[data-testid="stHeader"] {
 section[data-testid="stSidebar"] {
   background: rgba(4, 14, 24, 0.94) !important;
   border-right: 1px solid rgba(125, 211, 252, 0.15) !important;
-  backdrop-filter: blur(12px) !important;
+  backdrop-filter: none !important;
 }
 
 /* ========================================================
@@ -137,7 +160,22 @@ section[data-testid="stSidebar"] {
   background-repeat: no-repeat;
 }
 
-/* Warm Atmospheric Vignette */
+/* Reflect.app Cosmic Nebula & Live Animated Aurora Vignette */
+@keyframes cosmicNebulaShift {
+  0% {
+    transform: translate3d(-3%, -2%, 0) scale(1.0);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(3%, 2%, 0) scale(1.08);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(-2%, 3%, 0) scale(1.03);
+    opacity: 0.78;
+  }
+}
+
 .nature-vignette-overlay {
   position: absolute;
   top: 0;
@@ -145,7 +183,19 @@ section[data-testid="stSidebar"] {
   width: 100%;
   height: 100%;
   z-index: 1;
-  background: radial-gradient(circle at 50% 50%, rgba(3, 8, 14, 0.40) 0%, rgba(3, 8, 14, 0.72) 70%, rgba(3, 8, 14, 0.92) 100%);
+  background: linear-gradient(180deg, #030014 0%, #070322 50%, #030014 100%);
+}
+
+.nature-vignette-overlay::before {
+  content: "";
+  position: absolute;
+  inset: -15%;
+  background:
+    radial-gradient(ellipse 65% 45% at 50% 10%, rgba(139, 92, 246, 0.30) 0%, rgba(79, 70, 229, 0.14) 45%, transparent 72%),
+    radial-gradient(circle at 18% 78%, rgba(168, 85, 247, 0.18) 0%, transparent 48%),
+    radial-gradient(circle at 82% 72%, rgba(56, 189, 248, 0.12) 0%, transparent 50%);
+  animation: cosmicNebulaShift 18s ease-in-out infinite alternate;
+  will-change: transform, opacity;
 }
 
 /* ========================================================
@@ -217,8 +267,8 @@ div[data-testid="column"]:has(div[data-testid="stFileUploader"]) {
   letter-spacing: var(--text-label-spacing);
   text-transform: uppercase;
   color: #e0f2fe;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .status-ok-pill {
@@ -403,7 +453,7 @@ textarea {
   border: 1px solid rgba(125, 211, 252, 0.35) !important;
   border-radius: 14px !important;
   color: #ffffff !important;
-  backdrop-filter: blur(20px) !important;
+  backdrop-filter: none !important;
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.50) !important;
 }
 
@@ -430,7 +480,7 @@ ul[data-baseweb="menu"] {
   background: rgba(4, 16, 26, 0.98) !important;
   border: 1px solid rgba(125, 211, 252, 0.35) !important;
   border-radius: 14px !important;
-  backdrop-filter: blur(28px) !important;
+  backdrop-filter: none !important;
   padding: 8px !important;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85) !important;
 }
@@ -499,29 +549,95 @@ div[data-testid="stWidgetLabel"] label,
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85) !important;
 }
 
-/* Apple / iOS Primary Action Buttons (Glowing Cyan-Teal Liquid Glass) */
+/* Translucent Frosted Glass Buttons (Subtle & Sleek, Never Overly Bright) */
 .stButton > button {
   width: 100%;
-  border-radius: 14px !important;
-  border: 1px solid rgba(125, 211, 252, 0.45) !important;
-  background: var(--accent-gradient) !important;
-  color: #ffffff !important;
-  font-weight: 750 !important;
-  font-size: 14.5px !important;
-  min-height: 48px !important;
-  box-shadow: 0 4px 20px rgba(6, 182, 212, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+  border-radius: 12px !important;
+  border: 1px solid rgba(192, 132, 252, 0.28) !important;
+  background: rgba(139, 92, 246, 0.12) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  color: #e2e8f0 !important;
+  font-weight: 600 !important;
+  font-size: 13.5px !important;
+  min-height: 42px !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
 
 .stButton > button:hover {
-  transform: translateY(-1.5px) !important;
-  box-shadow: 0 8px 30px rgba(14, 165, 233, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.60) !important;
-  border-color: var(--accent-light) !important;
+  transform: translateY(-1px) !important;
+  background: rgba(139, 92, 246, 0.24) !important;
+  border-color: rgba(192, 132, 252, 0.55) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 18px rgba(139, 92, 246, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+}
+
+.stButton > button[kind="primary"] {
+  background: linear-gradient(135deg, rgba(109, 40, 217, 0.55), rgba(139, 92, 246, 0.45)) !important;
+  border: 1px solid rgba(192, 132, 252, 0.55) !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 18px rgba(124, 58, 237, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+}
+
+.stButton > button[kind="primary"]:hover {
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.72), rgba(168, 85, 247, 0.60)) !important;
+  box-shadow: 0 6px 24px rgba(139, 92, 246, 0.42) !important;
 }
 
 .stButton > button:active {
   transform: translateY(0px) !important;
   box-shadow: 0 2px 10px rgba(6, 182, 212, 0.35) !important;
+}
+
+/* ========================================================
+   APPLE / iOS LIQUID GLASS TABS
+   ======================================================== */
+div[data-testid="stTabs"] {
+  margin-top: 4px !important;
+  margin-bottom: 24px !important;
+}
+
+div[data-testid="stTabs"] div[data-baseweb="tab-list"] {
+  background: rgba(6, 20, 32, 0.85) !important;
+  border: 1px solid rgba(125, 211, 252, 0.28) !important;
+  border-radius: 16px !important;
+  padding: 6px 8px !important;
+  gap: 8px !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.20) !important;
+}
+
+div[data-testid="stTabs"] button[data-baseweb="tab"] {
+  background: transparent !important;
+  border-radius: 12px !important;
+  color: #94a3b8 !important;
+  font-weight: 700 !important;
+  font-size: 0.95rem !important;
+  padding: 10px 22px !important;
+  border: none !important;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  min-height: auto !important;
+}
+
+div[data-testid="stTabs"] button[data-baseweb="tab"]:hover {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  transform: none !important;
+}
+
+div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"] {
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.55) 0%, rgba(6, 182, 212, 0.45) 100%) !important;
+  color: #38bdf8 !important;
+  border: 1px solid rgba(56, 189, 248, 0.55) !important;
+  box-shadow: 0 4px 16px rgba(6, 182, 212, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+
+div[data-testid="stTabs"] div[data-baseweb="tab-highlight"],
+div[data-testid="stTabs"] div[data-baseweb="tab-border"] {
+  display: none !important;
 }
 
 /* File Uploader Custom Styling */
@@ -534,7 +650,7 @@ section[data-testid="stFileUploaderDropzone"] {
   border: 1px solid rgba(125, 211, 252, 0.22) !important;
   border-radius: 16px !important;
   padding: 20px !important;
-  backdrop-filter: blur(20px) !important;
+  backdrop-filter: none !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15) !important;
 }
 

@@ -77,8 +77,8 @@ def generate_hook_candidates_fallback(topic: str, is_telugu: bool = True) -> lis
             return [
                 {
                     "pattern": "curiosity_question",
-                    "hook_text": f"హౌస్ లో ఉన్న వాళ్లకే దిక్కు లేదు, అసలు ఈ ట్విస్ట్ ఏంటి?!",
-                    "score": 49,
+                    "hook_text": f"{topic_clean[:45]} — ఈ ఒక్క ట్విస్ట్ తో హౌస్ మొత్తం షేక్ అయ్యింది!",
+                    "score": 48,
                 },
                 {
                     "pattern": "contradiction",
@@ -223,10 +223,10 @@ STRICT HOOK RULES (YOUTUBE RETENTION BENCHMARK):
 - LENGTH: Maximum 10-12 words strictly! Short, punchy, high-impact (first 2-3 seconds).
 - ZERO GREETING / ZERO DEAD AIR: Spoken audio hook MUST start delivering at 0.0s! BANNED: NO greetings ("హాయ్ ఫ్రెండ్స్", "Namaskaram", "Hi guys"), NO channel intros.
 - SPOKEN LANGUAGE: {"Write in authentic natural conversational spoken Telugu (తెలుగు లిపి)" if is_telugu else "Write in punchy spoken English"}.
-- FACTUAL INTEGRITY: NEVER invent fake numbers or contradictory claims (e.g. DO NOT say '3 people eliminated in 1 minute' when no such thing happened). If topic is Bigg Boss, Season 10 Week 11 captain is Potti Naresh (NOT Temper Vamsi).
+- FACTUAL INTEGRITY: NEVER invent fake numbers or contradictory claims (e.g. DO NOT say '3 people eliminated in 1 minute' when no such thing happened). If topic is Bigg Boss, Season 10 Week 13 final captain is Debjani Modak / దేబ్జాని (Temper Vamsi, Varshini, Swetha, Neethu are EVICTED). Respectful Naming: NEVER use 'పొట్టి నరేష్' (Potti Naresh).
 - FOR REALITY TV / BIGG BOSS: In 'shocking_number', use season/week timeline or contestant counts (e.g. "వారం 11 నామినేషన్లలో", "డేంజర్ జోన్ లో ఉన్న 4గురు కంటెస్టెంట్లలో"). NEVER invent impossible rapid elimination numbers like 'X eliminated in Y minutes' or fake voting percentages!
 - PROVEN HIGH-RETENTION STYLES:
-  * Burning question / Disbelief: "హౌస్ లో ఉన్న వాళ్లకే దిక్కు లేదు, అసలు ఈ ట్విస్ట్ ఏంటి?!"
+  * Burning question / Disbelief: "అసలు ఈ వారపు నామినేషన్‌లో ఎవరు సేఫ్, ఎవరు అవుట్?!"
   * Shock revelation: "నాగార్జున ఇచ్చిన ఈ వార్నింగ్ తో హౌస్ మొత్తం షేక్!"
   * Contradiction: "అందరూ ఊహించింది ఒకటి, కానీ ఇక్కడ జరిగింది వేరే!"
 

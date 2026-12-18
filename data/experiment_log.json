@@ -667,5 +667,86 @@
       "avd_sec": null,
       "subscribers": null
     }
+  },
+  {
+    "experiment_id": "exp_20261123_123846_a158d2",
+    "timestamp": "2026-11-23T12:38:46.850531+00:00",
+    "topic": "Test Topic Intelligence Run",
+    "content_pillar": "tollywood_celebrity",
+    "format": "Shorts",
+    "aspect_ratio": "9:16",
+    "target_duration": "30-50s",
+    "actual_duration_sec": 42.5,
+    "hook_variant": "immediate_hook",
+    "title_variant": "Test Title Curiosity",
+    "thumbnail_text": "TEST SHOCK",
+    "heuristic_scores": {
+      "retention_score": 88.0,
+      "packaging_score": 90.0
+    },
+    "youtube_video_id": null,
+    "recommendations_applied": [],
+    "retrieved_metrics": {
+      "retrieved_at": "2026-11-23T12:38:46.851895+00:00",
+      "views": 1500,
+      "impressions": null,
+      "ctr_percent": 3.8,
+      "avd_sec": null,
+      "subscribers": null
+    }
+  },
+  {
+    "experiment_id": "exp_20261125_173554_0bcaaf",
+    "timestamp": "2026-11-25T17:35:54.741194+00:00",
+    "topic": "Test Topic Intelligence Run",
+    "content_pillar": "tollywood_celebrity",
+    "format": "Shorts",
+    "aspect_ratio": "9:16",
+    "target_duration": "30-50s",
+    "actual_duration_sec": 42.5,
+    "hook_variant": "immediate_hook",
+    "title_variant": "Test Title Curiosity",
+    "thumbnail_text": "TEST SHOCK",
+    "heuristic_scores": {
+      "retention_score": 88.0,
+      "packaging_score": 90.0
+    },
+    "youtube_video_id": null,
+    "recommendations_applied": [],
+    "retrieved_metrics": {
+      "retrieved_at": "2026-11-25T17:35:54.742486+00:00",
+      "views": 1500,
+      "impressions": null,
+      "ctr_percent": 3.8,
+      "avd_sec": null,
+      "subscribers": null
+    }
+  },
+  {
+    "experiment_id": "exp_20261205_111319_459a15",
+    "timestamp": "2026-12-05T11:13:19.420575+00:00",
+    "topic": "Test Topic Intelligence Run",
+    "content_pillar": "tollywood_celebrity",
+    "format": "Shorts",
+    "aspect_ratio": "9:16",
+    "target_duration": "30-50s",
+    "actual_duration_sec": 42.5,
+    "hook_variant": "immediate_hook",
+    "title_variant": "Test Title Curiosity",
+    "thumbnail_text": "TEST SHOCK",
+    "heuristic_scores": {
+      "retention_score": 88.0,
+      "packaging_score": 90.0
+    },
+    "youtube_video_id": null,
+    "recommendations_applied": [],
+    "retrieved_metrics": {
+      "retrieved_at": "2026-12-05T11:13:19.421584+00:00",
+      "views": 1500,
+      "impressions": null,
+      "ctr_percent": 3.8,
+      "avd_sec": null,
+      "subscribers": null
+    }
   }
 ]

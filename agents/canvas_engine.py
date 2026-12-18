@@ -30,6 +30,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional, Tuple
 
+from utils.hardware_encoder import get_best_h264_encoder_args
+
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps, features
 
 from agents.scene_planner import EMOTION_COLORS, Scene
@@ -75,9 +77,25 @@ def _font(size: int) -> ImageFont.FreeTypeFont:
 
 def _cover(img: Image.Image, w: int, h: int) -> Image.Image:
     img = img.convert("RGB")
+    asp = img.width / float(max(1, img.height))
+    if w < h and asp > 0.65:
+        bg_s = max(w / img.width, h / img.height)
+        bg = img.resize((max(w, round(img.width * bg_s)), max(h, round(img.height * bg_s))), Image.LANCZOS)
+        bg_l = max(0, (bg.width - w) // 2)
+        bg_t = max(0, (bg.height - h) // 2)
+        bg = bg.crop((bg_l, bg_t, bg_l + w, bg_t + h)).filter(ImageFilter.GaussianBlur(radius=32))
+        fg_w = w
+        fg_h = int(round(w / asp))
+        fg = img.resize((fg_w, fg_h), Image.LANCZOS)
+        paste_y = (h - fg_h) // 2
+        bg.paste(fg, (0, paste_y))
+        return bg
+
     s = max(w / img.width, h / img.height)
-    img = img.resize((max(w, round(img.width * s)), max(h, round(img.height * s))), Image.LANCZOS)
-    l, t = (img.width - w) // 2, (img.height - h) // 2
+    new_w, new_h = max(w, round(img.width * s)), max(h, round(img.height * s))
+    img = img.resize((new_w, new_h), Image.LANCZOS)
+    l = max(0, (new_w - w) // 2)
+    t = max(0, min(new_h - h, int((new_h - h) * 0.15)))
     return img.crop((l, t, l + w, t + h))
 
 
@@ -520,63 +538,20 @@ def compose_scene(scene: Scene, out_dir: Path, w: int = W_DEFAULT, h: int = H_DE
         lay.alpha_composite(nm, ((w - nm.width) // 2, int(h * 0.50 - nm.height / 2)))
         res.layers.append(LayerSpec(_save(lay, out_dir / f"{tag}_name.png"), "up", 0.20, True))
     elif layout == "broll" and photo_path and Path(photo_path).exists():
-        # High-Fidelity 9:16 Cinema Motion & Smart Canvas for Reaction Memes / Photos
+        # High-Fidelity 9:16 Full-Bleed Cinema Motion for Memes and Photos
+        # 100% Edge-to-Edge Full Bleed with upper-center face preservation. Zero blurred margins!
         photo = Image.open(photo_path).convert("RGB")
-        aspect = photo.width / max(1, photo.height)
-
-        if aspect >= 1.12:
-            # Widescreen / Landscape photo or reaction meme (e.g. 16:9, 4:3):
-            # Smart Canvas: blurred ambient background + crisp uncropped centered foreground photo
-            bg = _vignette(Image.eval(_cover(photo, w, h).filter(ImageFilter.GaussianBlur(38)), lambda v: int(v * 0.45)), strength=0.35)
-            res = SceneLayers(bg=_save(bg, out_dir / f"{tag}_bg.png", "RGB"), kind="cinema_motion")
-            
-            # Foreground uncropped photo scaled to fit ~92% width, centered vertically slightly above middle
-            card_w = int(w * 0.94)
-            max_card_h = int(h * 0.52)
-            scale = min(card_w / photo.width, max_card_h / photo.height)
-            cw, ch = round(photo.width * scale), round(photo.height * scale)
-            fg_img = photo.resize((cw, ch), Image.LANCZOS)
-
-            # Subtle rounded corners & clean drop shadow
-            lay = _blank(w, h)
-            x0 = (w - cw) // 2
-            y0 = int(h * 0.43 - ch / 2)  # Position around 43% height, leaving bottom 25% clear for subtitles
-            d = ImageDraw.Draw(lay)
-            # Soft dark shadow
-            d.rounded_rectangle((x0 - 8, y0 - 8 + 14, x0 + cw + 8, y0 + ch + 8 + 14), 22, fill=(0, 0, 0, 130))
-            # Clean border
-            d.rounded_rectangle((x0 - 6, y0 - 6, x0 + cw + 6, y0 + ch + 6), 22, fill=(30, 30, 45, 230))
-            # Mask with rounded corners
-            mask = Image.new("L", (cw, ch), 0)
-            ImageDraw.Draw(mask).rounded_rectangle((0, 0, cw - 1, ch - 1), 18, fill=255)
-            lay.paste(fg_img, (x0, y0), mask)
-
-            res.layers.append(LayerSpec(_save(lay, out_dir / f"{tag}_photo.png"), "fade", 0.05))
-            return res
-        else:
-            # Vertical / Portrait photo: Full-bleed cover
-            bg = _cover(photo, w, h)
-            bg = _vignette(bg, strength=0.32)
-            res = SceneLayers(bg=_save(bg, out_dir / f"{tag}_bg.png", "RGB"), kind="cinema_motion")
-            # Full-screen cinema motion: no boxed card, clean view with room for burned-in subtitles
-            return res
+        bg = _cover(photo, w, h)
+        bg = _vignette(bg, strength=0.22)
+        res = SceneLayers(bg=_save(bg, out_dir / f"{tag}_bg.png", "RGB"), kind="cinema_motion")
+        return res
     elif layout == "photo_card" and photo_path and Path(photo_path).exists():
-        # Framed Canva photo card with blurred backdrop & punchline
+        # Clean 9:16 Full-Bleed Cinema Framing (Eliminating blurred borders)
         photo = Image.open(photo_path).convert("RGB")
-        bg = _vignette(Image.eval(_cover(photo, w, h).filter(ImageFilter.GaussianBlur(34)), lambda v: int(v * 0.5)))
-        res = SceneLayers(bg=_save(bg, out_dir / f"{tag}_bg.png", "RGB"), kind="photo_card")
-        card_w = int(w * 0.88)
-        s = min(card_w / photo.width, (h * 0.46) / photo.height)
-        card = photo.resize((round(photo.width * s), round(photo.height * s)), Image.LANCZOS)
-        lay = _blank(w, h)
-        x0, y0 = (w - card.width) // 2, int(h * 0.30) + 0
-        d = ImageDraw.Draw(lay)
-        d.rounded_rectangle((x0 - 14, y0 - 14 + 16, x0 + card.width + 14, y0 + card.height + 14 + 16), 30, fill=(0, 0, 0, 120))
-        d.rounded_rectangle((x0 - 14, y0 - 14, x0 + card.width + 14, y0 + card.height + 14), 30, fill=(*_hex(emo_hex), 255))
-        m = Image.new("L", card.size, 0)
-        ImageDraw.Draw(m).rounded_rectangle((0, 0, card.width - 1, card.height - 1), 22, fill=255)
-        lay.paste(card, (x0, y0), m)
-        res.layers.append(LayerSpec(_save(lay, out_dir / f"{tag}_photo.png"), "up", 0.10))
+        bg = _cover(photo, w, h)
+        bg = _vignette(bg, strength=0.22)
+        res = SceneLayers(bg=_save(bg, out_dir / f"{tag}_bg.png", "RGB"), kind="cinema_motion")
+        return res
     else:
         # Typography card: the punchline IS the visual.
         res = SceneLayers(bg=_save(make_background(w, h, scene.emotion, scene.index), out_dir / f"{tag}_bg.png", "RGB"),
@@ -659,8 +634,9 @@ def render_scene_clip(layers: SceneLayers, out_path: Path, duration: float, moti
         prev = f"v{i}"
     chains.append(f"[{prev}]format=yuv420p[vout]")
     cmd = ["ffmpeg", "-y", *inputs, "-filter_complex", ";".join(chains), "-map", "[vout]",
-           "-t", f"{duration:.3f}", "-r", str(fps), "-c:v", "libx264", "-preset", "ultrafast",
-           "-crf", "18", "-pix_fmt", "yuv420p", str(out_path)]
+           "-t", f"{duration:.3f}", "-r", str(fps),
+           *get_best_h264_encoder_args(bitrate="6000k", preset="ultrafast", crf="18"),
+           str(out_path)]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0 or not out_path.exists() or out_path.stat().st_size == 0:
         raise RuntimeError(f"Canvas clip render failed: {r.stderr[-600:]}")

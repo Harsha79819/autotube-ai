@@ -116,6 +116,10 @@ def clean_and_pace_voice(
         str(inp),
         "-af",
         ",".join(af_filters),
+        "-ar",
+        "48000",
+        "-ac",
+        "1",
         str(outp),
     ]
 
@@ -171,6 +175,8 @@ def mix_with_background_music(
         filt,
         "-map",
         "[out]",
+        "-ar",
+        "48000",
         str(outp),
     ]
 
@@ -284,12 +290,15 @@ def mix_longform_background_music(
             "-stream_loop", "-1", "-i", act3_track,
             "-filter_complex", filt,
             "-map", "[out]",
+            "-ar", "48000",
             str(outp),
         ]
 
         res = subprocess.run(cmd, capture_output=True, text=True)
         if res.returncode == 0 and outp.exists() and outp.stat().st_size > 1024:
             print("✅ [Adaptive BGM] Multi-track chapter BGM mixed with studio sidechain ducking & -14 LUFS.")
+            if os.getenv("AUTOTUBE_LONGFORM_SFX", "1") != "0":
+                overlay_subtle_chapter_sfx(str(outp), chapters_data, voice_duration=voice_duration)
             return str(outp)
         else:
             print(f"⚠️ Multi-track mix notice: {res.stderr[:200]}. Falling back to single-track mix...")
@@ -304,4 +313,73 @@ def mix_longform_background_music(
         music_base_volume=music_base_volume,
         threshold=threshold,
     )
+
+
+def overlay_subtle_chapter_sfx(
+    mixed_audio_path: str,
+    chapters_data: Optional[List[Dict[str, Any]]],
+    voice_duration: float = 0.0,
+    sfx_volume: float = 0.14,
+) -> bool:
+    """
+    Overlays subtle low-volume transition whoosh cues at long-form chapter boundaries
+    without altering overall duration or overpowering narration. Fails safe in-place.
+    """
+    if not chapters_data or len(chapters_data) < 2:
+        return False
+
+    whoosh_path = ROOT / "assets" / "sfx" / "roast" / "whoosh.wav"
+    if not whoosh_path.exists() or whoosh_path.stat().st_size < 512:
+        return False
+
+    cue_times = []
+    for ch in chapters_data[1:]:
+        try:
+            st = float(ch.get("start_time", 0.0))
+        except Exception:
+            continue
+        if st >= 4.0 and (voice_duration <= 0.0 or st <= voice_duration - 3.0):
+            if not cue_times or (st - cue_times[-1]) >= 12.0:
+                cue_times.append(st)
+        if len(cue_times) >= 5:
+            break
+
+    if not cue_times:
+        return False
+
+    in_p = Path(mixed_audio_path)
+    tmp_out = in_p.with_name(f"{in_p.stem}_sfx{in_p.suffix}")
+    try:
+        cmd = ["ffmpeg", "-y", "-i", str(in_p)]
+        filter_parts = []
+        mix_labels = ["[0:a]"]
+        for i, st in enumerate(cue_times, start=1):
+            cmd.extend(["-i", str(whoosh_path)])
+            delay_ms = max(0, int(round((st - 0.15) * 1000)))
+            lbl = f"[sfx{i}]"
+            filter_parts.append(
+                f"[{i}:a]aresample=48000,volume={sfx_volume},adelay={delay_ms}|{delay_ms}{lbl}"
+            )
+            mix_labels.append(lbl)
+
+        n_inputs = len(mix_labels)
+        filter_parts.append(
+            f"{''.join(mix_labels)}amix=inputs={n_inputs}:duration=first:normalize=0,alimiter=limit=0.95[out]"
+        )
+        cmd.extend([
+            "-filter_complex", ";".join(filter_parts),
+            "-map", "[out]",
+            "-ar", "48000",
+            str(tmp_out),
+        ])
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        if r.returncode == 0 and tmp_out.exists() and tmp_out.stat().st_size > 1024:
+            tmp_out.replace(in_p)
+            print(f"✨ [Adaptive SFX] Added {len(cue_times)} subtle chapter transition cues.")
+            return True
+    except Exception as sfx_err:
+        print(f"⚠️ Subtle chapter SFX notice: {sfx_err}")
+    finally:
+        tmp_out.unlink(missing_ok=True)
+    return False
 

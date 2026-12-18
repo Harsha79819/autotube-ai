@@ -433,13 +433,34 @@ def create_thumbnail(title, aspect_ratio="16:9", assets_dir=None, output_dir=Non
             except Exception:
                 pass
         if not channel:
-            from utils.season_guard import is_bigg_boss_topic
+            from agents.youtube_agent import resolve_target_channel
             t_file = out_dir / "topic.txt"
             topic_str = t_file.read_text(encoding="utf-8").strip() if t_file.exists() else str(title)
-            if is_bigg_boss_topic(f"{title} {topic_str}"):
-                channel = "Channel 2 (Bigg Boss & Viral Talks)"
-            else:
-                channel = "Channel 1 (Primary)"
+            channel = resolve_target_channel(topic=f"{title} {topic_str}")
+
+    # Option C: Custom Uploaded Thumbnail (works for ANY video format: 16:9, 9:16, 1:1)
+    custom_thumb_p = OUTPUT_DIR / "custom_thumbnail.jpg"
+    if custom_thumb_p.exists() and custom_thumb_p.stat().st_size > 1000:
+        try:
+            with Image.open(custom_thumb_p) as c_im:
+                c_rgb = c_im.convert("RGB")
+                # 1. Always save 1280x720 thumbnail.jpg for YouTube Data API
+                im_169 = _fit_to_aspect_ratio(c_rgb.copy(), "16:9")
+                thumb_out = out_dir / "thumbnail.jpg"
+                im_169.save(thumb_out, "JPEG", quality=95)
+                if thumb_out.resolve() != (OUTPUT_DIR / "thumbnail.jpg").resolve():
+                    im_169.save(OUTPUT_DIR / "thumbnail.jpg", "JPEG", quality=95)
+                # 2. Also save 1080x1920 Frame-0 poster for 9:16 Shorts (or 1080x1080 for 1:1)
+                if aspect_ratio in ("9:16", "1:1"):
+                    p_name = "thumbnail_916_poster.png" if aspect_ratio == "9:16" else "thumbnail_1_1_poster.png"
+                    im_fmt = _fit_to_aspect_ratio(c_rgb.copy(), aspect_ratio)
+                    im_fmt.save(out_dir / p_name, "PNG")
+                    if out_dir.resolve() != OUTPUT_DIR.resolve():
+                        im_fmt.save(OUTPUT_DIR / p_name, "PNG")
+                print(f"🖼️ [Option C] Applied custom uploaded thumbnail for {aspect_ratio} -> {thumb_out}")
+                return thumb_out
+        except Exception as c_err:
+            print(f"⚠️ Custom thumbnail apply notice: {c_err}")
 
     if use_playwright:
         try:
@@ -760,6 +781,27 @@ def create_thumbnail(title, aspect_ratio="16:9", assets_dir=None, output_dir=Non
     )
 
     image_rgb = image.convert("RGB")
+    if aspect_ratio in ("9:16", "1:1"):
+        poster_name = "thumbnail_916_poster.png" if aspect_ratio == "9:16" else "thumbnail_1_1_poster.png"
+        poster_out = out_dir / poster_name
+        poster_global = OUTPUT_DIR / poster_name
+        image_rgb.save(poster_out, "PNG", optimize=True)
+        if poster_out.resolve() != poster_global.resolve():
+            try:
+                import shutil
+                shutil.copyfile(poster_out, poster_global)
+            except Exception:
+                pass
+
+        # Auto-adjust YouTube API thumbnail.jpg to 16:9 (1280x720) with blurred backdrop
+        bg_16_9 = image_rgb.resize((1280, 720), Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(radius=28))
+        bg_16_9 = ImageEnhance.Brightness(bg_16_9).enhance(0.45)
+        fg_scale = min(1280 / canvas_w, 720 / canvas_h)
+        fg_w, fg_h = max(1, int(canvas_w * fg_scale)), max(1, int(canvas_h * fg_scale))
+        fg_resized = image_rgb.resize((fg_w, fg_h), Image.Resampling.LANCZOS)
+        bg_16_9.paste(fg_resized, ((1280 - fg_w) // 2, (720 - fg_h) // 2))
+        image_rgb = bg_16_9
+
     image_rgb.save(
         output,
         "JPEG",
@@ -961,9 +1003,10 @@ def create_playwright_canva_thumbnail(title, aspect_ratio="16:9", assets_dir=Non
                     img.convert("RGB").save(global_jpg, "JPEG", quality=95, optimize=True)
             print(f"✅ [High-CTR Thumbnail Engine] Real YouTube thumbnail created: {final_jpg}")
 
-            # Also render 9:16 vertical poster if needed for video burn-in
-            if aspect_ratio == "9:16":
-                poster_916_path = out_dir / "thumbnail_916_poster.png"
+            # Also render native vertical/square poster (9:16 or 1:1) for Frame-0 video burn-in
+            if aspect_ratio in ("9:16", "1:1"):
+                poster_name = "thumbnail_916_poster.png" if aspect_ratio == "9:16" else "thumbnail_1_1_poster.png"
+                poster_916_path = out_dir / poster_name
                 render_prasad_tech_thumbnail(
                     header_left_yellow=params["header_left_yellow"],
                     header_left_white=params["header_left_white"],
@@ -982,7 +1025,7 @@ def create_playwright_canva_thumbnail(title, aspect_ratio="16:9", assets_dir=Non
                     evidence_right_badge=params.get("evidence_right_badge", ""),
                     episode_pill_text=params["episode_pill_text"],
                     brand_logos=params.get("brand_logos"),
-                    aspect_ratio="9:16",
+                    aspect_ratio=aspect_ratio,
                     bg_theme=params.get("bg_theme", "danger_red"),
                     category_badge=params.get("category_badge"),
                     headline_yellow=params.get("headline_yellow"),
@@ -991,7 +1034,7 @@ def create_playwright_canva_thumbnail(title, aspect_ratio="16:9", assets_dir=Non
                     output_path=str(poster_916_path),
                 )
                 if poster_916_path.exists():
-                    global_poster = OUTPUT_DIR / "thumbnail_916_poster.png"
+                    global_poster = OUTPUT_DIR / poster_name
                     if poster_916_path.resolve() != global_poster.resolve():
                         shutil.copyfile(poster_916_path, global_poster)
 

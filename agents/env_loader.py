@@ -53,11 +53,60 @@ def _auto_populate_secrets_toml():
 _auto_populate_secrets_toml()
 
 
+def _patch_stdio_resilience():
+    """Protects stdout/stderr against macOS [Errno 6] Device not configured when terminal is closed."""
+    import sys
+    for stream_name in ("stdout", "stderr"):
+        stream = getattr(sys, stream_name, None)
+        if stream and hasattr(stream, "write"):
+            orig_write = stream.write
+            def _make_safe_write(_orig):
+                def safe_write(s):
+                    try:
+                        return _orig(s)
+                    except OSError:
+                        pass
+                return safe_write
+            try:
+                stream.write = _make_safe_write(orig_write)
+            except Exception:
+                pass
+            if hasattr(stream, "flush"):
+                orig_flush = stream.flush
+                def _make_safe_flush(_orig):
+                    def safe_flush():
+                        try:
+                            return _orig()
+                        except OSError:
+                            pass
+                    return safe_flush
+                try:
+                    stream.flush = _make_safe_flush(orig_flush)
+                except Exception:
+                    pass
+
+_patch_stdio_resilience()
+
+
+def _is_in_main_streamlit_context() -> bool:
+    """Checks if current thread has an active Streamlit ScriptRunContext without triggering warnings."""
+    try:
+        import threading
+        from streamlit.runtime.scriptrunner_utils.script_run_context import SCRIPT_RUN_CONTEXT_ATTR_NAME
+        return getattr(threading.current_thread(), SCRIPT_RUN_CONTEXT_ATTR_NAME, None) is not None
+    except Exception:
+        try:
+            from streamlit.runtime.scriptrunner_utils.script_run_context import get_script_run_ctx
+            return get_script_run_ctx(suppress_warning=True) is not None
+        except Exception:
+            return False
+
+
 def get_secret(key: str, default: str = "") -> str:
     """
     Retrieves secret string with priority:
     1. os.environ (Hugging Face Space Secrets, system env)
-    2. st.session_state (UI dynamic input)
+    2. st.session_state (UI dynamic input - only when active in Streamlit context)
     3. st.secrets (Streamlit Cloud / Space secrets)
     4. default value
     """
@@ -69,10 +118,17 @@ def get_secret(key: str, default: str = "") -> str:
     # 2. Check Streamlit session_state or st.secrets
     try:
         import streamlit as st
-        if hasattr(st, "session_state") and key in st.session_state:
-            s_val = st.session_state[key]
-            if s_val is not None and str(s_val).strip():
-                return str(s_val).strip()
+        # Only query session_state if running inside an active Streamlit ScriptRunContext.
+        # Calling st.session_state from background worker threads causes "missing ScriptRunContext!"
+        # warnings and thread logging crashes when terminal is detached.
+        if _is_in_main_streamlit_context():
+            try:
+                if hasattr(st, "session_state") and key in st.session_state:
+                    s_val = st.session_state[key]
+                    if s_val is not None and str(s_val).strip():
+                        return str(s_val).strip()
+            except Exception:
+                pass
 
         if _has_secrets_file():
             try:
@@ -103,10 +159,14 @@ def sync_secrets_to_env():
                         pass
             except Exception:
                 pass
-        if hasattr(st, "session_state"):
-            for k in ("GEMINI_API_KEY", "PEXELS_API_KEY", "OPENAI_API_KEY", "APP_PIN"):
-                if k in st.session_state and st.session_state[k]:
-                    os.environ[k] = str(st.session_state[k]).strip()
+        if _is_in_main_streamlit_context():
+            try:
+                if hasattr(st, "session_state"):
+                    for k in ("GEMINI_API_KEY", "PEXELS_API_KEY", "OPENAI_API_KEY", "APP_PIN"):
+                        if k in st.session_state and st.session_state[k]:
+                            os.environ[k] = str(st.session_state[k]).strip()
+            except Exception:
+                pass
     except Exception:
         pass
 

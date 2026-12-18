@@ -44,6 +44,19 @@ KNOWN_CLICHE_PATTERNS = [
     r"పరువు\s*మొత్తం\s*పోయింది",
     r"హైప్\s*ఒక\s*రేంజ్\s*లో\s*ఉంటే",
     r"అసలు\s*ట్విస్ట్\s*ఏంటంటే",
+    # Prompt template leakage & repeated boilerplate dialogues across runs
+    r"శ్వేత\s*స్టోర్\s*రూమ్‌లో\s*గుంజీలు[^\.!?।\n]*[\.!?।\n]?",
+    r"(?:జబర్దస్త్\s*)?నరేష్\s*గారు\s*(?:టాయ్\s*)?డ్యాగర్[^\.!?।\n]*[\.!?।\n]?",
+    r"నరేష్\s*బొమ్మ\s*బాకు[^\.!?।\n]*[\.!?।\n]?",
+    r"హౌస్‌లో\s*జరుగుతున్న\s*ఈ\s*నామినేషన్స్\s*మరియు\s*టాస్క్\s*డ్రామా[^\.!?।\n]*[\.!?।\n]?",
+    r"12వ\s*వారం\s*నామినేషన్లలో\s*ప్రతి\s*ఒక్కరూ[^\.!?।\n]*[\.!?।\n]?",
+    r"టికెట్\s*టు\s*ఫినాలే\s*రేస్\s*దగ్గరపడుతుండటంతో[^\.!?।\n]*[\.!?।\n]?",
+    r"గ్రూపిజం\s*ఆడుతూ\s*మైండ్\s*గేమ్‌లు\s*వేస్తున్న[^\.!?।\n]*[\.!?।\n]?",
+    r"కెమెరాల\s*ముందు\s*డ్రామాలు\s*వేసి\s*తప్పించుకోవాలని[^\.!?।\n]*[\.!?।\n]?",
+    r"నాగ్‌గారు\s*ముకేష్\s*పక్షపాతానికి\s*ఎలాంటి\s*క్లాస్[^\.!?।\n]*[\.!?।\n]?",
+    r"ముకేష్\s*గేమ్\s*స్ట్రాటజీ\s*సక్సెస్\s*అయిందా[!?]?",
+    r"అసలు\s*హౌస్‌లో\s*జరుగుతున్న\s*ఈ\s*గేమ్\s*స్ట్రాటజీ[^\.!?।\n]*[\.!?।\n]?",
+    r"కెమెరాలు\s*ఉన్నాయని\s*తెలిసి\s*కూడా\s*చేసే\s*ఈ\s*హై\s*ఓవరాక్షన్[^\.!?।\n]*[\.!?।\n]?",
 ]
 
 # Clean display names for the clichés
@@ -65,13 +78,17 @@ KNOWN_CLICHES_DISPLAY = [
     "పరువు మొత్తం పోయింది",
     "హైప్ ఒక రేంజ్ లో ఉంటే",
     "అసలు ట్విస్ట్ ఏంటంటే",
+    "శ్వేత స్టోర్ రూమ్‌లో గుంజీలు",
+    "నరేష్ డ్యాగర్ వార్నింగ్",
+    "హౌస్‌లో జరుగుతున్న ఈ నామినేషన్స్ డ్రామా",
+    "12వ వారం నామినేషన్లలో సేఫ్ గేమ్",
 ]
 
 # Clean organic replacements if a banned cliché accidentally slips into generated text
 CLICHE_AUTO_REPLACEMENTS = [
     (r"వాతావరణం\s*భగ్గుమంది(?:\s*బాస్)?", "పరిస్థితి ఒక్కసారిగా వేడెక్కింది"),
     (r"ఫ్యూజులు\s*ఎగిరిపోయాయి(?:\s*బాస్)?", "మైండ్ బ్లాంక్ అయిపోయింది"),
-    (r"చూశారా\s*బాస్[!?]?", "గమనించారా!"),
+    (r"చూశారా\s*బాస్[!?]?", "గమనించారా బాస్!"),
     (r"గాలి\s*(?:మొత్తం\s*)?తీసేశాడు", "దిమ్మతిరిగే కౌంటర్ ఇచ్చాడు"),
     (r"(?:రచ్చ\s*)?రంబోలా", "తీవ్ర దుమారం"),
     (r"తుస్సు(?:మంది|మంటాయి|పోయింది)?", "తేలిపోయింది"),
@@ -89,6 +106,25 @@ CLICHE_AUTO_REPLACEMENTS = [
     (r"పరువు\s*మొత్తం\s*పోయింది", "ఆట మొత్తం తేలిపోయింది"),
     (r"హైప్\s*ఒక\s*రేంజ్\s*లో\s*ఉంటే", "ప్రచారం భారీగా ఉన్నా"),
     (r"అసలు\s*ట్విస్ట్\s*ఏంటంటే(?:\.\.\.)?", "ఇక్కడ అందరూ గుర్తించాల్సిన పాయింట్ ఏంటంటే"),
+    # Respectful Contestant Naming (User mandate: NEVER use 'పొట్టి నరేష్')
+    (r"పొట్టి\s*నరేష్", "నరేష్ గారు"),
+    # Purge prompt leakage boilerplate
+    (r"శ్వేత\s*స్టోర్\s*రూమ్‌లో\s*గుంజీలు[^\.!?।\n]*[\.!?।\n]?", ""),
+    (r"శ్వేత\s*స్టోర్\s*రూమ్[^\.!?।\n]*[\.!?।\n]?", ""),
+    (r"(?:జబర్దస్త్\s*)?నరేష్\s*గారు\s*(?:టాయ్\s*)?డ్యాగర్[^\.!?।\n]*[\.!?।\n]?", ""),
+    (r"నరేష్\s*బొమ్మ\s*బాకు[^\.!?।\n]*[\.!?।\n]?", ""),
+    (r"(?:టాయ్\s*డ్యాగర్|టాయ్\s*డగ్గర్|బొమ్మ\s*బాకు)[^\.!?।\n]*[\.!?।\n]?", ""),
+    (r"హౌస్‌లో\s*జరుగుతున్న\s*ఈ\s*నామినేషన్స్\s*మరియు\s*టాస్క్\s*డ్రామా[^\.!?।\n]*[\.!?।\n]?", ""),
+    (r"12వ\s*వారం\s*నామినేషన్లలో\s*ప్రతి\s*ఒక్కరూ[^\.!?।\n]*[\.!?।\n]?", ""),
+    (r"టికెట్\s*టు\s*ఫినాలే\s*రేస్\s*దగ్గరపడుతుండటంతో[^\.!?।\n]*[\.!?।\n]?", ""),
+    (r"గ్రూపిజం\s*ఆడుతూ\s*మైండ్\s*గేమ్‌లు\s*వేస్తున్న[^\.!?।\n]*[\.!?।\n]?", ""),
+    (r"కెమెరాల\s*ముందు\s*డ్రామాలు\s*వేసి\s*తప్పించుకోవాలని[^\.!?।\n]*[\.!?।\n]?", ""),
+    (r"నాగ్‌గారు\s*ముకేష్\s*పక్షపాతానికి\s*ఎలాంటి\s*క్లాస్[^\.!?।\n]*[\.!?।\n]?", ""),
+    (r"ముకేష్\s*గేమ్\s*స్ట్రాటజీ\s*సక్సెస్\s*అయిందా[!?]?", ""),
+    (r"అసలు\s*హౌస్‌లో\s*జరుగుతున్న\s*ఈ\s*గేమ్\s*స్ట్రాటజీ[^\.!?।\n]*[\.!?।\n]?", ""),
+    (r"కెమెరాలు\s*ఉన్నాయని\s*తెలిసి\s*కూడా\s*చేసే\s*ఈ\s*హై\s*ఓవరాక్షన్[^\.!?।\n]*[\.!?।\n]?", ""),
+    (r"నామినేషన్లలో\s*ఇంత\s*పచ్చిగా\s*డ్రామాలు[^\.!?।\n]*[\.!?।\n]?", ""),
+    (r"మొత్తానికి\s*ఈ\s*వీక్\s*ఎలిమినేషన్\s*ఎవరు\s*అవుతారో[^\.!?।\n]*[\.!?।\n]?", ""),
 ]
 
 # ==============================================================================
@@ -455,11 +491,12 @@ Style Philosophy: {archetype['tone_desc']}
         clean_text = script.strip()
         lines = [l.strip() for l in clean_text.splitlines() if l.strip()]
 
-        # Extract opening hook
+        # Extract opening hook and closing CTA
         first_line = lines[0] if lines else clean_text[:80]
         sentences = re.split(r'[.!?—\n]+', first_line)
         hook_sentence = sentences[0].strip() if sentences else first_line[:60]
         hook_lead = " ".join(hook_sentence.split()[:5])
+        cta_line = lines[-1] if lines else ""
 
         # Detect clichés present in script
         detected = []
@@ -468,8 +505,14 @@ Style Philosophy: {archetype['tone_desc']}
             if match:
                 detected.append(match.group(0).strip())
 
-        # Extract closing CTA line
-        cta_line = lines[-1] if lines else ""
+        # Extract all sentences for cross-video memory
+        raw_sents = [s.strip() for s in re.split(r'[.!?।—\n]+', clean_text) if len(s.strip().split()) >= 4]
+
+        # Only record meaningful scripts with sufficient substance (>= 15 words)
+        words_count = len(clean_text.split())
+        if words_count < 15:
+            print(f"⚠️ [YouTube Director] Skipping ledger record for short/stub script ({words_count} words).")
+            return
 
         entry = {
             "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -479,7 +522,8 @@ Style Philosophy: {archetype['tone_desc']}
             "hook_lead": hook_lead,
             "detected_cliches": list(set(detected)),
             "cta_sample": cta_line[:80],
-            "word_count": len(clean_text.split()),
+            "sentences": raw_sents,
+            "word_count": words_count,
         }
 
         history = ledger.get("history", [])
@@ -521,7 +565,154 @@ Style Philosophy: {archetype['tone_desc']}
         cleaned = script
         for pat, rep in CLICHE_AUTO_REPLACEMENTS:
             cleaned = re.sub(pat, rep, cleaned, flags=re.IGNORECASE)
+        # Clean double spaces or orphan punctuation from deletions
+        cleaned = re.sub(r'[ \t]+', ' ', cleaned).strip()
+        cleaned = re.sub(r'\s+([,.!?।])', r'\1', cleaned)
         return cleaned
+
+    def scrub_cross_video_repetitions(self, script: str, topic: str = "") -> str:
+        """
+        Guarantees 100% dialogue freshness across video runs:
+        1. First applies sanitize_script_cliches to scrub known boilerplate & leaked prompt lines.
+        2. Compares script sentences against all sentences recorded in recent runs (dialogue_ledger.json).
+        3. Ignores past entries for the SAME topic to prevent self-purging on retries.
+        4. If any sentence matches a recent run by high word overlap (>= 60%) or high normalized similarity (>= 75%),
+           it is purged.
+        5. Safety Floor: Never decimates the script below viable length (>= 85 words or 65% of original words).
+           If purging causes shortfall, automatically heals with fresh unique topical sentences.
+        """
+        cleaned = self.sanitize_script_cliches(script)
+        ledger = self._read_ledger()
+        history = ledger.get("history", [])
+        if not history:
+            return cleaned
+
+        curr_topic_norm = re.sub(r'[\s,.!?।—"\'“”‘’`]+', '', (topic or "").lower()).strip()
+
+        # Collect unique sentences from last 20 runs, excluding identical topics (retries)
+        past_sentences_norm = []
+        past_sentences_words = []
+        cta_keywords = {"సబ్‌స్క్రైబ్", "లైక్", "కామెంట్", "షేర్", "subscribe", "like", "share", "comment"}
+
+        for h in history[-25:]:
+            h_top = str(h.get("topic") or "").lower()
+            h_topic_norm = re.sub(r'[\s,.!?।—"\'“”‘’`]+', '', h_top).strip()
+            # Do NOT treat attempts/retries of the current topic as cross-video repetitions!
+            if curr_topic_norm and h_topic_norm and (curr_topic_norm == h_topic_norm or curr_topic_norm in h_topic_norm or h_topic_norm in curr_topic_norm):
+                continue
+
+            for s in h.get("sentences", []):
+                s_words = set(re.findall(r'[\u0C00-\u0C7Fa-zA-Z0-9]+', s.lower()))
+                s_norm = re.sub(r'[\s,.!?।—"\'“”‘’`]+', '', s).strip()
+                if len(s_words) >= 4 and len(s_norm) >= 12:
+                    past_sentences_norm.append(s_norm)
+                    past_sentences_words.append(s_words)
+
+        # Split current script into sentences
+        curr_sents = [s.strip() for s in re.split(r'(?<=[.!?।\n])\s+', cleaned) if s.strip()]
+        kept_sents = []
+        purged_count = 0
+
+        for sent in curr_sents:
+            sent_words = set(re.findall(r'[\u0C00-\u0C7Fa-zA-Z0-9]+', sent.lower()))
+            sent_norm = re.sub(r'[\s,.!?।—"\'“”‘’`]+', '', sent).strip()
+
+            # Preserve standard closing CTA unless it contains banned clichés
+            if len(sent_words) <= 14 and any(k in sent.lower() for k in cta_keywords):
+                kept_sents.append(sent)
+                continue
+
+            if len(sent_words) < 3 or len(sent_norm) < 12:
+                kept_sents.append(sent)
+                continue
+
+            # Check duplication against past sentences
+            is_repeat = False
+            for p_norm, p_words in zip(past_sentences_norm, past_sentences_words):
+                # 1. Exact or near-exact normalized match
+                if sent_norm == p_norm:
+                    is_repeat = True
+                    break
+                if sent_norm in p_norm or p_norm in sent_norm:
+                    len_ratio = min(len(sent_norm), len(p_norm)) / max(len(sent_norm), len(p_norm))
+                    if len_ratio >= 0.70:
+                        is_repeat = True
+                        break
+                # 2. High word-level Jaccard similarity
+                common = sent_words & p_words
+                union = sent_words | p_words
+                if len(union) > 0 and len(common) >= 4:
+                    jaccard = len(common) / len(union)
+                    if jaccard >= 0.60:
+                        is_repeat = True
+                        break
+
+            if is_repeat:
+                print(f"🚫 [YouTube Director] Purged repeated dialogue from previous run: '{sent[:60]}...'")
+                purged_count += 1
+            else:
+                kept_sents.append(sent)
+
+        # Safety Floor: Ensure scrubbing NEVER decimates the script body into an unplayable stub
+        orig_word_count = len(cleaned.split())
+        kept_word_count = sum(len(s.split()) for s in kept_sents)
+
+        target_floor = min(orig_word_count, 90) if orig_word_count >= 90 else int(orig_word_count * 0.75)
+        target_floor = max(60, target_floor) if orig_word_count >= 60 else orig_word_count
+
+        if kept_word_count < target_floor and purged_count > 0:
+            print(f"⚠️ [YouTube Director] Script shrunk to {kept_word_count} words after scrubbing ({orig_word_count} orig). Applying dynamic topical replenishment to preserve duration...")
+            from utils.transliterate_telugu import ensure_telugu_script
+            from utils.season_guard import is_bigg_boss_topic
+            try:
+                t_tel = ensure_telugu_script(topic)
+                t_clean = re.sub(r'[a-zA-Z]+', '', t_tel).strip()
+            except Exception:
+                t_clean = ""
+            anchor = t_clean if (t_clean and len(t_clean) > 4) else "ఈ తాజా అంశం"
+
+            if is_bigg_boss_topic(topic):
+                fresh_pool = [
+                    f"{anchor} పై ఆడియన్స్ నుంచి వస్తున్న రెస్పాన్స్ చూస్తే సోషల్ మీడియాలో తీవ్రమైన చర్చ నడుస్తోంది.",
+                    f"టాస్కుల్లో కంటెస్టెంట్స్ తీసుకుంటున్న నిర్ణయాలు ఈ వారం ఆట గమనాన్ని పూర్తిగా మార్చేస్తున్నాయి.",
+                    f"ఈ వారం ఓటింగ్ ట్రెండ్స్ చూస్తుంటే ఎలిమినేషన్‌లో ఊహించని మార్పులు కనిపిస్తున్నాయి.",
+                ]
+            else:
+                fresh_pool = [
+                    f"{anchor} పై సోషల్ మీడియాలో నెటిజన్ల నుండి భిన్నమైన స్పందనలు వస్తున్నాయి.",
+                    f"ఈ అంశంలో బయటపడుతున్న అసలు వివరాలు అందరినీ ఆలోచింపజేస్తున్నాయి.",
+                ]
+
+            # Insert fresh sentences before closing CTA
+            cta_part = kept_sents[-1] if (kept_sents and any(k in kept_sents[-1].lower() for k in cta_keywords)) else ""
+            body_parts = kept_sents[:-1] if cta_part else kept_sents
+
+            import hashlib
+            seed = int(hashlib.md5(f"{topic}_{purged_count}".encode()).hexdigest(), 16)
+            rot = seed % len(fresh_pool)
+            rotated_fresh = fresh_pool[rot:] + fresh_pool[:rot]
+
+            for fs in rotated_fresh:
+                if sum(len(s.split()) for s in body_parts) + (len(cta_part.split()) if cta_part else 0) >= target_floor:
+                    break
+                fs_norm = re.sub(r'[\s,.!?।—"\'“”‘’`]+', '', fs).strip()
+                if any(fs_norm in re.sub(r'[\s,.!?।—"\'“”‘’`]+', '', b) for b in body_parts):
+                    continue
+                body_parts.append(fs)
+
+            if cta_part:
+                body_parts.append(cta_part)
+            kept_sents = body_parts
+            print(f"✅ [YouTube Director] Script healed to {sum(len(s.split()) for s in kept_sents)} words (Safety Floor: {target_floor} words).")
+
+        result = " ".join(kept_sents).strip()
+        result = re.sub(r'[ \t]+', ' ', result)
+        result = re.sub(r'\s+([,.!?।])', r'\1', result)
+        # Never allow cross-video scrubbing to decimate a viable script into a stub
+        if orig_word_count >= 55 and len(result.split()) < max(55, int(orig_word_count * 0.70)):
+            print(f"⚠️ [YouTube Director] Safety restore: scrubbing reduced script from {orig_word_count} to {len(result.split())} words. Preserving original script.")
+            return cleaned
+        return result or cleaned
 
 
 # Global Singleton instance

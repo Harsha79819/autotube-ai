@@ -261,6 +261,29 @@ def generate_typography_card(
         out_file = Path(output_path)
         out_file.parent.mkdir(parents=True, exist_ok=True)
 
+        # For Bigg Boss runs, never render a blank dark-blue typography box — attach an unused Star Maa promo frame instead.
+        try:
+            from utils.season_guard import is_bigg_boss_topic
+            _t_txt = (ROOT / "output" / "topic.txt").read_text(encoding="utf-8").strip() if (ROOT / "output" / "topic.txt").exists() else ""
+            if is_bigg_boss_topic(f"{topic_category} {headline_text} {_t_txt}"):
+                kf_dir = ROOT / "data" / "cache" / "keyframes"
+                if kf_dir.exists():
+                    import shutil as _sh
+                    from providers.image import clean_and_crop_image
+                    from tools.ocr_guard import check_asset_prior_seasons
+                    used_sizes = {p.stat().st_size for p in out_file.parent.glob("*.jpg") if p != out_file and p.exists()}
+                    for cand in sorted(kf_dir.glob("yt_*.jpg"), key=lambda x: x.stat().st_mtime, reverse=True):
+                        if cand.stat().st_size < 5000 or cand.stat().st_size in used_sizes:
+                            continue
+                        ok_ocr, _, _ = check_asset_prior_seasons(cand, is_bb=True, allow_current_promo_bug=True)
+                        if not ok_ocr:
+                            continue
+                        _sh.copy2(cand, out_file)
+                        clean_and_crop_image(out_file, aspect_ratio=aspect_ratio)
+                        return True
+        except Exception:
+            pass
+
         if aspect_ratio == "9:16":
             width, height = 1080, 1920
         elif aspect_ratio == "1:1":
@@ -584,4 +607,217 @@ def generate_typography_card(
 
     except Exception as e:
         print(f"⚠️ Error generating typography card: {e}")
+        return False
+
+
+def _fit_side_portrait(image_path: Optional[str], box_w: int, box_h: int) -> Optional[Image.Image]:
+    """Loads and center-crops an optional side image/portrait with rounded corners."""
+    if not image_path or not Path(image_path).exists():
+        return None
+    try:
+        with Image.open(image_path) as src:
+            rgb = src.convert("RGB")
+            sw, sh = rgb.size
+            scale = max(box_w / float(max(1, sw)), box_h / float(max(1, sh)))
+            rw, rh = max(box_w, int(round(sw * scale))), max(box_h, int(round(sh * scale)))
+            resized = rgb.resize((rw, rh), Image.Resampling.LANCZOS)
+            cx = max(0, (rw - box_w) // 2)
+            cy = max(0, min(rh - box_h, int((rh - box_h) * 0.18)))
+            cropped = resized.crop((cx, cy, cx + box_w, cy + box_h)).convert("RGBA")
+
+        mask = Image.new("L", (box_w, box_h), 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, box_w, box_h], radius=24, fill=255)
+        out = Image.new("RGBA", (box_w, box_h), (0, 0, 0, 0))
+        out.paste(cropped, (0, 0), mask)
+        return out
+    except Exception:
+        return None
+
+
+def _draw_wrapped_pil_lines(
+    draw: ImageDraw.ImageDraw,
+    lines: List[str],
+    font: ImageFont.FreeTypeFont,
+    center_x: int,
+    start_y: int,
+    fill=(248, 250, 252, 255),
+    line_gap: int = 10,
+) -> int:
+    """Draws centered text lines and returns the final bottom Y coordinate."""
+    curr_y = start_y
+    for line in lines:
+        try:
+            bb = draw.textbbox((0, 0), line, font=font)
+            lw, lh = bb[2] - bb[0], bb[3] - bb[1]
+        except Exception:
+            lw, lh = len(line) * 18, 32
+        tx = int(center_x - lw // 2)
+        draw.text((tx + 2, curr_y + 2), line, font=font, fill=(0, 0, 0, 180))
+        draw.text((tx, curr_y), line, font=font, fill=fill)
+        curr_y += lh + line_gap
+    return curr_y
+
+
+def render_comparison_card(
+    left_title: str,
+    right_title: str,
+    output_path: str,
+    header_title: str = "",
+    left_points: Optional[List[str]] = None,
+    right_points: Optional[List[str]] = None,
+    left_pct: Optional[float] = None,
+    right_pct: Optional[float] = None,
+    left_image_path: Optional[str] = None,
+    right_image_path: Optional[str] = None,
+    vs_label: str = "VS",
+    topic_category: str = "general",
+    width: int = 1920,
+    height: int = 1080,
+) -> bool:
+    """
+    Renders a studio-grade 16:9 VS / Poll / Spec Comparison Card (1920x1080)
+    for both Bigg Boss Voting/Face-Offs and Post-BB10 Box Office / Tech Specs comparisons.
+    Uses Pillow + HarfBuzz (RAQM) when available with zero Playwright overhead.
+    """
+    try:
+        from PIL import features as pil_features
+
+        out_file = Path(output_path)
+        out_file.parent.mkdir(parents=True, exist_ok=True)
+
+        cat = detect_card_category(topic_category, f"{header_title} {left_title} {right_title}")
+        theme = THEMES.get(cat, THEMES["general"])
+        bg = _create_gradient_background(width, height, theme)
+        draw = ImageDraw.Draw(bg)
+
+        has_raqm = pil_features.check("raqm")
+        layout_eng = ImageFont.Layout.RAQM if has_raqm else ImageFont.Layout.BASIC
+
+        def _comp_font(txt: str, sz: int) -> ImageFont.FreeTypeFont:
+            is_tel = bool(re.search(r"[\u0C00-\u0C7F]", str(txt or "")))
+            cands = (
+                [FONTS_DIR / "NotoSansTelugu-Bold.ttf", FONTS_DIR / "KohinoorTelugu.ttc", Path("/System/Library/Fonts/Supplemental/KohinoorTelugu.ttc")]
+                if is_tel
+                else [Path("/System/Library/Fonts/Supplemental/Arial Bold.ttf"), Path("/System/Library/Fonts/Helvetica.ttc"), FONTS_DIR / "NotoSansTelugu-Bold.ttf"]
+            )
+            for c in cands:
+                if c.exists():
+                    try:
+                        return ImageFont.truetype(str(c), size=sz, layout_engine=layout_eng)
+                    except Exception:
+                        continue
+            return _load_font(is_telugu=is_tel, size=sz)
+
+        # Header pill
+        top_y = 54
+        if header_title:
+            hdr_clean = str(header_title).strip()[:65]
+            hdr_font = _comp_font(hdr_clean, 38)
+            h_bb = draw.textbbox((0, 0), hdr_clean, font=hdr_font)
+            hw, hh = h_bb[2] - h_bb[0], h_bb[3] - h_bb[1]
+            px, py = 36, 14
+            hx0 = (width - (hw + px * 2)) // 2
+            draw.rounded_rectangle(
+                [hx0, top_y, hx0 + hw + px * 2, top_y + hh + py * 2],
+                radius=999,
+                fill=(15, 23, 42, 220),
+                outline=theme["accent"],
+                width=2,
+            )
+            draw.text((hx0 + px, top_y + py - 2), hdr_clean, font=hdr_font, fill=(248, 250, 252, 255))
+
+        # Left & Right split panels
+        panel_top = 158 if header_title else 90
+        panel_bottom = height - 90
+        margin_x = 80
+        gap_mid = 110
+        panel_w = (width - margin_x * 2 - gap_mid) // 2
+        left_x0 = margin_x
+        right_x0 = margin_x + panel_w + gap_mid
+
+        left_accent = (56, 189, 248, 255)   # Cyan
+        right_accent = (251, 113, 133, 255) # Rose
+
+        draw.rounded_rectangle(
+            [left_x0, panel_top, left_x0 + panel_w, panel_bottom],
+            radius=28,
+            fill=(10, 22, 40, 215),
+            outline=left_accent,
+            width=3,
+        )
+        draw.rounded_rectangle(
+            [right_x0, panel_top, right_x0 + panel_w, panel_bottom],
+            radius=28,
+            fill=(32, 12, 28, 215),
+            outline=right_accent,
+            width=3,
+        )
+
+        # Render each side panel uniformly
+        sides = [
+            (left_x0, left_title, left_points or [], left_pct, left_image_path, left_accent),
+            (right_x0, right_title, right_points or [], right_pct, right_image_path, right_accent),
+        ]
+        for sx0, s_title, s_pts, s_pct, s_img_p, s_acc in sides:
+            cx = sx0 + panel_w // 2
+            cur_y = panel_top + 38
+
+            portrait = _fit_side_portrait(s_img_p, box_w=min(panel_w - 140, 420), box_h=280)
+            if portrait is not None:
+                px = cx - portrait.width // 2
+                bg.paste(portrait, (px, cur_y), portrait)
+                cur_y += portrait.height + 28
+            else:
+                cur_y += 30
+
+            t_clean = str(s_title or "Option").strip()[:42]
+            t_font = _comp_font(t_clean, 54 if portrait is None else 44)
+            t_lines = textwrap.wrap(t_clean, width=18)[:2]
+            cur_y = _draw_wrapped_pil_lines(draw, t_lines, t_font, cx, cur_y, fill=s_acc, line_gap=8)
+            cur_y += 18
+
+            # Optional percentage / score bar (Voting %, Box Office share, Rating)
+            if s_pct is not None:
+                pct_val = max(0.0, min(100.0, float(s_pct)))
+                bar_w = panel_w - 110
+                bar_h = 34
+                bx0 = cx - bar_w // 2
+                draw.rounded_rectangle([bx0, cur_y, bx0 + bar_w, cur_y + bar_h], radius=17, fill=(255, 255, 255, 30))
+                fill_w = max(24, int(bar_w * (pct_val / 100.0)))
+                draw.rounded_rectangle([bx0, cur_y, bx0 + fill_w, cur_y + bar_h], radius=17, fill=s_acc)
+                pct_txt = f"{pct_val:.0f}%" if pct_val.is_integer() else f"{pct_val:.1f}%"
+                p_font = _comp_font(pct_txt, 56)
+                cur_y += bar_h + 16
+                cur_y = _draw_wrapped_pil_lines(draw, [pct_txt], p_font, cx, cur_y, fill=(255, 255, 255, 255))
+                cur_y += 14
+
+            # Optional comparison bullet points
+            for pt in s_pts[:3]:
+                pt_clean = f"• {str(pt).strip()[:52]}"
+                pt_font = _comp_font(pt_clean, 30)
+                pt_lines = textwrap.wrap(pt_clean, width=28)[:2]
+                cur_y = _draw_wrapped_pil_lines(draw, pt_lines, pt_font, cx, cur_y, fill=(226, 232, 240, 245), line_gap=6)
+                cur_y += 12
+
+        # Center VS Medallion
+        vs_cx, vs_cy = width // 2, (panel_top + panel_bottom) // 2
+        vs_r = 58
+        draw.ellipse(
+            [vs_cx - vs_r, vs_cy - vs_r, vs_cx + vs_r, vs_cy + vs_r],
+            fill=(15, 23, 42, 250),
+            outline=(250, 204, 21, 255),
+            width=5,
+        )
+        vs_font = _comp_font(vs_label, 42)
+        v_bb = draw.textbbox((0, 0), vs_label, font=vs_font)
+        vw, vh = v_bb[2] - v_bb[0], v_bb[3] - v_bb[1]
+        draw.text((vs_cx - vw // 2 - v_bb[0], vs_cy - vh // 2 - v_bb[1]), vs_label, font=vs_font, fill=(250, 204, 21, 255))
+
+        final_rgb = Image.new("RGB", (width, height), (0, 0, 0))
+        final_rgb.paste(bg, (0, 0), bg)
+        final_rgb.save(out_file, "JPEG", quality=95)
+        print(f"✅ Generated 16:9 Comparison Card ({left_title} vs {right_title}): {output_path}")
+        return True
+    except Exception as comp_err:
+        print(f"⚠️ Comparison card notice: {comp_err}")
         return False

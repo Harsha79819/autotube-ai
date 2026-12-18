@@ -96,7 +96,9 @@ def parse_duration_to_seconds(raw_duration: Any) -> Tuple[float, float, float]:
         lo = float(m_sec_range.group(1))
         hi = float(m_sec_range.group(2))
         if lo == 45.0 and hi == 70.0:
-            return 45.0, 60.0, 70.0
+            return 48.0, 51.0, 54.0
+        if "50" in s and "55" in s:
+            return 48.0, 51.0, 54.0
         return lo, (lo + hi) / 2.0, hi
 
     # Single seconds: "60s", "90", "45"
@@ -104,17 +106,21 @@ def parse_duration_to_seconds(raw_duration: Any) -> Tuple[float, float, float]:
     if m_sec_single:
         mid = float(m_sec_single.group(1))
         if mid == 60.0:
-            return 45.0, 60.0, 70.0
+            return 48.0, 51.0, 54.0
         return mid * 0.9, mid, mid * 1.1
 
     # Defaults: 60-90s if explicitly specified or spotlight/full story, 120-150s, 6-9m if long-form
     if "120-150" in s or "120–150" in s or "120 to 150" in s or "2-2.5" in s:
         return 115.0, 135.0, 155.0
+    if "50-55" in s or "50–55" in s or "50 to 55" in s:
+        return 48.0, 51.0, 54.0
     if "45-70" in s or "45–70" in s or ("60" in s and "90" not in s and "16:9" not in s):
-        # User requirement: 45s to 70s window, nominal target 60s
-        return 45.0, 60.0, 70.0
+        # Shorts lock: strictly 48s to 54s golden window (< 55s ceiling)
+        return 48.0, 51.0, 54.0
     if "spotlight" in s or "full" in s or "60-90" in s or "60–90" in s or "extended" in s:
         return 60.0, 75.0, 90.0
+    if "9-15" in s or "9–15" in s or "9 to 15" in s:
+        return 540.0, 720.0, 900.0
     if "6-9" in s or "long-form" in s or "history" in s:
         return 360.0, 450.0, 540.0
     if "2-4" in s:
@@ -139,9 +145,9 @@ def get_format_profile(
 
     # Determine format_type if not explicitly supplied
     if not format_type:
-        if target_s >= 300.0 or "long" in str(target_duration).lower():
+        if target_s > 90.0 or "long" in str(target_duration).lower() or "2-4" in str(target_duration).lower() or "6-9" in str(target_duration).lower():
             format_type = "long-form"
-        elif target_s <= 180.0 or "short" in str(target_duration).lower():
+        elif "short" in str(target_duration).lower() or target_s <= 90.0:
             format_type = "short"
         elif aspect_ratio == "16:9":
             format_type = "long-form"
@@ -159,7 +165,13 @@ def get_format_profile(
         wps_min = 2.0 if is_indic else 2.5
         wps_max = 2.3 if is_indic else 2.7
         nominal_wps = 2.1 if is_indic else 2.6
-        if target_s >= 300.0:
+        if target_s >= 540.0:
+            # 9-15 minute target: strictly enforce 1100-2200+ words
+            min_words = max(1100, int(min_s * wps_min))
+            nominal_words = max(1450, int(target_s * nominal_wps))
+            max_words = max(2000, int(max_s * wps_max * 1.10))
+            clips = max(50, math.ceil(target_s / 10.0))
+        elif target_s >= 300.0:
             # 6-9 minute target: strictly enforce 900-1200+ words
             min_words = max(900, int(min_s * wps_min))
             nominal_words = max(1050, int(target_s * nominal_wps))
@@ -202,18 +214,33 @@ def get_format_profile(
             safe_area_center_pct=0.85,
         )
     else:
-        # SHORT PROFILE (YouTube Studio Retention: 30-50s, 60-90s, or Extended 120-150s)
+        # SHORT PROFILE (YouTube Studio Retention: 30-50s, 50-54s, or Extended 120-150s)
         w, h = (1080, 1920) if aspect_ratio != "16:9" else (1920, 1080)
         wps_min = 1.8 if is_indic else 2.4
         wps_max = 2.1 if is_indic else 2.8
         nominal_wps = 1.95 if is_indic else 2.6
+
+        # Standard YouTube Shorts 9:16: only enforce 48-54s golden window if duration is in the 50s range
+        is_50s_short = any(k in str(target_duration).lower() for k in ("50-55", "45-70", "50–55", "45–70"))
+        if aspect_ratio == "9:16" and is_50s_short:
+            max_s = min(max_s, 54.0)
+            target_s = max(49.0, min(target_s, 51.0))
+            min_s = max(48.0, min_s)
+
         nominal_words = int(target_s * nominal_wps)
 
-        if target_s <= 52.0:
-            # High-retention viral window: 25-50s (Target: 35-42s, Spoken ~30-44s)
-            min_words = max(55, int(min_s * wps_min))
-            max_words = min(92, int(max_s * wps_max))
-            clips = max(8, math.ceil(min(target_s, 42.0) / 2.0))
+        if "30-50" in str(target_duration).lower() or (min_s <= 35.0 and max_s <= 50.0):
+            # 30-50s Shorts profile
+            min_words = 55 if is_indic else 65
+            nominal_words = 70 if is_indic else 78
+            max_words = 90 if is_indic else 95
+            clips = max(6, min(10, math.ceil(target_s / 4.0)))
+        elif target_s <= 54.0:
+            # 48-54s High-virality YouTube Shorts profile (48-54s golden retention window)
+            min_words = 100 if is_indic else 105
+            nominal_words = 106 if is_indic else 112
+            max_words = 114 if is_indic else 120
+            clips = max(8, min(14, math.ceil(target_s / 4.0)))
         elif target_s <= 95.0:
             # 45-70s Shorts Profile (Strictly 45-70s duration envelope, nominal 60s)
             min_words = 115 if is_indic else 125
@@ -252,7 +279,7 @@ def get_format_profile(
             has_chapters=False,
             pattern_interrupt_interval=0.0,
             voice_speed_rate="+8%",
-            max_pause_duration=0.25,
+            max_pause_duration=0.15,
             music_ducking_db=-20.0,
             target_lufs=-14.0,
             caption_style="karaoke_highlight",

@@ -69,9 +69,9 @@ def normalize_title(title):
 
     title = title.lower()
 
-    # Remove punctuation
+    # Preserve Unicode letters/digits and Telugu combining marks while stripping punctuation
     title = re.sub(
-        r"[^a-z0-9\s]",
+        r"[^\w\u0c00-\u0c7f\s]",
         " ",
         title,
     )
@@ -412,37 +412,36 @@ def print_video_status(
 def resolve_target_channel(content_type: str = "", topic: str = "", category: str = "") -> str:
     """
     Channel Routing Rule:
-      - Channel 1 (Primary - Imaginary_facts) = Facts, Mysteries, Science, AI, Gadgets & Tech.
-      - Channel 2 (Secondary - viral_talks_me&mine) = Bigg Boss, Cinema, Tollywood, Roasts, Entertainment & Pop Culture.
+      - Channel 1 (Primary - Imaginary_facts) = Strictly Tech, AI, Cyber Security/Scams, New Phones & Gadgets.
+      - Channel 2 (Secondary - viral_talks_me&mine) = Bigg Boss, Viral Talks, Cinema, Tollywood, Facts, Mysteries, History & AP/TS News.
     """
     c_lower = str(content_type or "").strip().lower()
     t_lower = str(topic or "").strip().lower()
     cat_lower = str(category or "").strip().lower()
 
-    # Entertainment / Bigg Boss / Cinema / Roasting goes strictly to Channel 2
-    if any(h in c_lower for h in ("bigg boss", "bb10", "cinema", "entertainment", "tollywood", "roast", "sarcas", "funny", "comedy", "movie", "review")):
+    # Entertainment / Bigg Boss / Cinema / Roasting / Facts / History goes strictly to Channel 2
+    if any(h in c_lower for h in ("bigg boss", "bb10", "cinema", "entertainment", "tollywood", "roast", "sarcas", "funny", "comedy", "movie", "review", "history", "fact", "mystery", "viral", "బిగ్ బాస్", "బిగ్‌బాస్", "సినిమా", "టాలీవుడ్")):
         return "Channel 2 (Secondary)"
-    if any(h in t_lower for h in ("bigg boss", "bb10", "tollywood", "nagarjuna", "prabhas", "pawan kalyan", "allu arjun", "ram charan")):
+    if any(h in t_lower for h in ("bigg boss", "bb10", "tollywood", "nagarjuna", "prabhas", "pawan kalyan", "allu arjun", "ram charan", "బిగ్ బాస్", "బిగ్‌బాస్", "నాగార్జున", "త్రిగుణ్", "దెబ్జాని", "ముఖేష్", "వర్షిణి")):
         return "Channel 2 (Secondary)"
 
-    # Facts, Science, Mysteries, Tech & AI goes strictly to Channel 1 (Imaginary_facts)
-    if any(h in c_lower for h in ("fact", "mystery", "science", "history", "ancient", "tech", "technology", "ai", "gadget")):
+    # Tech, AI, Cyber Security & Smartphones goes strictly to Channel 1 (Imaginary_facts)
+    if any(h in c_lower for h in ("tech", "technology", "ai", "cyber", "gadget", "smartphone", "phone")):
         return "Channel 1 (Primary)"
-    if any(h in cat_lower for h in ("technology", "tech", "science", "fact")):
+    if any(h in cat_lower for h in ("technology", "tech", "cyber")):
         return "Channel 1 (Primary)"
 
-    # Check topic keywords for Facts, Science, Tech
-    facts_tech_keywords = [
-        "quantum", "physics", "universe", "space", "earth", "ocean", "brain", "dream",
-        "creature", "mystery", "secret", "unsolved", "pyramid", "temple", "science",
-        "artificial intelligence", "openai", "chatgpt", "gemini ai", "deepseek",
+    tech_keywords = [
+        "artificial intelligence", "openai", "chatgpt", "gemini ai", "deepseek", "claude ai",
+        "cyber", "cybersecurity", "phishing", "malware", "ransomware", "data breach", "digital arrest",
         "nvidia", "semiconductor", "microchip", "gpu", "robotics",
-        "smartphone", "flagship phone", "processor", "mobile", "battery", "camera"
+        "smartphone", "flagship phone", "iphone", "samsung galaxy", "oneplus", "xiaomi", "pixel",
+        "processor", "snapdragon", "battery", "laptop", "ios ", "android ",
     ]
-    if any(kw in t_lower for kw in facts_tech_keywords):
+    if any(kw in t_lower for kw in tech_keywords) or re.search(r"\b(?:ai|5g|6g|gpu|cpu|usb|app)\b", t_lower):
         return "Channel 1 (Primary)"
 
-    return "Channel 1 (Primary)"
+    return "Channel 2 (Secondary)"
 
 
 def get_channel_credential_paths(channel="Channel 1 (Primary)"):
@@ -542,10 +541,7 @@ def upload_video(
             print(f"🔒 [Duplicate/Re-run Protection] Topic '{title}' was already uploaded previously (ID: {prev_id}). Auto-setting privacy directly to PRIVATE.")
             privacy = "private"
     elif title in uploaded_videos and is_force_reupload:
-        print(f"ℹ️ Re-uploading corrected video with title: '{title}' (previous ID: {uploaded_videos[title]})")
-        if privacy != "private":
-            print(f"🔒 [Re-run Protection] Re-uploading revision. Auto-setting privacy directly to PRIVATE to protect channel authority.")
-            privacy = "private"
+        print(f"ℹ️ Re-uploading corrected video with title: '{title}' (previous ID: {uploaded_videos[title]}, privacy={privacy})")
 
     # Similar title / same-story disambiguation
     for (
@@ -762,6 +758,11 @@ def upload_video(
         ),
     )
 
+    # YouTube Data API hard limit: snippet.title <= 100 chars, no < or >
+    title = str(title or "AutoTube Update").replace("<", "").replace(">", "").strip()
+    if len(title) > 100:
+        title = title[:97].rstrip() + "..."
+
     max_session_attempts = 2
     video_id = None
 
@@ -782,13 +783,13 @@ def upload_video(
                 },
                 media_body=MediaFileUpload(
                     video_file,
-                    chunksize=4 * 1024 * 1024,
+                    chunksize=16 * 1024 * 1024,
                     resumable=True,
                 ),
             )
 
             print()
-            print(f"Uploading in 4MB resumable chunks (session attempt {session_attempt}/{max_session_attempts})...")
+            print(f"Uploading in 16MB resumable chunks (session attempt {session_attempt}/{max_session_attempts})...")
 
             response = None
             retry_count = 0

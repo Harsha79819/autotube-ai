@@ -97,26 +97,33 @@ class TestTeluguScriptPrevention(unittest.TestCase):
         self.assertNotIn("డ్రామాట్టెక్‌గా", cleaned)
 
     def test_bb10_contestants_week_11_timeline(self):
-        """Verifies that BB10 timeline is properly anchored to Week 11 (Day 75+)."""
+        """Verifies that BB10 timeline is updated to Week 13 and evicted contestants (Vamsi/Varshini/Swetha/Neethu) are inactive."""
         from data.bb10_contestants import CURRENT_WEEK, CURRENT_DAY, get_active_contestants, get_eliminated_contestants
-        self.assertEqual(CURRENT_WEEK, 11)
-        self.assertEqual(CURRENT_DAY, 75)
+        self.assertGreaterEqual(CURRENT_WEEK, 13)
+        self.assertGreaterEqual(CURRENT_DAY, 86)
         active = get_active_contestants()
         eliminated = get_eliminated_contestants()
         self.assertIn("Thrigun", active)
-        self.assertIn("Temper Vamsi", active)
         self.assertIn("Sudheer Reddy", active)
+        self.assertIn("Debjani Modak", active)
+        self.assertIn("Temper Vamsi", eliminated)
+        self.assertIn("Varshini Sounderajan", eliminated)
+        self.assertIn("Swetha Naidu", eliminated)
+        self.assertIn("Neethu Natraj", eliminated)
         self.assertIn("Gundeboina Jhansi", eliminated)
         self.assertIn("Rohit Patnam", eliminated)
+        self.assertNotIn("Temper Vamsi", active)
+        self.assertNotIn("Varshini Sounderajan", active)
         self.assertNotIn("Gundeboina Jhansi", active)
         self.assertNotIn("Rohit Patnam", active)
 
     def test_validate_and_heal_script_replaces_eliminated_contestants(self):
-        """Verifies validate_and_heal_script replaces evicted housemates with active housemates in BB context."""
-        sample = "బిగ్ బాస్ హౌస్‌లో సుధీర్ రెడ్డి, ఝాన్సీని సేఫ్‌లో పెట్టేసి, అమన్‌నే టార్గెట్ చేసాడు. రోహిత్ ఫ్యాన్స్‌కి సౌండ్ అవుతూ రచ్చ చేశాడు."
-        healed = validate_and_heal_script(sample, topic="Bigg Boss Telugu 10")
+        """Verifies validate_and_heal_script replaces evicted housemates (including Temper Vamsi) with active housemates in BB context."""
+        sample = "బిగ్ బాస్ హౌస్‌లో సుధీర్ రెడ్డి, ఝాన్సీని సేఫ్‌లో పెట్టేసి, అమన్‌నే టార్గెట్ చేసాడు. రోహిత్, టెంపర్ వంశీ ఫ్యాన్స్‌కి సౌండ్ అవుతూ రచ్చ చేశారు."
+        healed = validate_and_heal_script(sample, topic="Bigg Boss Telugu 10 Thrigun Ticket Plan")
         self.assertNotIn("ఝాన్సీ", healed)
         self.assertNotIn("రోహిత్", healed)
+        self.assertNotIn("వంశీ", healed)
 
     def test_auto_calibrate_script_preserves_cta_at_the_end(self):
         """Verifies auto_calibrate_script_to_profile keeps CTA as the final sentence."""
@@ -128,23 +135,24 @@ class TestTeluguScriptPrevention(unittest.TestCase):
         self.assertTrue(len(calibrated.split()) >= 120)
         # Verify CTA keywords are present towards the end
     def test_bb10_potti_naresh_is_week_11_captain(self):
-        """Verifies Potti Naresh is the sole Captain for Week 11 and Temper Vamsi is not."""
+        """Verifies Debjani Modak is the Week 13 Final Captain and Temper Vamsi is evicted."""
         from data.bb10_contestants import CURRENT_CAPTAIN, CURRENT_CAPTAIN_TELUGU, CONTESTANTS_BB10, get_active_contestants_prompt_context
-        self.assertEqual(CURRENT_CAPTAIN, "Potti Naresh")
-        self.assertEqual(CURRENT_CAPTAIN_TELUGU, "పొట్టి నరేష్")
-        self.assertTrue(CONTESTANTS_BB10["naresh"].get("is_captain", False))
+        self.assertEqual(CURRENT_CAPTAIN, "Debjani Modak")
+        self.assertEqual(CURRENT_CAPTAIN_TELUGU, "దేబ్జాని")
+        self.assertTrue(CONTESTANTS_BB10["debjani"].get("is_captain", False))
         self.assertFalse(CONTESTANTS_BB10["temper vamsi"].get("is_captain", False))
+        self.assertFalse(CONTESTANTS_BB10["temper vamsi"].get("is_active", True))
         ctx = get_active_contestants_prompt_context()
-        self.assertIn("Potti Naresh (పొట్టి నరేష్ - CURRENT WEEK 11 CAPTAIN)", ctx)
-        self.assertIn("Temper Vamsi is NOT the captain", ctx)
+        self.assertIn("Debjani Modak (దేబ్జాని - CURRENT WEEK 13 FINAL CAPTAIN)", ctx)
+        self.assertIn("Temper Vamsi is EVICTED and NOT in the house", ctx)
 
     def test_validate_and_heal_script_corrects_vamsi_captaincy_to_naresh(self):
-        """Verifies validate_and_heal_script catches Vamsi captaincy hallucination and fixes it to Potti Naresh."""
+        """Verifies validate_and_heal_script catches Vamsi captaincy hallucination and fixes it to Naresh."""
         from agents.roast_engine import validate_and_heal_script
         sample = "బిగ్ బాస్ హౌస్‌లో టెంపర్ వాంశీ ఈ వారం క్యాప్టెన్ అయ్యాడు. అతని లీడర్‌షిప్ చూసి అందరూ షాక్. వాంశీ క్యాప్టెన్సీ ఎలా ఉందో చెప్పండి."
         healed = validate_and_heal_script(sample, topic="Bigg Boss Telugu 10 Week 11")
-        self.assertIn("పొట్టి నరేష్ ఈ వారం క్యాప్టెన్", healed)
-        self.assertIn("పొట్టి నరేష్ క్యాప్టెన్సీ", healed)
+        self.assertIn("నరేష్ ఈ వారం క్యాప్టెన్", healed)
+        self.assertIn("నరేష్ క్యాప్టెన్సీ", healed)
         self.assertNotIn("వాంశీ", healed)
 
     def test_validate_and_heal_script_fixes_false_no_elimination_claims(self):
@@ -156,17 +164,17 @@ class TestTeluguScriptPrevention(unittest.TestCase):
         self.assertNotIn("అందరూ సురక్షితంగా ఉన్నారు", healed)
 
     def test_post_process_metadata_fixes_vamsi_captaincy_and_filters_tags(self):
-        """Verifies _post_process_metadata replaces Vamsi captaincy and purges disallowed tags."""
+        """Verifies _post_process_metadata replaces outdated Vamsi captaincy with Debjani and purges disallowed tags."""
         from agents.metadata_agent import _post_process_metadata
         title = "బిగ్ బాస్ 10: వాంశీ ఈ వారం క్యాప్టెన్ #Shorts"
         desc = "బిగ్ బాస్ 10 లో వాంశీ క్యాప్టెన్సీ బాగుందా? కామెంట్స్ లో చెప్పండి."
         tags = ["Shorts", "bigg boss 10", "mansi captain", "naga chaitanya", "potti naresh"]
         t_out, d_out, tags_out = _post_process_metadata(title, desc, tags, topic="Bigg Boss 10", script="Sample script")
-        self.assertIn("పొట్టి నరేష్", t_out)
-        self.assertIn("పొట్టి నరేష్ క్యాప్టెన్సీ", d_out)
+        self.assertIn("దేబ్జాని", t_out)
+        self.assertIn("దేబ్జాని క్యాప్టెన్సీ", d_out)
         self.assertNotIn("mansi captain", tags_out)
         self.assertNotIn("naga chaitanya", tags_out)
-        self.assertIn("potti naresh", tags_out)
+        self.assertIn("naresh", tags_out)
 
 
     def test_load_golden_full_script_returns_high_quality_telugu(self):
@@ -174,8 +182,8 @@ class TestTeluguScriptPrevention(unittest.TestCase):
         from agents.roast_engine import load_golden_full_script
         bb_script = load_golden_full_script("Bigg Boss Telugu 10 Week 11")
         self.assertTrue(len(bb_script.split()) >= 80)
-        self.assertIn("పొట్టి నరేష్", bb_script)
-        self.assertIn("బాస్", bb_script)
+        self.assertNotIn("పొట్టి నరేష్", bb_script)
+        self.assertIn("బిగ్ బాస్", bb_script)
         self.assertIn("కామెంట్", bb_script)
 
         cinema_script = load_golden_full_script("Devara Telugu Cinema Teaser Review")
@@ -235,6 +243,25 @@ class TestTeluguScriptPrevention(unittest.TestCase):
         self.assertNotIn("1 నిమిషంలో 3 లేడీలు ఎలిమినేట్", healed)
         self.assertNotIn("మిథే", healed)
         self.assertIn("ఈ వారం ఎలిమినేషన్ రచ్చతో బిగ్ బాస్ హౌస్ మొత్తం షేక్ అయింది!", healed)
+
+    def test_live_roast_and_curated_topics_exclude_evicted_contestants(self):
+        """Verifies live controversy pools and RSS headline formatter block Week 10/12 evicted contestants."""
+        from tools.trending_roast_topics import CURATED_SEASON_10_ROAST_TOPICS, format_headline_to_telugu_roast
+        from agents.topic_suggester import CURATED_TOPICS
+
+        evicted_tokens = ("temper vamsi", "vamsi", "టెంపర్ వంశీ", "వంశీ", "varshini", "వర్షిణి", "swetha", "శ్వేత", "neethu", "నీతూ")
+        for item in CURATED_SEASON_10_ROAST_TOPICS:
+            combined = (item.get("topic", "") + " " + item.get("desc", "")).lower()
+            for tok in evicted_tokens:
+                self.assertNotIn(tok, combined, f"Evicted contestant token {tok!r} leaked in curated roast item: {combined}")
+
+        for title in CURATED_TOPICS.get("Bigg Boss Telugu", []):
+            low = title.lower()
+            for tok in evicted_tokens:
+                self.assertNotIn(tok, low, f"Evicted contestant token {tok!r} leaked in CURATED_TOPICS: {title}")
+
+        self.assertIsNone(format_headline_to_telugu_roast("బిగ్ బాస్ 10: ఫినాలే రేస్‌లో వంశీ vs త్రిగుణ్ క్లాష్"))
+        self.assertIsNone(format_headline_to_telugu_roast("Bigg Boss Telugu 10: Varshini coffee fight drama"))
 
 
 if __name__ == "__main__":

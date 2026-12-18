@@ -527,7 +527,7 @@ class MultiSlotDailyScheduler:
     """
 
     def __init__(self):
-        self.enabled = os.getenv("DAILY_AUTO_GENERATE", "true").strip().lower() in ("true", "1", "yes")
+        self.enabled = os.getenv("DAILY_AUTO_GENERATE", "false").strip().lower() in ("true", "1", "yes")
         self.upload_privacy = os.getenv("DAILY_UPLOAD_PRIVACY", DEFAULT_PRIVACY).strip().lower()
         self.deferred_until: Optional[float] = None
         self._is_executing_slot: bool = False

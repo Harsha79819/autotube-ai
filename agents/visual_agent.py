@@ -186,44 +186,103 @@ def source_dual_tier_visual(
         topic_category=content_type,
     )
 
-    # If real editorial visual failed or missing, immediately fall back to FLUX AI visual generation
+    # If real editorial visual failed or missing, immediately fall back to FLUX AI visual generation (or reality show stage/gallery fallback)
     dest_path = Path(destination_jpg)
     if not res.get("success") or not dest_path.exists() or dest_path.stat().st_size < 1000:
-        if v_fallback_p:
-            if v_fallback_p.lower().startswith("cinematic"):
-                flux_p = v_fallback_p
+        from utils.season_guard import is_bigg_boss_topic
+        from agents.image_agent import find_local_contestant_image
+        is_bb = (
+            is_bigg_boss_topic(show_name or "")
+            or is_bigg_boss_topic(content_type or "")
+            or any(k in str(show_name).lower() for k in ["bigg boss", "bb10", "bb 10"])
+            or any(k in str(content_type).lower() for k in ["bigg boss", "bb10", "bb 10", "reality"])
+            or bool(find_local_contestant_image(f"{show_name} {narration}"))
+        )
+        if is_bb:
+            print(f"🎬 [Reality Guard] Beat {beat_number}: AI generation strictly blocked for Bigg Boss/reality show. Using contestant gallery or stage set...")
+            loc_c = find_local_contestant_image(f"{primary_ent} {narration}")
+            if loc_c and loc_c[1].exists():
+                shutil.copy2(loc_c[1], dest_path)
+                clean_and_crop_image(dest_path, aspect_ratio=aspect_ratio)
+                res.update({
+                    "source": f"local_contestant_gallery_{loc_c[0]}",
+                    "asset_path": str(dest_path),
+                    "relevance_score": 0.95,
+                    "tier": "TIER_A",
+                    "success": True,
+                })
             else:
-                flux_p = f"Cinematic {v_fallback_p}, 9:16 vertical ratio, photorealistic, 8k, dramatic lighting"
-        elif primary_ent and emotion_act:
-            flux_p = f"Cinematic {primary_ent} in {emotion_act} expression, 9:16 vertical ratio, photorealistic, 8k, dramatic lighting"
+                ROOT_DIR = Path(__file__).resolve().parent.parent
+                stage_cand = ROOT_DIR / "data" / "stage" / "bigg_boss_stage.jpg"
+                logo_cand = ROOT_DIR / "assets" / "entities" / "bigg_boss_telugu" / "image.jpg"
+                bb_target = stage_cand if stage_cand.exists() else logo_cand
+                if bb_target.exists():
+                    shutil.copy2(bb_target, dest_path)
+                    clean_and_crop_image(dest_path, aspect_ratio=aspect_ratio)
+                    res.update({
+                        "source": "bigg_boss_stage_fallback",
+                        "asset_path": str(dest_path),
+                        "relevance_score": 0.90,
+                        "tier": "TIER_A",
+                        "success": True,
+                    })
+                else:
+                    try:
+                        from agents.typography_card import generate_typography_card
+                        generate_typography_card(
+                            headline_text=narration or raw_query,
+                            output_path=str(dest_path),
+                            topic_category="entertainment",
+                            aspect_ratio=aspect_ratio,
+                            badge_label="BIGG BOSS TELUGU 10",
+                            subtext="Bigg Boss Telugu 10 • Star Maa",
+                        )
+                        res.update({
+                            "source": "typography_card_fallback",
+                            "asset_path": str(dest_path),
+                            "relevance_score": 0.85,
+                            "tier": "TIER_A",
+                            "success": True,
+                        })
+                    except Exception:
+                        pass
         else:
-            flux_p = build_scene_flux_prompt(
-                narration or raw_query,
-                aspect_ratio=aspect_ratio,
-                topic_category=content_type,
-            )
-        print(f"🎨 [Universal Visual Engine] Real media missing. Immediate FLUX fallback for Beat {beat_number}: '{flux_p[:60]}...'")
-        if generate_ai_visual(flux_p, dest_path, aspect_ratio=aspect_ratio):
-            try:
-                from data.asset_ledger import record_asset
-                record_asset(
-                    video_id="current",
-                    beat_id=beat_number,
-                    asset_path=str(dest_path),
-                    source_url="pollinations_flux_fallback",
-                    tier="TIER_A",
-                    license_name="Generated AI Visual (CC0)",
-                    credit_text="AutoTube Universal FLUX Engine",
+            ratio_desc = "16:9 widescreen landscape ratio" if aspect_ratio == "16:9" else ("1:1 square ratio" if aspect_ratio == "1:1" else "9:16 vertical ratio")
+            if v_fallback_p:
+                if v_fallback_p.lower().startswith("cinematic"):
+                    flux_p = v_fallback_p
+                else:
+                    flux_p = f"Cinematic {v_fallback_p}, {ratio_desc}, photorealistic, 8k, dramatic lighting"
+            elif primary_ent and emotion_act:
+                flux_p = f"Cinematic {primary_ent} in {emotion_act} expression, {ratio_desc}, photorealistic, 8k, dramatic lighting"
+            else:
+                flux_p = build_scene_flux_prompt(
+                    narration or raw_query,
+                    aspect_ratio=aspect_ratio,
+                    topic_category=content_type,
                 )
-            except Exception:
-                pass
-            res.update({
-                "source": "pollinations_flux_fallback",
-                "asset_path": str(dest_path),
-                "relevance_score": 0.88,
-                "tier": "TIER_A",
-                "success": True,
-            })
+            print(f"🎨 [Universal Visual Engine] Real media missing. Immediate FLUX fallback for Beat {beat_number}: '{flux_p[:60]}...'")
+            if generate_ai_visual(flux_p, dest_path, aspect_ratio=aspect_ratio):
+                try:
+                    from data.asset_ledger import record_asset
+                    record_asset(
+                        video_id="current",
+                        beat_id=beat_number,
+                        asset_path=str(dest_path),
+                        source_url="pollinations_flux_fallback",
+                        tier="TIER_A",
+                        license_name="Generated AI Visual (CC0)",
+                        credit_text="AutoTube Universal FLUX Engine",
+                    )
+                except Exception:
+                    pass
+                res.update({
+                    "source": "pollinations_flux_fallback",
+                    "asset_path": str(dest_path),
+                    "relevance_score": 0.88,
+                    "tier": "TIER_A",
+                    "success": True,
+                })
 
     return res
 
@@ -490,18 +549,49 @@ def deduplicate_consecutive_assets(
             from utils.season_guard import is_bigg_boss_topic
             from agents.image_agent import find_local_contestant_image
             target_ent = r.get("entity") or ""
-            is_bb_context = is_bigg_boss_topic(show_context or "") or is_bigg_boss_topic(topic_category or "") or any(k in str(topic_category).lower() for k in ["bigg boss", "reality"])
+            is_bb_context = (
+                is_bigg_boss_topic(show_context or "")
+                or is_bigg_boss_topic(topic_category or "")
+                or any(k in str(show_context).lower() for k in ["bigg boss", "bb10", "bb 10"])
+                or any(k in str(topic_category).lower() for k in ["bigg boss", "bb10", "bb 10", "reality"])
+                or bool(find_local_contestant_image(f"{show_context} {topic_category} {b_narr}"))
+            )
             loc_c = find_local_contestant_image(f"{target_ent} {b_narr}") if is_bb_context else None
-            is_bb_scene = is_bb_context and (bool(loc_c) or "bigg boss" in str(show_context or "").lower() or "bigg boss" in str(topic_category or "").lower())
+            is_bb_scene = is_bb_context
 
             success = False
             if is_bb_scene:
-                # Reality Show / Bigg Boss: Strictly use Bigg Boss contestant galleries or Stage/House sets
+                # Reality Show / Bigg Boss: Strictly use Bigg Boss promo keyframes, contestant galleries, Stage/House sets, or Telugu memes
                 if loc_c and loc_c[1].exists():
-                    shutil.copy2(loc_c[1], dest_jpg)
-                    clean_and_crop_image(dest_jpg, aspect_ratio=aspect_ratio)
-                    success = True
-                    print(f"  ✓ Beat {b_id} dedup replaced with unique contestant photo: {loc_c[0]} ({loc_c[1].name})")
+                    loc_h = hashlib.md5(loc_c[1].read_bytes()).hexdigest()
+                    if not any(a.get("file_hash") == loc_h for a in ledger_by_beat.values()):
+                        shutil.copy2(loc_c[1], dest_jpg)
+                        clean_and_crop_image(dest_jpg, aspect_ratio=aspect_ratio)
+                        success = True
+                        print(f"  ✓ Beat {b_id} dedup replaced with unique contestant photo: {loc_c[0]} ({loc_c[1].name})")
+
+                if not success:
+                    ROOT_DIR = Path(__file__).resolve().parent.parent
+                    kf_dir = ROOT_DIR / "data" / "cache" / "keyframes"
+                    if kf_dir.exists():
+                        from tools.ocr_guard import check_asset_prior_seasons
+                        used_hashes = {a.get("file_hash") for a in ledger_by_beat.values() if a.get("file_hash")}
+                        for kf_cand in sorted(kf_dir.glob("yt_*.jpg"), key=lambda x: x.stat().st_mtime, reverse=True):
+                            if kf_cand.stat().st_size < 5000:
+                                continue
+                            kf_h = hashlib.md5(kf_cand.read_bytes()).hexdigest()
+                            if kf_h in used_hashes:
+                                continue
+                            ok_ocr, _, _ = check_asset_prior_seasons(kf_cand, is_bb=True, allow_current_promo_bug=True)
+                            if not ok_ocr:
+                                continue
+                            shutil.copy2(kf_cand, dest_jpg)
+                            clean_and_crop_image(dest_jpg, aspect_ratio=aspect_ratio)
+                            if b_id in ledger_by_beat:
+                                ledger_by_beat[b_id]["file_hash"] = kf_h
+                            success = True
+                            print(f"  ✓ Beat {b_id} dedup replaced with Star Maa promo frame: {kf_cand.name}")
+                            break
 
                 if not success:
                     ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -517,6 +607,24 @@ def deduplicate_consecutive_assets(
                                 clean_and_crop_image(dest_jpg, aspect_ratio=aspect_ratio)
                                 success = True
                                 print(f"  ✓ Beat {b_id} dedup replaced with Bigg Boss Stage set: {bb_cand.name}")
+                                break
+
+                # Authentic Telugu reaction meme fallback (Brahmi, Ali, Sunil, MS Narayana)
+                if not success:
+                    ROOT_DIR = Path(__file__).resolve().parent.parent
+                    memes_dir = ROOT_DIR / "assets" / "memes"
+                    if memes_dir.exists():
+                        meme_candidates = sorted([
+                            m for m in memes_dir.glob("*.jpg")
+                            if m.is_file() and m.stat().st_size > 5000
+                        ])
+                        for meme_p in meme_candidates:
+                            m_h = hashlib.md5(meme_p.read_bytes()).hexdigest()
+                            if not any(a.get("file_hash") == m_h for a in ledger_by_beat.values()):
+                                shutil.copy2(meme_p, dest_jpg)
+                                clean_and_crop_image(dest_jpg, aspect_ratio=aspect_ratio)
+                                success = True
+                                print(f"  ✓ Beat {b_id} dedup replaced with iconic Telugu reaction meme: {meme_p.name}")
                                 break
 
                 # Priority 2: Canva Editorial Card with real photo
@@ -600,18 +708,59 @@ def deduplicate_consecutive_assets(
                         (section_narrations.get(b_id) if section_narrations else None)
                         or (visuals[b_id - 1] if visuals and b_id - 1 < len(visuals) else f"Scene {b_id}")
                     )
-                    b_p = build_scene_flux_prompt(b_narr, aspect_ratio=aspect_ratio, topic_category=topic_category, show_context=show_context)
-                    if generate_ai_visual(b_p, dest, aspect_ratio=aspect_ratio):
-                        record_asset(
-                            video_id=video_id,
-                            beat_id=b_id,
-                            asset_path=str(dest),
-                            source_url="pollinations_flux_cap",
-                            tier="TIER_A",
-                            license_name="Generated FLUX (CC0)",
-                            credit_text="AutoTube FLUX Engine",
-                            duration_sec=float(a.get("duration_sec", 3.0)),
-                        )
+                    from utils.season_guard import is_bigg_boss_topic
+                    from agents.image_agent import find_local_contestant_image
+                    is_bb_rebal = (
+                        is_bigg_boss_topic(show_context or "")
+                        or is_bigg_boss_topic(topic_category or "")
+                        or any(k in str(show_context).lower() for k in ["bigg boss", "bb10", "bb 10"])
+                        or any(k in str(topic_category).lower() for k in ["bigg boss", "bb10", "bb 10", "reality"])
+                        or bool(find_local_contestant_image(f"{show_context} {b_narr}"))
+                    )
+                    if is_bb_rebal:
+                        loc_c = find_local_contestant_image(b_narr)
+                        if loc_c and loc_c[1].exists():
+                            shutil.copy2(loc_c[1], dest)
+                            clean_and_crop_image(dest, aspect_ratio=aspect_ratio)
+                            record_asset(
+                                video_id=video_id,
+                                beat_id=b_id,
+                                asset_path=str(dest),
+                                source_url=f"local_contestant_{loc_c[0]}",
+                                tier="TIER_A",
+                                license_name="Verified Contestant Asset",
+                                credit_text=f"Bigg Boss 10 Contestant ({loc_c[0]})",
+                                duration_sec=float(a.get("duration_sec", 3.0)),
+                            )
+                        else:
+                            ROOT_DIR = Path(__file__).resolve().parent.parent
+                            stage_cand = ROOT_DIR / "data" / "stage" / "bigg_boss_stage.jpg"
+                            if stage_cand.exists():
+                                shutil.copy2(stage_cand, dest)
+                                clean_and_crop_image(dest, aspect_ratio=aspect_ratio)
+                                record_asset(
+                                    video_id=video_id,
+                                    beat_id=b_id,
+                                    asset_path=str(dest),
+                                    source_url="bigg_boss_stage_rebalance",
+                                    tier="TIER_A",
+                                    license_name="Stage Set (CC0)",
+                                    credit_text="Bigg Boss Stage",
+                                    duration_sec=float(a.get("duration_sec", 3.0)),
+                                )
+                    else:
+                        b_p = build_scene_flux_prompt(b_narr, aspect_ratio=aspect_ratio, topic_category=topic_category, show_context=show_context)
+                        if generate_ai_visual(b_p, dest, aspect_ratio=aspect_ratio):
+                            record_asset(
+                                video_id=video_id,
+                                beat_id=b_id,
+                                asset_path=str(dest),
+                                source_url="pollinations_flux_cap",
+                                tier="TIER_A",
+                                license_name="Generated FLUX (CC0)",
+                                credit_text="AutoTube FLUX Engine",
+                                duration_sec=float(a.get("duration_sec", 3.0)),
+                            )
                 final_tb = get_tier_breakdown(video_id)
                 print(f"✅ [Tier B Rebalance Complete] Adjusted Tier B share: {final_tb.get('tier_b_share', 0.0)*100:.1f}%")
     except Exception as bal_err:

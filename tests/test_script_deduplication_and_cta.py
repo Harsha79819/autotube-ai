@@ -15,6 +15,26 @@ from supervisor import heal_network_or_quota
 
 
 class TestScriptDeduplicationAndCTA(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from pathlib import Path
+        out = Path("output")
+        cls._backup = {}
+        for fname in ("script.txt", "tts_script.txt", "section_map.txt", "visual_plan.txt", "hook_overlay.png", "title.txt", "topic.txt"):
+            p = out / fname
+            if p.exists():
+                cls._backup[fname] = p.read_bytes()
+
+    @classmethod
+    def tearDownClass(cls):
+        from pathlib import Path
+        out = Path("output")
+        for fname in ("script.txt", "tts_script.txt", "section_map.txt", "visual_plan.txt", "hook_overlay.png", "title.txt", "topic.txt"):
+            p = out / fname
+            if fname in cls._backup:
+                p.write_bytes(cls._backup[fname])
+            elif p.exists():
+                p.unlink()
     def test_exact_duplicate_blocks_removal(self):
         """Simulate the exact failure case where paragraphs were duplicated word-for-word."""
         failing_script = (

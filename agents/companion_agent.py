@@ -26,6 +26,7 @@ _PIPELINE_START_TIME = 0.0
 
 DEFAULT_STATUS: Dict[str, Any] = {
     "is_running": False,
+    "status": "IDLE",
     "stage": "Studio Ready",
     "step_number": 0,
     "total_steps": 7,
@@ -67,6 +68,7 @@ def update_companion_status(
 
         payload: Dict[str, Any] = {
             "is_running": is_running,
+            "status": "RUNNING" if is_running else ("COMPLETED" if percent >= 100 else "IDLE"),
             "stage": stage,
             "step_number": step_number,
             "total_steps": total_steps,
@@ -106,7 +108,10 @@ def reset_companion_status(last_result: str = "Completed successfully", last_top
         _PIPELINE_START_TIME = 0.0
         payload = dict(DEFAULT_STATUS)
         payload["is_running"] = False
+        payload["status"] = "IDLE"
         payload["percent"] = 100
+        payload["stage"] = "Studio Ready"
+        payload["current_task"] = "Studio Ready: Choose a topic and create video!"
         payload["last_run_result"] = last_result
         if last_topic:
             payload["last_topic"] = last_topic

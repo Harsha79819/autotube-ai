@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 import re
 import sys
@@ -61,6 +62,8 @@ def make_tts_text(text):
             pass
         from telugu_phonetic_normalizer import normalize_telugu_tech_script
         text = normalize_telugu_tech_script(text)
+        text = re.sub(r"\bmore\s*(?:videos|వీడియోలు|వీడియోస్)\b", "మోర్ వీడియోస్", text, flags=re.IGNORECASE)
+        text = re.sub(r"\bmore\b", "మోర్", text, flags=re.IGNORECASE)
         cleaned = re.sub(r"[*_#`~]", "", text)
         cleaned = re.sub(r"[ \t]+", " ", cleaned).strip()
         return cleaned
@@ -618,13 +621,19 @@ def generate_kokoro_speech(
 
 async def generate_edge_tts_speech(
     speech_text,
-    voice_code="te-IN-MohanNeural",
+    voice_code="te-IN-ShrutiNeural",
     output_mp3="output/voice.mp3",
-    rate="+18%",
+    rate="+14%",
     pitch="+0Hz",
 ):
-    """Generate high-quality multilingual neural voice using Microsoft Edge-TTS with tuned pacing (+8% / ~1.08x Shorts brisk cadence),
-    capturing exact word boundary timestamps directly from the stream."""
+    """Generate ultra-natural, human-like Telugu + English mixed neural voice using Microsoft Edge-TTS (te-IN-ShrutiNeural),
+    automatically normalizing Roman Tanglish to native Telugu phonetics with preserved English loanwords and natural conversational pauses."""
+    try:
+        from utils.transliterate_telugu import ensure_telugu_script
+        speech_text = ensure_telugu_script(speech_text)
+    except Exception:
+        pass
+
     word_timings = []
     import asyncio
     for attempt in range(1, 4):
@@ -633,8 +642,8 @@ async def generate_edge_tts_speech(
             _, word_timings = await generate_with_word_boundaries(
                 text=speech_text,
                 output_path=output_mp3,
-                voice=voice_code or "te-IN-MohanNeural",
-                rate=rate or "+8%",
+                voice=voice_code or "te-IN-ShrutiNeural",
+                rate=rate or "+14%",
                 pitch=pitch or "+0Hz",
             )
             if os.path.exists(output_mp3) and os.path.getsize(output_mp3) > 1000:
@@ -646,8 +655,8 @@ async def generate_edge_tts_speech(
                 await generate_telugu_speech(
                     text=speech_text,
                     output_path=output_mp3,
-                    voice=voice_code or "te-IN-MohanNeural",
-                    rate=rate or "+8%",
+                    voice=voice_code or "te-IN-ShrutiNeural",
+                    rate=rate or "+0%",
                     pitch=pitch or "+0Hz",
                 )
                 if os.path.exists(output_mp3) and os.path.getsize(output_mp3) > 1000:
@@ -657,8 +666,8 @@ async def generate_edge_tts_speech(
                     import edge_tts
                     communicate = edge_tts.Communicate(
                         text=speech_text,
-                        voice=voice_code or "te-IN-MohanNeural",
-                        rate=rate or "+8%",
+                        voice=voice_code or "te-IN-ShrutiNeural",
+                        rate=rate or "+0%",
                         pitch=pitch or "+0Hz",
                     )
                     await communicate.save(output_mp3)
@@ -696,7 +705,6 @@ async def generate_elevenlabs_speech(
         return None
 
     import urllib.request
-    import json
 
     url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}"
     headers = {
@@ -768,13 +776,60 @@ async def generate_omnivoice_speech(
 
 
 @autonomous_recover("voice_agent")
+def synthesize_with_gemini_tts(speech_text: str, output_wav: str, voice_name: str = "Kore", timeout_sec: float = 25.0) -> bool:
+    """Generate natural human-like Telugu/Multilingual speech via Gemini 2.5 Flash Preview TTS."""
+    import base64
+    import wave
+    import requests
+    from providers.llm import get_all_gemini_api_keys
+
+    keys = get_all_gemini_api_keys()
+    if not keys or not speech_text.strip():
+        return False
+
+    payload = {
+        "contents": [{"parts": [{"text": speech_text.strip()}]}],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {
+                "voiceConfig": {
+                    "prebuiltVoiceConfig": {"voiceName": voice_name}
+                }
+            },
+        },
+    }
+    for k in keys[:3]:
+        try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key={k}"
+            resp = requests.post(url, json=payload, timeout=timeout_sec)
+            if resp.status_code != 200:
+                continue
+            d = resp.json()
+            part = d["candidates"][0]["content"]["parts"][0]["inlineData"]
+            raw = base64.b64decode(part["data"])
+            if len(raw) < 2000:
+                continue
+            with wave.open(str(output_wav), "wb") as wf:
+                wf.setnchannels(1)
+                wf.setsampwidth(2)
+                wf.setframerate(24000)
+                wf.writeframes(raw)
+            return Path(output_wav).exists() and Path(output_wav).stat().st_size > 2000
+        except Exception:
+            continue
+    return False
+
+
 async def create_voice(
     voice=None,
-    rate="+8%",
+    rate="+4%",
     pitch="+0Hz",
     voice_sample=None,
     topic_category="tech_review",
     include_music=True,
+    aspect_ratio="9:16",
+    is_longform=False,
+    target_duration=None,
 ):
     """
     Create narration using either:
@@ -1092,7 +1147,7 @@ async def create_voice(
             print(f"Reference audio prep note: {prep_err}")
             freevc_speaker = speaker_sample_path
 
-        base_telugu_voice = "te-IN-ShrutiNeural" if "shruti" in voice_lower else "te-IN-MohanNeural"
+        base_telugu_voice = "te-IN-ShrutiNeural"
         try:
             await generate_cross_lingual_cloned_voice(
                 text=speech_text,
@@ -1298,7 +1353,7 @@ async def create_voice(
         elif voice in ("te-IN-MohanNeural", "te-IN-ShrutiNeural", "hi-IN-MadhurNeural", "hi-IN-SwaraNeural"):
             edge_voice_id = voice
         else:
-            edge_voice_id = "te-IN-MohanNeural"
+            edge_voice_id = "te-IN-ShrutiNeural"
 
         print()
         print("=" * 60)
@@ -1310,19 +1365,37 @@ async def create_voice(
         print()
 
         try:
-            if "te-" in str(edge_voice_id).lower() or re.search(r"[\u0C00-\u0C7F]", speech_text):
+            if (
+                os.getenv("USE_GEMINI_TTS", "1") == "1"
+                and is_telugu_text
+                and len(speech_text.split()) <= 160
+                and synthesize_with_gemini_tts(speech_text, output_wav, voice_name="Kore")
+            ):
+                used_mode = "Gemini TTS (Kore)"
+                print(f"✅ [Gemini TTS] Synthesized natural Telugu voice -> {output_wav}")
+
+            if not used_mode and ("te-" in str(edge_voice_id).lower() or re.search(r"[\u0C00-\u0C7F]", speech_text)):
                 try:
                     from telugu_phonetic_normalizer import normalize_telugu_tech_script
                     speech_text = normalize_telugu_tech_script(speech_text)
                 except Exception as norm_err:
                     print(f"Voice agent Telugu normalization note: {norm_err}")
 
-            # Check if delivery_plan.json exists for roast / multi-emotion synthesis
+            # Check if delivery_plan.json exists and stays aligned with actual speech_text
             delivery_file = Path("output/delivery_plan.json")
             roast_beats = None
             if delivery_file.exists():
                 try:
-                    roast_beats = json.loads(delivery_file.read_text(encoding="utf-8"))
+                    from edge_tts_generator import beats_match_script
+                    loaded_beats = json.loads(delivery_file.read_text(encoding="utf-8"))
+                    if isinstance(loaded_beats, list) and loaded_beats:
+                        dp_texts = [str(b.get("spoken_text", "")).strip() for b in loaded_beats if str(b.get("spoken_text", "")).strip()]
+                        dp_words = len(" ".join(dp_texts).split())
+                        sp_words = len(speech_text.split())
+                        if (sp_words == 0 or abs(dp_words - sp_words) <= max(12, int(sp_words * 0.12))) and beats_match_script(dp_texts, speech_text):
+                            roast_beats = loaded_beats
+                        else:
+                            print(f"ℹ️ [Voice Agent] Ignoring stale delivery_plan.json ({dp_words}w vs {sp_words}w script); using synced speech beats.")
                 except Exception:
                     pass
 
@@ -1371,11 +1444,11 @@ async def create_voice(
 
                     emotion_cycle = [
                         ("neutral setup", 0, None),
-                        ("fake_shock", 350, None),
-                        ("smug", 350, None),
-                        ("mock", 400, None),
-                        ("dramatic_question", 450, None),
-                        ("hype", 350, None),
+                        ("fake_shock", 120, None),
+                        ("smug", 400, None),
+                        ("mock", 120, None),
+                        ("dramatic_question", 120, None),
+                        ("hype", 400, None),
                     ]
                     roast_beats = []
                     for s_idx, sentence in enumerate(sentences):
@@ -1392,7 +1465,7 @@ async def create_voice(
                         }
                         roast_beats.append(b_dict)
 
-            if roast_beats and is_roast_delivery and not is_factual_news:
+            if not used_mode and roast_beats and is_roast_delivery and not is_factual_news:
                 print(f"🔥 [Voice Agent] Running chunked multi-emotion roast synthesis with {edge_voice_id} ({len(roast_beats)} beats, clean narration)...")
                 from edge_tts_generator import generate_roast_speech_with_emotions
                 output_mp3, captured_words = await generate_roast_speech_with_emotions(
@@ -1401,23 +1474,23 @@ async def create_voice(
                     voice=edge_voice_id,
                     sfx_enabled=False,
                 )
-            elif is_telugu_text or "te-in" in edge_voice_id.lower() or "mohan" in edge_voice_id.lower() or "shruti" in edge_voice_id.lower():
-                print(f"🎙️ [Voice Agent] Running clean news/fact anchor Telugu speech synthesis with {edge_voice_id} (rate={rate or '+4%'}, pitch={pitch or '+0Hz'})...")
+            elif not used_mode and (is_telugu_text or "te-in" in edge_voice_id.lower() or "mohan" in edge_voice_id.lower() or "shruti" in edge_voice_id.lower()):
+                print(f"🎙️ [Voice Agent] Running clean news/fact anchor Telugu speech synthesis with {edge_voice_id} (rate={rate or '+0%'}, pitch={pitch or '+0Hz'})...")
                 from edge_tts_generator import generate_modulated_telugu_speech
                 output_mp3, captured_words = await generate_modulated_telugu_speech(
                     script_text=speech_text,
                     output_path=output_mp3,
                     voice=edge_voice_id,
                     max_workers=4,
-                    rate=rate or "+4%",
+                    rate=rate or "+0%",
                     pitch=pitch or "+0Hz",
                 )
-            else:
+            elif not used_mode:
                 captured_words = await generate_edge_tts_speech(
                     speech_text=speech_text,
                     voice_code=edge_voice_id,
                     output_mp3=output_mp3,
-                    rate=rate if rate else "+8%",
+                    rate=rate if rate else "+0%",
                     pitch=pitch if pitch else "+0Hz",
                 )
             # Create output_wav from output_mp3 for downstream processing
@@ -1441,21 +1514,45 @@ async def create_voice(
             )
             used_mode = f"Edge-TTS ({edge_voice_id})"
         except Exception as edge_err:
-            print(f"⚠️ Edge-TTS notice: {edge_err}. Attempting gTTS neural fallback...")
+            print(f"⚠️ Edge-TTS notice: {edge_err}. Attempting single-shot Edge-TTS fallback before gTTS...")
             fb_done = False
             try:
-                from edge_tts_generator import generate_gtts_speech_sync
-                lang = "te" if is_telugu_text else ("hi" if is_hindi_text else "en")
-                generate_gtts_speech_sync(speech_text, output_mp3, lang=lang)
-                if os.path.exists(output_mp3) and os.path.getsize(output_mp3) > 1000:
-                    subprocess.run(
-                        ["ffmpeg", "-y", "-i", output_mp3, "-ar", "24000", "-ac", "1", "-avoid_negative_ts", "make_zero", output_wav],
-                        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
-                    )
-                    used_mode = f"gTTS Fallback ({lang})"
-                    fb_done = True
-            except Exception as g_err:
-                print(f"gTTS fallback note: {g_err}")
+                import edge_tts as _et
+                _ss_rate = rate if rate else "+16%"
+                _ss_pitch = pitch if pitch else "+0Hz"
+                for _attempt in range(1, 3):
+                    try:
+                        _comm = _et.Communicate(speech_text, edge_voice_id, rate=_ss_rate, pitch=_ss_pitch)
+                        await asyncio.wait_for(_comm.save(output_mp3), timeout=35.0)
+                        if os.path.exists(output_mp3) and os.path.getsize(output_mp3) > 2000:
+                            subprocess.run(
+                                ["ffmpeg", "-y", "-i", output_mp3, "-ar", "24000", "-ac", "1", "-avoid_negative_ts", "make_zero", output_wav],
+                                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            )
+                            captured_words = []
+                            used_mode = f"Edge-TTS Single-Shot ({edge_voice_id})"
+                            fb_done = True
+                            print(f"✅ [Voice Agent] Single-shot Edge-TTS fallback succeeded ({edge_voice_id}).")
+                            break
+                    except Exception:
+                        await asyncio.sleep(1.5)
+            except Exception as ss_err:
+                print(f"Single-shot Edge-TTS fallback note: {ss_err}")
+
+            if not fb_done:
+                try:
+                    from edge_tts_generator import generate_gtts_speech_sync
+                    lang = "te" if is_telugu_text else ("hi" if is_hindi_text else "en")
+                    generate_gtts_speech_sync(speech_text, output_mp3, lang=lang)
+                    if os.path.exists(output_mp3) and os.path.getsize(output_mp3) > 1000:
+                        subprocess.run(
+                            ["ffmpeg", "-y", "-i", output_mp3, "-ar", "24000", "-ac", "1", "-avoid_negative_ts", "make_zero", output_wav],
+                            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+                        )
+                        used_mode = f"gTTS Fallback ({lang})"
+                        fb_done = True
+                except Exception as g_err:
+                    print(f"gTTS fallback note: {g_err}")
 
             if not fb_done and sys.platform == "darwin":
                 chosen_voice = "Geeta" if is_telugu_text else ("Lekha" if is_hindi_text else "Rishi")
@@ -1522,14 +1619,58 @@ async def create_voice(
         )
         used_mode = f"Kokoro ({kokoro_voice})"
 
-    # Studio-grade Pacing, Silence Removal & Ducked Background Music
+    # Studio-grade Pacing, Pre-Mix Duration Clamping & Ducked Background Music
     raw_audio = output_wav if (os.path.exists(output_wav) and os.path.getsize(output_wav) > 1000) else output_mp3
     voice_paced = "output/voice_paced.wav"
 
+    def _probe_dur(path_str: str) -> float:
+        try:
+            pr = subprocess.run(
+                [
+                    "ffprobe", "-v", "error",
+                    "-show_entries", "format=duration",
+                    "-of", "default=noprint_wrappers=1:nokey=1",
+                    str(path_str),
+                ],
+                capture_output=True, text=True, check=True,
+            )
+            return float(pr.stdout.strip() or 0.0)
+        except Exception:
+            return 0.0
+
+    def _parse_target_sec(val) -> float | None:
+        if val is None:
+            return None
+        if isinstance(val, (int, float)):
+            return float(val)
+        s = str(val).strip()
+        m_range = re.search(r"(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)", s)
+        if m_range:
+            lo, hi = float(m_range.group(1)), float(m_range.group(2))
+            if "m" in s.lower() and "ms" not in s.lower():
+                lo, hi = lo * 60.0, hi * 60.0
+            return (lo + hi) / 2.0
+        m_single = re.search(r"(\d+(?:\.\d+)?)", s)
+        if m_single:
+            num = float(m_single.group(1))
+            if "m" in s.lower() and "ms" not in s.lower():
+                num *= 60.0
+            return num
+        return None
+
+    def _resolve_duration_ceiling() -> tuple:
+        td = _parse_target_sec(target_duration)
+        if is_longform or (td is not None and td > 90.0):
+            if td is not None and td > 90.0:
+                return round(td * 1.15, 1), round(td * 1.05, 1)
+            return None, None
+        return 88.0, 84.0
+
     try:
         is_indic_audio = bool(re.search(r"[\u0C00-\u0C7F]", speech_text)) or any(k in str(voice or "").lower() for k in ("te-", "hi-", "mohan", "shruti", "swara", "madhur"))
-        # For Telugu / Indic speech, apply 1.06x energetic pacing while preserving natural breath pauses (preserve_indic_pauses=True)
-        effective_speed = 1.06 if is_indic_audio else 1.07
+        is_edge_used = "edge-tts" in str(used_mode or "").lower()
+        # Edge-TTS already speaks at our calibrated neural rate; avoid stacking atempo WSOLA distortion onto Edge-TTS.
+        effective_speed = 1.00 if is_edge_used else (1.06 if is_indic_audio else 1.07)
         effective_silence = 750 if is_indic_audio else 350
         print(f"🎙️ Cleaning and pacing voice narration ({effective_speed}x pacing, preserve natural breathing={is_indic_audio})...")
         clean_and_pace_voice(
@@ -1540,8 +1681,53 @@ async def create_voice(
             preserve_indic_pauses=is_indic_audio,
         )
 
+        # Ensure leading silence on clean voice_paced.wav is < 0.15s BEFORE mixing BGM
+        try:
+            from agents.run_report import measure_leading_silence
+            lead_sil = measure_leading_silence(voice_paced)
+            if lead_sil >= 0.15:
+                print(f"✂️ [Virality Trim] Leading silence was {lead_sil:.2f}s (>= 0.15s). Trimming leading silence...")
+                tmp_trimmed_wav = "output/voice_paced_trimmed.wav"
+                subprocess.run([
+                    "ffmpeg", "-y", "-i", voice_paced,
+                    "-af", "silenceremove=start_periods=1:start_duration=0.01:start_threshold=-40dB",
+                    "-ar", "48000", "-ac", "1", "-c:a", "pcm_s16le",
+                    tmp_trimmed_wav,
+                ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                if os.path.exists(tmp_trimmed_wav) and os.path.getsize(tmp_trimmed_wav) > 1000:
+                    os.replace(tmp_trimmed_wav, voice_paced)
+        except Exception as trim_lead_err:
+            print(f"⚠️ Leading silence check notice: {trim_lead_err}")
+
+        # Clamp duration on CLEAN VOICE ONLY (before mixing BGM!) so BGM is never time-stretched
+        # and voice_paced.wav stays duration-identical to output/voice.mp3.
+        clamp_max, clamp_target = _resolve_duration_ceiling()
+        paced_dur = _probe_dur(voice_paced)
+        if clamp_max is not None and clamp_target is not None and paced_dur > clamp_max:
+            tempo = min(1.22, paced_dur / clamp_target)
+            print(f"⏱️ [Duration Clamping] Clean voice duration {paced_dur:.1f}s (> {clamp_max:.1f}s max). Scaling clean voice atempo={tempo:.2f}x -> {clamp_target:.1f}s...")
+            clamped_wav = "output/voice_clamped.wav"
+            r_clamp = subprocess.run([
+                "ffmpeg", "-y", "-i", voice_paced,
+                "-filter:a", f"atempo={tempo:.3f}",
+                "-ar", "48000", "-ac", "1", "-c:a", "pcm_s16le",
+                clamped_wav,
+            ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if r_clamp.returncode == 0 and os.path.exists(clamped_wav) and os.path.getsize(clamped_wav) > 1000:
+                os.replace(clamped_wav, voice_paced)
+                print(f"✅ [Duration Clamping] Clean voice narration clamped to {_probe_dur(voice_paced):.1f}s.")
+
         if include_music:
             music_track = select_mood_music(topic_category)
+            custom_music_marker = Path("output/remix_custom_music.txt")
+            if custom_music_marker.exists():
+                try:
+                    cm_path = custom_music_marker.read_text(encoding="utf-8").strip()
+                    if cm_path and os.path.exists(cm_path):
+                        music_track = cm_path
+                        print(f"🎶 [Smart Media Remix] Using user-uploaded background music: {os.path.basename(music_track)}")
+                except Exception:
+                    pass
             music_vol = 0.10 if is_indic_audio else 0.14
             print(f"🎵 Ducking and mixing background music: {os.path.basename(music_track)} (volume={music_vol}, threshold=0.08, -24dB)...")
             mix_with_background_music(
@@ -1580,75 +1766,13 @@ async def create_voice(
             )
 
     # ----------------------------------------------------
-    # Ensure leading silence is strictly < 0.15s for instant 0.0s speech hook
-    # ----------------------------------------------------
-    try:
-        from agents.run_report import measure_leading_silence
-        lead_sil = measure_leading_silence(output_mp3)
-        if lead_sil >= 0.15:
-            print(f"✂️ [Virality Trim] Leading silence was {lead_sil:.2f}s (>= 0.15s). Trimming leading silence to 0.0s...")
-            tmp_trimmed = "output/voice_trimmed.mp3"
-            subprocess.run([
-                "ffmpeg", "-y", "-i", output_mp3,
-                "-af", "silenceremove=start_periods=1:start_duration=0.01:start_threshold=-40dB",
-                "-codec:a", "libmp3lame", "-q:a", "2",
-                tmp_trimmed
-            ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            if os.path.exists(tmp_trimmed) and os.path.getsize(tmp_trimmed) > 1000:
-                os.replace(tmp_trimmed, output_mp3)
-                new_lead = measure_leading_silence(output_mp3)
-                print(f"✅ [Virality Trim] Leading silence reduced to {new_lead:.2f}s (< 0.15s target achieved).")
-    except Exception as trim_lead_err:
-        print(f"⚠️ Leading silence check notice: {trim_lead_err}")
-
-    # ----------------------------------------------------
     # Synchronize Word-Level Timestamps to output/transcription.json
     # ----------------------------------------------------
     try:
-        import json
         cache_file = Path("output/transcription.json")
         cache_file.parent.mkdir(parents=True, exist_ok=True)
 
-        final_duration = 0.0
-        try:
-            probe = subprocess.run(
-                [
-                    "ffprobe",
-                    "-v",
-                    "error",
-                    "-show_entries",
-                    "format=duration",
-                    "-of",
-                    "default=noprint_wrappers=1:nokey=1",
-                    str(output_mp3),
-                ],
-                capture_output=True,
-                text=True,
-                check=True,
-            )
-            final_duration = float(probe.stdout.strip())
-        except Exception:
-            pass
-
-        # Zero-Tolerance Duration Ceiling Guard:
-        # If narration is for Shorts (duration < 240s) and exceeds 88.0s,
-        # dynamically adjust tempo so narration strictly fits within the 60-88s window!
-        is_explicit_longform = final_duration >= 240.0
-        if not is_explicit_longform and final_duration > 88.0:
-            target_dur = 84.0
-            tempo = min(1.30, final_duration / target_dur)
-            print(f"⏱️ [Duration Clamping] Audio duration was {final_duration:.1f}s (> 88.0s max for Shorts). Dynamically scaling with atempo={tempo:.2f}x to target {target_dur}s...")
-            sped_mp3 = "output/voice_tempo.mp3"
-            r_tempo = subprocess.run([
-                "ffmpeg", "-y", "-i", str(output_mp3),
-                "-filter:a", f"atempo={tempo:.3f}",
-                "-codec:a", "libmp3lame", "-q:a", "2",
-                sped_mp3
-            ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            if r_tempo.returncode == 0 and os.path.exists(sped_mp3) and os.path.getsize(sped_mp3) > 1000:
-                os.replace(sped_mp3, output_mp3)
-                final_duration = round(final_duration / tempo, 2)
-                print(f"✅ [Duration Clamping] Voice narration duration clamped to {final_duration:.1f}s.")
+        final_duration = _probe_dur(str(output_mp3))
 
         final_words = []
         if captured_words and len(captured_words) > 0:

@@ -37,10 +37,10 @@ def generate_community_poll(
         fallback_poll = {
             "poll_question": f"🔥 Bigg Boss 10 Today: ఈ వారం ఎలిమినేషన్ లో ఎవరు బయటకు వెళ్తారని మీరు అనుకుంటున్నారు?",
             "options": [
-                "1. త్రిగుణ్ ఈశ్వరన్ (Thrigun)",
-                "2. తెంపర్ వంశీ (Temper Vamsi)",
+                "1. త్రిగుణ్ (Thrigun)",
+                "2. ముకేష్ గౌడ (Mukesh Gowda)",
                 "3. అమన్ మసూద్ (Aman)",
-                "4. ఎవరూ కాదు (No Elimination)",
+                "4. దేబ్జాని మోదక్ (Debjani)",
             ],
             "call_to_action": "మీ ఓటు వేసి, అసలు కారణం కింద కామెంట్ చేయండి! 👇 మరిన్ని అప్‌డేట్స్ కోసం సబ్‌స్క్రైబ్ చేసుకోండి!",
             "hashtags": ["#BiggBossTelugu10", "#BiggBossTelugu", "#BB10Updates", "#AutoTubeAI"],

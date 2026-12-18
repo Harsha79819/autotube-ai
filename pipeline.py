@@ -7,8 +7,13 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import time
 from pathlib import Path
+
+# Cap BLAS/OpenMP/Torch thread pools to prevent laptop overheating on macOS
+for _env_k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_env_k, "2")
 try:
     import streamlit as st
 except ImportError:
@@ -85,10 +90,10 @@ VOICE_IDS = {
 }
 
 VOICE_TUNING = {
-    "👨 Mohan (Telugu Creator / Anchor) - Natural Spoken Delivery": ("+18%", "+0Hz"),
-    "👩 Shruti (Telugu Creator / Anchor) - Conversational": ("+18%", "+0Hz"),
-    "👨 Mohan (Telugu Male Anchor) - Edge-TTS": ("+18%", "+0Hz"),
-    "👩 Shruti (Telugu Female Anchor) - Edge-TTS": ("+18%", "+0Hz"),
+    "👨 Mohan (Telugu Creator / Anchor) - Natural Spoken Delivery": ("+16%", "+0Hz"),
+    "👩 Shruti (Telugu Creator / Anchor) - Conversational": ("+16%", "+0Hz"),
+    "👨 Mohan (Telugu Male Anchor) - Edge-TTS": ("+16%", "+0Hz"),
+    "👩 Shruti (Telugu Female Anchor) - Edge-TTS": ("+16%", "+0Hz"),
     "👨 Adam (Male Creator) - Fast & Crisp": ("-5%", "+0Hz"),
     "👨 Michael (News Anchor) - Professional": ("-5%", "+0Hz"),
     "👩 Heart (Female Creator) - Smooth": ("-5%", "+0Hz"),
@@ -97,15 +102,15 @@ VOICE_TUNING = {
     "👩 Swara (Hindi Female Anchor) - Edge-TTS": ("+0%", "+0Hz"),
     "🎙️ Use My Own Voice Recording (Upload Audio)": ("+0%", "+0Hz"),
     "🤖 Clone My Voice with AI (Local XTTS-v2)": ("+0%", "+0Hz"),
-    "🔥 👩 Shruti (Telugu Female - Sarcastic & Roasting)": ("+20%", "+0Hz"),
-    "te-IN-ShrutiNeural-Roast": ("+20%", "+0Hz"),
-    "shruti-roast": ("+20%", "+0Hz"),
-    "te-IN-MohanNeural": ("+18%", "+0Hz"),
-    "te-IN-ShrutiNeural": ("+18%", "+0Hz"),
+    "🔥 👩 Shruti (Telugu Female - Sarcastic & Roasting)": ("+17%", "+0Hz"),
+    "te-IN-ShrutiNeural-Roast": ("+17%", "+0Hz"),
+    "shruti-roast": ("+17%", "+0Hz"),
+    "te-IN-MohanNeural": ("+16%", "+0Hz"),
+    "te-IN-ShrutiNeural": ("+16%", "+0Hz"),
     "hi-IN-MadhurNeural": ("+0%", "+0Hz"),
     "hi-IN-SwaraNeural": ("+0%", "+0Hz"),
-    "mohan": ("+18%", "+0Hz"),
-    "shruti": ("+18%", "+0Hz"),
+    "mohan": ("+16%", "+0Hz"),
+    "shruti": ("+16%", "+0Hz"),
     "clone": ("+0%", "+0Hz"),
     "xtts": ("+0%", "+0Hz"),
     "own_recording": ("+0%", "+0Hz"),
@@ -163,10 +168,10 @@ def run_stage_with_timeout(stage_name, timeout_seconds, func, *args, **kwargs):
     import concurrent.futures
     from providers.timing_logger import time_stage
     with time_stage(stage_name):
+        executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
         try:
-            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
-                future = executor.submit(func, *args, **kwargs)
-                return future.result(timeout=timeout_seconds)
+            future = executor.submit(func, *args, **kwargs)
+            return future.result(timeout=timeout_seconds)
         except concurrent.futures.TimeoutError as t_err:
             err_msg = f"Stage '{stage_name}' timed out after {timeout_seconds}s limit."
             print(f"❌ {err_msg}. Triggering autonomous self-healing recovery...")
@@ -192,6 +197,8 @@ def run_stage_with_timeout(stage_name, timeout_seconds, func, *args, **kwargs):
             except Exception as heal_err:
                 print(f"⚠️ Self-healing exception for stage '{stage_name}': {heal_err}")
             raise TimeoutError(err_msg)
+        finally:
+            executor.shutdown(wait=False, cancel_futures=True)
 
 
 
@@ -223,6 +230,8 @@ def clean_previous_generation():
         "video_clips_manifest.json",
         "clean_script.txt",
         "hook_overlay.png",
+        "video_id_overlay.png",
+        "video_ref_id.txt",
         "hook.json",
         "thumbnail.jpg",
         "review.json",
@@ -251,8 +260,8 @@ def clean_previous_generation():
 
     if ASSETS_DIR.exists():
         for item in ASSETS_DIR.iterdir():
-            # Never delete voice sample references, static music, outro, sfx, entities, memes, contestants, or offline fallback pool
-            if "voice" in item.name.lower() or item.name.lower() in ("fallback", "music", "outro", "sfx", "entities", "memes", "contestants"):
+            # Never delete voice sample references, audio samples, static music, outro, sfx, entities, memes, contestants, or offline fallback pool
+            if "voice" in item.name.lower() or item.name.lower() in ("audio", "fallback", "music", "outro", "sfx", "entities", "memes", "contestants"):
                 continue
             try:
                 if item.is_file():
@@ -331,6 +340,7 @@ def create_voice_for_script(
     topic_category=None,
     aspect_ratio="9:16",
     is_longform=False,
+    target_duration=None,
 ):
     """Generate or apply voice narration for the video."""
 
@@ -364,8 +374,8 @@ def create_voice_for_script(
                     print("🎙️ [Voice Agent] Detected Telugu script narration - auto-selecting te-IN-ShrutiNeural (Female) for authentic Telugu creator delivery.")
                     voice_id = "te-IN-ShrutiNeural"
                 elif voice_id in ("am_adam", "am_michael"):
-                    print("🎙️ [Voice Agent] Detected Telugu script narration - auto-selecting te-IN-MohanNeural (Male) for authentic Telugu creator delivery.")
-                    voice_id = "te-IN-MohanNeural"
+                    print("🎙️ [Voice Agent] Detected Telugu script narration - auto-selecting te-IN-ShrutiNeural (Female) for authentic Telugu creator delivery.")
+                    voice_id = "te-IN-ShrutiNeural"
         except Exception:
             pass
 
@@ -376,7 +386,7 @@ def create_voice_for_script(
         # Calibrated documentary pace for 16:9 explainers (+1% to +2% for natural cadenced delivery)
         rate = "+1%" if voice_id in ("te-IN-MohanNeural", "te-IN-ShrutiNeural", "te-IN-ShrutiNeural-Roast", "mohan", "shruti", "shruti-roast") else "-2%"
     elif voice_id in ("te-IN-MohanNeural", "te-IN-ShrutiNeural", "te-IN-ShrutiNeural-Roast", "mohan", "shruti", "shruti-roast") and rate in ("-5%", "+0%"):
-        rate, pitch = ("+18%", "+0Hz")
+        rate, pitch = ("+16%", "+0Hz")
 
     # Resolve audio sample if using direct own voice recording or cloning
     effective_sample = (
@@ -401,6 +411,9 @@ def create_voice_for_script(
         "rate": rate,
         "pitch": pitch,
         "voice_sample": effective_sample,
+        "aspect_ratio": aspect_ratio,
+        "is_longform": is_longform,
+        "target_duration": target_duration,
     }
     if topic_category:
         kwargs["topic_category"] = topic_category
@@ -505,6 +518,8 @@ def download_visuals(
         aspect_ratio=aspect_ratio,
         generation_mode=generation_mode,
         user_assets=user_assets,
+        topic=topic,
+        content_type=content_type,
         *args,
         **kwargs,
     )
@@ -797,6 +812,7 @@ def perform_youtube_upload(
                 meta_data = json.load(f)
             meta_data["youtube_upload"] = True
             meta_data["youtube_video_id"] = video_id
+            meta_data["video_ref_id"] = meta_data.get("video_ref_id") or (run_dir and (Path(run_dir) / "video_ref_id.txt").read_text(encoding="utf-8").strip() if run_dir and (Path(run_dir) / "video_ref_id.txt").exists() else None)
             meta_data["youtube_error"] = youtube_error
             with open(meta_path, "w", encoding="utf-8") as f:
                 json.dump(meta_data, f, indent=2, ensure_ascii=False)
@@ -889,6 +905,7 @@ def create_metadata(
         with open(run_info_path, "w", encoding="utf-8") as rf:
             json.dump({
                 "run_id": run_id or "run_default",
+                "video_ref_id": (out_dir / "video_ref_id.txt").read_text(encoding="utf-8").strip() if (out_dir / "video_ref_id.txt").exists() else None,
                 "topic": topic,
                 "title": title,
                 "video_file": str(video_file),
@@ -1103,6 +1120,8 @@ STRICT RULES:
 18. The revised script must remain recognizably the SAME SCRIPT.
 19. Do not mention AI, review, revision, prompts, or these instructions.
 20. ZERO GIBBERISH: If the previous script contains awkward literal machine translations or nonsense phrases (e.g. 'హోమ్‌వర్క్ హెడ్‌ఫోన్లు', 'హ్యూమన్ స్నూ', 'ఐబర్ప్పింగ్', 'సెగాబ్రేక్', 'స్పష్టీకరణ కెమ్', 'హేయాజము'), REPLACE THEM IMMEDIATELY with natural, fluent spoken colloquial Telugu expressions. Every line MUST sound 100% natural and conversational.
+21. CONCRETE ENTITY & MOVIE NAMING (MANDATORY): If the topic is about a movie, show, celebrity, or news event, you MUST explicitly name the movie/person/show (e.g. state the exact film title, lead actor/director, OTT platform like Netflix/Prime, and streaming date). NEVER speak in vague generalities like "ఈ సినిమా" or "ఈ మూవీ" without ever naming the actual movie!
+22. ACCURATE LANGUAGE: NEVER say a successful movie "గల్లంతైపోయింది" (which means washed away/drowned/flopped)! Use words like "సంచలనం సృష్టించింది", "రికార్డులు బద్దలు కొట్టింది". Never write hybrid typos like "డrama" (use "డ్రామా").
 
 IMPORTANT:
 
@@ -1121,7 +1140,21 @@ Do not change the topic.
 Do not start over.
 """
 
-    combined_context = f"{revision_prompt}\n\n{source_context or ''}".strip()
+    if isinstance(source_context, dict):
+        combined_context = {
+            **source_context,
+            "summary": f"{revision_prompt}\n\n{source_context.get('summary', '')}".strip(),
+            "revision_feedback": feedback,
+            "previous_script": previous_script,
+        }
+    else:
+        combined_context = {
+            "status": "REVISION",
+            "articles": [],
+            "summary": f"{revision_prompt}\n\n{source_context or ''}".strip(),
+            "revision_feedback": feedback,
+            "previous_script": previous_script,
+        }
 
     return generate_script(
         topic,
@@ -1143,11 +1176,166 @@ def with_pipeline_lock(func):
         acquired, lock_msg = lock.acquire()
         if not acquired:
             raise RuntimeError(f"Pipeline execution blocked: {lock_msg}")
+        res = None
         try:
-            return func(*args, **kwargs)
+            res = func(*args, **kwargs)
+            try:
+                from agents.companion_agent import get_companion_status, reset_companion_status
+                c_status = get_companion_status()
+                if c_status.get("is_running", False):
+                    reset_companion_status(
+                        last_result=f"Completed: {topic_str[:40]}",
+                        last_topic=topic_str,
+                        video_file=str(OUTPUT_DIR / "final_video.mp4")
+                    )
+            except Exception:
+                pass
+        except Exception as e:
+            try:
+                from agents.companion_agent import update_companion_status
+                update_companion_status(
+                    stage="Aborted / Error",
+                    percent=0,
+                    current_task=f"Pipeline stopped: {str(e)[:80]}",
+                    is_running=False,
+                )
+            except Exception:
+                pass
+            raise
         finally:
             lock.release()
+
+        # After lock is released: optionally auto-generate & upload a 30-42s Teaser Short
+        # to funnel Shorts traffic into the newly created 16:9 Long-Form video.
+        if (
+            kwargs.get("auto_promo_short")
+            and kwargs.get("aspect_ratio") == "16:9"
+            and isinstance(res, dict)
+            and res.get("status") == "APPROVED"
+            and res.get("script")
+        ):
+            try:
+                res["promo_short"] = _run_auto_promo_short(res, kwargs)
+            except Exception as promo_err:
+                print(f"⚠️ [Auto Promo Short] Notice: {promo_err}")
+                res["promo_short_error"] = str(promo_err)
+
+        return res
     return wrapper
+
+
+def _build_teaser_short_script(topic: str, long_script: str, language_style: str = "Telugu - తెలుగు (News & Updates)", long_video_id: str = "") -> str:
+    """Create a punchy 40-44s cliffhanger Short script driving viewers to the full 16:9 Long Video."""
+    is_telugu = any(k in str(language_style or "").lower() for k in ("telugu", "తెలుగు")) or any(
+        "\u0c00" <= ch <= "\u0c7f" for ch in (long_script or "")
+    )
+    cta_line = (
+        "దీని పూర్తి వివరాలతో కూడిన ఫుల్ వీడియో ఇప్పుడే మన ఛానల్‌లో అప్‌లోడ్ చేశాం — కింద ఉన్న Related Video లేదా ఛానల్‌లోకి వెళ్లి వెంటనే చూడండి, సబ్‌స్క్రైబ్ చేయండి!"
+        if is_telugu
+        else "Watch the full detailed video now on our channel — tap the Related Video below or check our latest upload, and subscribe!"
+    )
+    prompt = (
+        f"Summarize this long-form video script into a high-curiosity 42-44 second YouTube Shorts TEASER.\n"
+        f"Topic: {topic}\n"
+        f"Language Style: {language_style}\n"
+        f"Rules:\n"
+        f"- Output ONLY pure spoken narration (no labels, no timestamps, no markdown, no brackets).\n"
+        f"- Length MUST be 85-100 words (around 750-900 characters in Telugu) so narration lasts 41-44 seconds.\n"
+        f"- Start with a shocking 1-sentence hook from the topic.\n"
+        f"- Tease 3-4 key facts/highlights WITHOUT giving away the whole conclusion.\n"
+        f"- End verbatim with: {cta_line}\n\n"
+        f"LONG SCRIPT:\n{(long_script or '')[:2200]}"
+    )
+    try:
+        from providers.llm import call_llm
+        raw = (call_llm(prompt, timeout=20) or "").strip()
+        if raw and len(raw.split()) >= 75:
+            return raw
+    except Exception:
+        pass
+
+    # Clean deterministic fallback if LLM output is too short or busy
+    sents = [s.strip() for s in re.split(r"[.!?।\n]+", str(long_script or "").strip()) if len(s.strip()) > 12]
+    chosen = []
+    wc = 0
+    for s in sents:
+        chosen.append(s)
+        wc += len(s.split())
+        if wc >= 68:
+            break
+    teaser_body = ". ".join(chosen)
+    if teaser_body:
+        return f"{teaser_body}. {cta_line}"
+    return f"{topic}. {cta_line}"
+
+
+def _run_auto_promo_short(long_res: dict, orig_kwargs: dict) -> dict:
+    """Reuse best 16:9 visuals to render and upload a 9:16 Teaser Short linked to the Long Video."""
+    import shutil
+    import tempfile
+
+    print("\n" + "=" * 60)
+    print("🔗 [AUTO PROMO SHORT] GENERATING 40s TEASER SHORT FOR LONG VIDEO")
+    print("=" * 60)
+
+    long_topic = str(orig_kwargs.get("topic") or long_res.get("title") or "Full Video").strip()
+    long_script = str(long_res.get("script") or "")
+    long_vid = str(long_res.get("youtube_video_id") or "").strip()
+    lang_style = orig_kwargs.get("language_style", "Telugu - తెలుగు (News & Updates)")
+
+    # Snapshot up to 8 best images from assets/ before the Short run resets assets/
+    snap_dir = Path(tempfile.mkdtemp(prefix="promo_short_assets_"))
+    snap_paths = []
+    asset_imgs = sorted(
+        ASSETS_DIR.glob("*.jpg"),
+        key=lambda p: int(p.stem) if p.stem.isdigit() else 9999,
+    )
+    for idx, src in enumerate(asset_imgs[:8], 1):
+        dst = snap_dir / f"{idx}.jpg"
+        shutil.copy2(src, dst)
+        snap_paths.append(str(dst))
+
+    teaser_script = _build_teaser_short_script(
+        topic=long_topic,
+        long_script=long_script,
+        language_style=lang_style,
+        long_video_id=long_vid,
+    )
+
+    short_topic = f"{long_topic} | Full Video Teaser"
+    short_res = generate_multi_media_video(
+        topic=short_topic,
+        media_files=snap_paths or None,
+        content_type=orig_kwargs.get("content_type", "News"),
+        language_style=lang_style,
+        voice=orig_kwargs.get("voice", "te-IN-ShrutiNeural"),
+        voice_sample=orig_kwargs.get("voice_sample"),
+        captions=True,
+        thumbnail=True,
+        metadata=True,
+        youtube_upload=orig_kwargs.get("youtube_upload", False),
+        youtube_privacy=orig_kwargs.get("youtube_privacy", "private"),
+        youtube_channel=orig_kwargs.get("youtube_channel", "Channel 2 (Secondary)"),
+        script_override=teaser_script,
+        aspect_ratio="9:16",
+        target_duration="30-50s",
+        include_outro=False,
+        instagram_upload=False,
+        generation_mode="upload" if snap_paths else orig_kwargs.get("generation_mode", "stock"),
+        tone=orig_kwargs.get("tone"),
+        auto_promo_short=False,
+    )
+    try:
+        shutil.rmtree(snap_dir, ignore_errors=True)
+    except Exception:
+        pass
+    return {
+        "youtube_video_id": short_res.get("youtube_video_id") if isinstance(short_res, dict) else None,
+        "video": short_res.get("video") if isinstance(short_res, dict) else None,
+        "long_video_id": long_vid or None,
+        "status": short_res.get("status") if isinstance(short_res, dict) else None,
+        "youtube_error": short_res.get("youtube_error") if isinstance(short_res, dict) else None,
+    }
 
 
 @with_pipeline_lock
@@ -1249,6 +1437,20 @@ def generate_multi_media_video(
     if captions is None or aspect_ratio == "9:16":
         captions = True
 
+    # Auto-preserve full pasted script when user pastes >= 45 words & multiple sentences into Topic box
+    if not script_override and len(str(topic).split()) >= 45 and ("\n" in str(topic) or len(re.split(r"[.!?।\n]+", str(topic))) >= 4):
+        cleaned_pasted = re.sub(
+            r"^(?:బిగ్\s*బాస్\s*10\s*ఎలిమినేషన్\s*రోస్ట్\s*:\s*|Bigg\s*Boss\s*10\s*Elimination\s*:\s*)+",
+            "",
+            str(topic).strip(),
+            flags=re.IGNORECASE,
+        ).strip()
+        if len(cleaned_pasted.split()) >= 40:
+            script_override = cleaned_pasted
+            first_line = re.split(r"[.!?।\n]+", cleaned_pasted)[0].strip()
+            topic = (first_line[:110] if first_line else cleaned_pasted[:110]).strip()
+            print(f"📝 [Script Preservation] Detected full pasted script ({len(script_override.split())} words); preserving exact narration.")
+
     # 100% Strict Workspace Isolation: Purge lingering artifacts, previous scripts & old scraped images
     try:
         from tools.workspace_cleaner import clean_run_environment
@@ -1288,6 +1490,7 @@ def generate_multi_media_video(
                 "tone": tone or "roast",
                 "language_style": language_style,
                 "channel": youtube_channel,
+                "target_duration": target_duration,
             }, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
@@ -1316,17 +1519,12 @@ def generate_multi_media_video(
             else:
                 youtube_channel = omni_spec.get("target_channel", "Channel 1 (Primary)")
 
-        # 2. Voice Auto-Selection (Guarantee Shruti Female Voice for Bigg Boss & Entertainment Roasts)
+        # 2. Voice Auto-Selection (Shruti Female Voice across all channels per user preference)
         voice_str = str(voice or "").lower()
         if not ("clone" in voice_str or "own" in voice_str):
-            if "channel 2" in str(youtube_channel).lower() or any(k in topic.lower() for k in ("bigg boss", "bb10", "tollywood", "cinema", "roast", "nominations")):
-                if voice_str in ("", "am_adam", "adam", "af_heart", "mohan", "te-in-mohanneural"):
-                    print("🎙️ [Omni-Route] Auto-selecting te-IN-ShrutiNeural (Female) for Bigg Boss/Entertainment roasts.")
-                    voice = "te-IN-ShrutiNeural"
-            elif "channel 1" in str(youtube_channel).lower() or any(k in topic.lower() for k in ("facts", "science", "mystery", "tech")):
-                if voice_str in ("", "am_adam", "adam", "af_heart"):
-                    print("🎙️ [Omni-Route] Auto-selecting recommended voice for Channel 1.")
-                    voice = omni_spec.get("recommended_voice", "te-IN-ShrutiNeural")
+            if "shruti" not in voice_str:
+                print("🎙️ [Omni-Route] Auto-selecting te-IN-ShrutiNeural (Female) as primary Telugu voice.")
+                voice = "te-IN-ShrutiNeural"
 
         # 3. Always enforce captions
         captions = True
@@ -1375,28 +1573,38 @@ def generate_multi_media_video(
     timestamp_str = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     slug = re.sub(r"[^a-zA-Z0-9]+", "_", topic.strip())[:30].strip("_") or "autotube"
     run_id = f"run_{timestamp_str}_{slug}"
+    video_ref_id = f"{timestamp_str[4:8]}-{timestamp_str[9:15]}"
     run_dir = OUTPUT_DIR / "runs" / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
-    print(f"📁 [Run Isolation] Created isolated run directory: {run_dir}")
+    try:
+        (run_dir / "video_ref_id.txt").write_text(video_ref_id, encoding="utf-8")
+    except Exception:
+        pass
+    print(f"📁 [Run Isolation] Created isolated run directory: {run_dir} (Video ID: {video_ref_id})")
+    try:
+        (OUTPUT_DIR / "topic.txt").write_text(topic.strip(), encoding="utf-8")
+        (OUTPUT_DIR / "title.txt").write_text(topic.strip(), encoding="utf-8")
+        import shutil as _sh_clean
+        _lf_var = OUTPUT_DIR / "longform_variants"
+        if _lf_var.exists():
+            _sh_clean.rmtree(_lf_var, ignore_errors=True)
+        _lf_var.mkdir(parents=True, exist_ok=True)
+    except Exception:
+        pass
 
     dur_str = str(target_duration).lower()
     ct_lower = str(content_type or "").lower()
-    is_longform = (
-        aspect_ratio == "16:9"
-        or "3-5" in dur_str
-        or "3–5" in dur_str
-        or "4-6" in dur_str
-        or "4–6" in dur_str
-        or "5-8" in dur_str
-        or "5–8" in dur_str
-        or "6-9" in dur_str
-        or "6–9" in dur_str
-        or "long-form" in dur_str
-        or "longform" in dur_str
-        or "2-4" in dur_str
-        or "explainer" in dur_str
-        or "documentary" in ct_lower
+    is_explicit_short = any(s in dur_str for s in ("30-50", "30–50", "45-70", "45–70", "50-55", "50–55", "60-90", "60–90", "120-150", "120–150", "short"))
+    is_explicit_long = (
+        any(l in dur_str for l in ("3-5", "3–5", "4-6", "4–6", "5-8", "5–8", "6-9", "6–9", "9-15", "9–15", "long-form", "longform", "2-4", "documentary"))
+        or ("documentary" in ct_lower)
     )
+    if is_explicit_short or aspect_ratio == "9:16":
+        is_longform = False
+    elif is_explicit_long:
+        is_longform = True
+    else:
+        is_longform = False
     try:
         profile = get_format_profile(
             target_duration=target_duration,
@@ -1446,10 +1654,12 @@ def generate_multi_media_video(
     # NEWS SOURCE VERIFICATION
     # --------------------------------------------------------
 
-    if (
-        content_type == "News"
-        and not script_override
-    ):
+    should_verify_sources = (
+        not script_override
+        and content_type not in ("Uploaded Flyer", "Custom Media")
+    )
+
+    if should_verify_sources:
 
 
         if progress_callback:
@@ -1476,6 +1686,54 @@ def generate_multi_media_video(
             "articles",
             [],
         )
+
+        if is_longform and len(articles) < 2:
+            try:
+                from agents.news_verifier import fetch_wikipedia_fact_pack
+                wiki_pack = fetch_wikipedia_fact_pack(topic)
+                if wiki_pack:
+                    articles = list(articles) + [wiki_pack]
+                    news_verification["articles"] = articles
+                    if news_verification.get("status") == "UNVERIFIED":
+                        news_verification["status"] = "VERIFIED_WIKIPEDIA"
+                    print(f"📚 [Long-Form Fact Pack] Enriched with Wikipedia article: '{wiki_pack.get('headline')}'")
+            except Exception as wiki_err:
+                print(f"Wikipedia fact-pack notice: {wiki_err}")
+
+        # Persist auto-discovered article text + embedded promo video/image URLs for visual grounding
+        try:
+            _promo_urls = []
+            _art_imgs = []
+            for _art in articles[:3]:
+                _med = _art.get("media") or {}
+                for _v in _med.get("videos", []):
+                    _vu = str(_v.get("url", "") or "").strip()
+                    if _vu and _vu not in _promo_urls and any(d in _vu.lower() for d in ("youtube.com", "youtu.be")):
+                        _promo_urls.append(_vu)
+                for _im in _med.get("images", []):
+                    _iu = str(_im.get("url", "") or "").strip()
+                    if _iu and _iu not in _art_imgs:
+                        _art_imgs.append(_iu)
+            _art_ctx = {
+                "topic": topic,
+                "updated_at": time.time(),
+                "promo_urls": _promo_urls[:4],
+                "article_images": _art_imgs[:8],
+                "articles": [
+                    {
+                        "headline": str(_a.get("headline", "") or ""),
+                        "article_text": str(_a.get("article_text", "") or "")[:1500],
+                        "url": str(_a.get("resolved_url") or _a.get("url") or ""),
+                    }
+                    for _a in articles[:3]
+                ],
+            }
+            (OUTPUT_DIR / "article_context.json").write_text(
+                json.dumps(_art_ctx, indent=2, ensure_ascii=False),
+                encoding="utf-8",
+            )
+        except Exception:
+            pass
 
         if articles:
             if progress_callback:
@@ -1521,6 +1779,10 @@ def generate_multi_media_video(
 
         if attempt == 1:
             clean_previous_generation()
+            try:
+                (OUTPUT_DIR / "video_ref_id.txt").write_text(video_ref_id, encoding="utf-8")
+            except Exception:
+                pass
         else:
             # Clean only the artifacts being refreshed
             if run_script:
@@ -1649,9 +1911,13 @@ def generate_multi_media_video(
             )
 
             if script_override:
-                script = script_override
+                try:
+                    from providers.gemini_chat import clean_spoken_script
+                    script = clean_spoken_script(script_override) or script_override
+                except Exception:
+                    script = script_override
                 from agents.script_agent import ensure_script_artifacts
-                ensure_script_artifacts(script, topic=topic, default_title=title, force_refresh=(attempt == 1))
+                ensure_script_artifacts(script, topic=topic, default_title=title, force_refresh=(attempt == 1), content_type=content_type)
             elif attempt == 1:
                 is_flyer_mode = (
                     content_type == "Uploaded Flyer"
@@ -1729,7 +1995,7 @@ def generate_multi_media_video(
                     content_type=content_type,
                     source_context=(
                         news_verification
-                        if content_type == "News"
+                        if should_verify_sources
                         else None
                     ),
                     voice=voice,
@@ -1776,8 +2042,11 @@ def generate_multi_media_video(
             if not script_override:
                 print("🎯 [Step 1 Auto-Calibration] Running pre-execution script calibration against format profile...")
                 try:
-                    from agents.script_agent import auto_calibrate_script_to_profile
-                    script = auto_calibrate_script_to_profile(script, profile, topic, content_type=content_type)
+                    from agents.script_agent import auto_calibrate_script_to_profile, ensure_script_artifacts
+                    calibrated_script = auto_calibrate_script_to_profile(script, profile, topic, content_type=content_type)
+                    if calibrated_script and calibrated_script.strip() != (script or "").strip():
+                        script = calibrated_script
+                        ensure_script_artifacts(script, topic=topic, default_title=title, force_refresh=True, content_type=content_type)
                 except Exception as cal_err:
                     print(f"⚠️ Step 1 auto-calibration notice: {cal_err}")
 
@@ -1923,6 +2192,7 @@ def generate_multi_media_video(
                             topic=topic,
                             topic_category=content_type,
                             news_media=news_verification,
+                            is_longform=is_longform,
                             progress_callback=None,
                         )
                     print("✅ [Parallel Stage] Visual Sourcing Complete.")
@@ -1932,6 +2202,13 @@ def generate_multi_media_video(
             def _task_voice():
                 print(f"⚡ [Parallel Stage] Starting Narration Synthesis ({voice})...")
                 try:
+                    # Guard against concurrent-run or stale script.txt truncation
+                    s_file_v = OUTPUT_DIR / "script.txt"
+                    in_mem_words = len((script or "").split())
+                    disk_words = len(s_file_v.read_text(encoding="utf-8").split()) if s_file_v.exists() else 0
+                    if in_mem_words >= 15 and disk_words < int(0.5 * in_mem_words):
+                        print(f"🛡️ [Voice Guard] Restoring output/script.txt from in-memory script ({disk_words} -> {in_mem_words} words) before TTS.")
+                        s_file_v.write_text(script.strip(), encoding="utf-8")
                     from providers.timing_logger import time_stage
                     with time_stage("Voice Synthesis"):
                         create_voice_for_script(
@@ -1939,25 +2216,31 @@ def generate_multi_media_video(
                             own_voice_audio=voice_sample,
                             aspect_ratio=aspect_ratio,
                             is_longform=is_longform,
+                            target_duration=getattr(profile, "target_seconds", None) if "profile" in locals() and profile else target_duration,
                         )
                     print("✅ [Parallel Stage] Narration Synthesis Complete.")
                 except Exception as voice_err:
                     print(f"⚠️ [Parallel Stage] Voice synthesis warning: {voice_err}")
 
-            with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
+            executor = concurrent.futures.ThreadPoolExecutor(max_workers=2)
+            timed_out_parallel = False
+            try:
                 f_vis = executor.submit(_task_visuals)
                 f_voc = executor.submit(_task_voice)
 
                 # Active polling loop with live progress updates:
                 # 1. Main thread has valid ScriptRunContext -> sends live WebSocket updates to browser
                 # 2. Continuous WebSocket traffic prevents Cloudflare 100s idle drop ("Connecting..." screen)
-                # 3. Hard timeout at 120s ensures execution NEVER hangs indefinitely
+                # 3. Format-aware timeout gives long-form videos enough time for all visuals & narration
                 start_p_time = time.time()
-                max_parallel_wait = 120.0
+                target_dur_s = getattr(profile, "target_seconds", 60.0) if "profile" in locals() and profile else 60.0
+                long_run = bool(is_longform or aspect_ratio == "16:9" or target_dur_s >= 120.0)
+                max_parallel_wait = float(max(240.0, min(target_dur_s * 1.1, 360.0))) if long_run else 120.0
                 while not (f_vis.done() and f_voc.done()):
                     elapsed = time.time() - start_p_time
                     if elapsed > max_parallel_wait:
-                        print(f"⚠️ [Parallel Stage] Max timeout reached ({max_parallel_wait}s). Continuing pipeline...")
+                        timed_out_parallel = True
+                        print(f"⚠️ [Parallel Stage] Max timeout reached ({max_parallel_wait:.0f}s). Continuing pipeline immediately without blocking!")
                         break
                     try:
                         pct = min(54, int(35 + (elapsed / max_parallel_wait) * 19))
@@ -1974,7 +2257,7 @@ def generate_multi_media_video(
                         pass
                     time.sleep(1.0)
 
-                # Safely collect results without raising uncaught exceptions
+                # Safely collect completed results without blocking on timed-out threads
                 try:
                     if f_vis.done():
                         f_vis.result()
@@ -1986,6 +2269,14 @@ def generate_multi_media_video(
                         f_voc.result()
                 except Exception as voc_err:
                     print("Voice synthesis warning:", voc_err)
+            finally:
+                if timed_out_parallel:
+                    try:
+                        from agents.image_agent import cancel_active_visual_sourcing
+                        cancel_active_visual_sourcing()
+                    except Exception:
+                        pass
+                executor.shutdown(wait=not timed_out_parallel, cancel_futures=True)
 
             # Ensure voice.mp3 exists so downstream video muxing never fails
             out_voice = OUTPUT_DIR / "voice.mp3"
@@ -1994,6 +2285,12 @@ def generate_multi_media_video(
                 s_text = (OUTPUT_DIR / "script.txt").read_text(encoding="utf-8") if (OUTPUT_DIR / "script.txt").exists() else "Welcome to AutoTube video."
                 from edge_tts_generator import generate_gtts_speech_sync
                 generate_gtts_speech_sync(s_text, str(out_voice), lang="te")
+                vp_stale = OUTPUT_DIR / "voice_paced.wav"
+                if vp_stale.exists():
+                    try:
+                        vp_stale.unlink()
+                    except Exception:
+                        pass
 
             progress.progress(55, text=f"Attempt {attempt}: Visuals & voice ready! Creating video...")
 
@@ -2024,6 +2321,7 @@ def generate_multi_media_video(
                         topic=topic,
                         topic_category=content_type,
                         news_media=news_verification,
+                        is_longform=is_longform,
                         progress_callback=progress.progress,
                     )
                 except Exception as error:
@@ -2041,6 +2339,7 @@ def generate_multi_media_video(
                     own_voice_audio=voice_sample,
                     aspect_ratio=aspect_ratio,
                     is_longform=is_longform,
+                    target_duration=getattr(profile, "target_seconds", None) if "profile" in locals() and profile else target_duration,
                 )
             else:
                 print(f"[Targeted Self-Healing] Preserving existing voice audio (failing component: {failing_component})")
@@ -2049,7 +2348,6 @@ def generate_multi_media_video(
         voice_file_p = OUTPUT_DIR / "voice.mp3"
         if not voice_file_p.exists() or voice_file_p.stat().st_size < 1000:
             if run_dir and (run_dir / "voice.mp3").exists() and (run_dir / "voice.mp3").stat().st_size > 1000:
-                import shutil
                 shutil.copy2(run_dir / "voice.mp3", voice_file_p)
                 print("⚡ [Self-Healing] Restored existing voice.mp3 from run_dir")
             else:
@@ -2059,10 +2357,10 @@ def generate_multi_media_video(
                     own_voice_audio=voice_sample,
                     aspect_ratio=aspect_ratio,
                     is_longform=is_longform,
+                    target_duration=getattr(profile, "target_seconds", None) if "profile" in locals() and profile else target_duration,
                 )
 
         if run_dir and not (OUTPUT_DIR / "section_map.txt").exists() and (run_dir / "section_map.txt").exists():
-            import shutil
             shutil.copy2(run_dir / "section_map.txt", OUTPUT_DIR / "section_map.txt")
             print("⚡ [Self-Healing] Restored section_map.txt from run_dir")
 
@@ -2072,29 +2370,79 @@ def generate_multi_media_video(
         voice_file_p = OUTPUT_DIR / "voice.mp3"
         gate_b = val_agent.validate_audio(str(voice_file_p), profile)
         gate_results.append(gate_b)
+        from agents.run_report import probe_duration
+        v_dur = probe_duration(str(voice_file_p)) if voice_file_p.exists() else 0.0
         if not gate_b.passed:
-            from agents.run_report import probe_duration
-            v_dur = probe_duration(str(voice_file_p)) if voice_file_p.exists() else 0.0
             print(f"⚠️ [Gate B Audio Mismatch] Voice duration is {v_dur:.1f}s (Allowed: {profile.min_seconds:.1f}s - {profile.max_seconds:.1f}s for {profile.target_seconds:.0f}s target).")
 
-            # Autonomous duration clamping: if audio exceeds max_seconds, auto-accelerate with atempo
-            if v_dur > profile.max_seconds and voice_file_p.exists():
-                tempo = min(1.30, v_dur / max(profile.min_seconds, profile.max_seconds - 5.0))
-                print(f"🔧 [Auto-Healing Audio] Spoken duration {v_dur:.1f}s exceeds {profile.max_seconds:.0f}s. Auto-accelerating audio (atempo={tempo:.2f}x)...")
-                tmp_clamped = OUTPUT_DIR / "voice_clamped.mp3"
-                r_c = subprocess.run([
-                    "ffmpeg", "-y", "-i", str(voice_file_p),
-                    "-filter:a", f"atempo={tempo:.3f}",
-                    "-codec:a", "libmp3lame", "-q:a", "2",
-                    str(tmp_clamped)
-                ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                if r_c.returncode == 0 and tmp_clamped.exists() and tmp_clamped.stat().st_size > 1000:
-                    shutil.move(str(tmp_clamped), str(voice_file_p))
-                    v_dur = probe_duration(str(voice_file_p))
-                    print(f"✅ [Auto-Healing Audio] Duration healed to {v_dur:.1f}s (now <= {profile.max_seconds:.0f}s limit).")
+            # Auto-heal severely truncated audio (e.g. 5s stub when full script exists)
+            if v_dur < (0.6 * profile.min_seconds) and len((script or "").split()) >= 25:
+                print(f"🔧 [Auto-Healing Audio] Spoken duration {v_dur:.1f}s is severely short (<60% of {profile.min_seconds:.0f}s). Restoring full script and re-synthesizing voice...")
+                try:
+                    (OUTPUT_DIR / "script.txt").write_text(script.strip(), encoding="utf-8")
+                    create_voice_for_script(
+                        voice=voice,
+                        own_voice_audio=voice_sample,
+                        aspect_ratio=aspect_ratio,
+                        is_longform=is_longform,
+                        target_duration=getattr(profile, "target_seconds", None) if "profile" in locals() and profile else target_duration,
+                    )
+                    v_dur = probe_duration(str(voice_file_p)) if voice_file_p.exists() else 0.0
                     gate_b = val_agent.validate_audio(str(voice_file_p), profile)
-                    if gate_b.passed:
-                        print("✅ [Gate B Passed] Audio validation passed after auto-healing tempo.")
+                    print(f"✅ [Auto-Healing Audio] Re-synthesized voice duration: {v_dur:.1f}s (Gate B passed={gate_b.passed}).")
+                except Exception as reheal_err:
+                    print(f"⚠️ Short-audio re-synthesis notice: {reheal_err}")
+
+        # Autonomous duration clamping: keep Shorts (<=90s, 9:16) <= 45.0s (review_agent hard max is 46s)
+        is_true_short = bool(profile.format_type == "short" and aspect_ratio != "16:9" and getattr(profile, "target_seconds", 60.0) <= 90.0)
+        clamp_ceiling = min(profile.max_seconds, 45.0) if is_true_short else profile.max_seconds
+        if v_dur > clamp_ceiling and voice_file_p.exists():
+            target_clamp = min(42.5, clamp_ceiling - 1.5) if is_true_short else max(profile.min_seconds, profile.max_seconds - 5.0)
+            tempo = min(1.30, max(1.02, v_dur / max(profile.min_seconds, target_clamp)))
+            print(f"🔧 [Auto-Healing Audio] Spoken duration {v_dur:.1f}s exceeds {clamp_ceiling:.1f}s. Auto-accelerating audio (atempo={tempo:.2f}x)...")
+            tmp_clamped = OUTPUT_DIR / "voice_clamped.mp3"
+            r_c = subprocess.run([
+                "ffmpeg", "-y", "-i", str(voice_file_p),
+                "-filter:a", f"atempo={tempo:.3f}",
+                "-codec:a", "libmp3lame", "-q:a", "2",
+                str(tmp_clamped)
+            ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if r_c.returncode == 0 and tmp_clamped.exists() and tmp_clamped.stat().st_size > 1000:
+                shutil.move(str(tmp_clamped), str(voice_file_p))
+                vp_wav = OUTPUT_DIR / "voice_paced.wav"
+                if vp_wav.exists():
+                    try:
+                        vp_wav.unlink()
+                    except Exception:
+                        pass
+                v_dur = probe_duration(str(voice_file_p))
+                # Scale cached Whisper/Edge-TTS word timestamps so subtitles & image cuts stay synced
+                t_json = OUTPUT_DIR / "transcription.json"
+                if t_json.exists():
+                    try:
+                        t_data = json.loads(t_json.read_text(encoding="utf-8"))
+                        words_list = (
+                            t_data
+                            if isinstance(t_data, list)
+                            else (t_data.get("words") if isinstance(t_data, dict) else None)
+                        )
+                        if isinstance(words_list, list):
+                            for w_item in words_list:
+                                if isinstance(w_item, dict):
+                                    if "start" in w_item:
+                                        w_item["start"] = round(float(w_item["start"]) / tempo, 3)
+                                    if "end" in w_item:
+                                        w_item["end"] = round(float(w_item["end"]) / tempo, 3)
+                            t_json.write_text(json.dumps(t_data, ensure_ascii=False, indent=2), encoding="utf-8")
+                            # Keep transcription.json newer than voice.mp3 so video_agent reuses exact timings
+                            v_mtime = os.path.getmtime(str(voice_file_p))
+                            os.utime(str(t_json), (v_mtime + 2, v_mtime + 2))
+                    except Exception:
+                        pass
+                print(f"✅ [Auto-Healing Audio] Duration healed to {v_dur:.1f}s (now <= {clamp_ceiling:.1f}s limit).")
+                gate_b = val_agent.validate_audio(str(voice_file_p), profile)
+                if gate_b.passed:
+                    print("✅ [Gate B Passed] Audio validation passed after auto-healing tempo.")
 
         if not gate_b.passed and attempt < MAX_REVIEW_ATTEMPTS:
             from agents.run_report import probe_duration
@@ -2157,16 +2505,32 @@ def generate_multi_media_video(
         def _task_thumbnail():
             if run_thumbnail:
                 print("⚡ [Parallel Task] Generating thumbnail in background...")
+                th_exec = concurrent.futures.ThreadPoolExecutor(max_workers=1)
                 try:
-                    create_thumbnail(
+                    th_fut = th_exec.submit(
+                        create_thumbnail,
                         title or topic,
                         aspect_ratio=aspect_ratio,
                         assets_dir=ROOT / "assets",
                         output_dir=run_dir,
                     )
+                    th_fut.result(timeout=45.0)
                     print("✅ [Parallel Task] Thumbnail Ready.")
                 except Exception as th_err:
-                    print(f"⚠️ Thumbnail parallel task notice: {th_err}")
+                    print(f"⚠️ Thumbnail parallel task notice ({th_err}). Using fast PIL fallback...")
+                    try:
+                        from agents.thumbnail_agent import create_thumbnail as _pil_thumb
+                        _pil_thumb(
+                            title or topic,
+                            aspect_ratio=aspect_ratio,
+                            assets_dir=ROOT / "assets",
+                            output_dir=run_dir,
+                            use_playwright=False,
+                        )
+                    except Exception as pil_err:
+                        print(f"⚠️ Thumbnail PIL fallback notice: {pil_err}")
+                finally:
+                    th_exec.shutdown(wait=False, cancel_futures=True)
 
         target_dur_sec = getattr(profile, "target_seconds", 60.0) if "profile" in locals() else 60.0
         timeout_video = int(max(420, target_dur_sec * 2.5))
@@ -2181,7 +2545,8 @@ def generate_multi_media_video(
             )
             print("✅ [Parallel Task] Ken Burns Assembly Complete.")
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=3) as stage_executor:
+        stage_executor = concurrent.futures.ThreadPoolExecutor(max_workers=3)
+        try:
             f_vid = stage_executor.submit(_task_video)
             f_sub = stage_executor.submit(_task_subtitles)
             f_thm = stage_executor.submit(_task_thumbnail)
@@ -2191,7 +2556,7 @@ def generate_multi_media_video(
             while not (f_vid.done() and f_sub.done() and f_thm.done()):
                 elapsed = time.time() - start_v_time
                 if elapsed > max_vid_wait:
-                    print(f"⚠️ [Parallel Video Stage] Timeout reached ({max_vid_wait}s). Continuing...")
+                    print(f"⚠️ [Parallel Video Stage] Timeout reached ({max_vid_wait}s). Continuing without blocking...")
                     break
                 try:
                     pct = min(77, int(65 + (elapsed / max_vid_wait) * 12))
@@ -2220,6 +2585,8 @@ def generate_multi_media_video(
                     f_thm.result()
             except Exception as thm_err:
                 print("Thumbnail warning:", thm_err)
+        finally:
+            stage_executor.shutdown(wait=False, cancel_futures=True)
 
         # Mirror thumbnail and 9:16 poster into OUTPUT_DIR immediately before final video assembly
         for p_name in ["thumbnail.jpg", "thumbnail_916_poster.png", "thumbnail_prasad_16_9.png"]:
@@ -2257,7 +2624,6 @@ def generate_multi_media_video(
             shutil.copyfile(str(OUTPUT_DIR / "video.mp4"), str(OUTPUT_DIR / "final_video.mp4"))
 
         # Mirror current run outputs into run_dir
-        import shutil
         for fname in ["script.txt", "visual_plan.txt", "section_map.txt", "voice.mp3", "subtitles.srt", "final_video.mp4", "teleprompter.txt", "delivery_plan.json"]:
             src = OUTPUT_DIR / fname
             if src.exists():
@@ -2302,7 +2668,7 @@ def generate_multi_media_video(
             captions_enabled=captions,
             source_context=(
                 news_verification
-                if content_type == "News"
+                if should_verify_sources
                 else None
             ),
             content_type=content_type,
@@ -2398,8 +2764,9 @@ def generate_multi_media_video(
             or any("SAFETY" in str(c).upper() for c in review.get("critical_issues", []))
         )
         review_is_approved = (
-            (status == "APPROVE" or review_score >= min_approval_score)
+            status == "APPROVE"
             and review_score >= min_approval_score
+            and not review_has_critical_issues
             and not has_blocking_safety
         ) or is_own_voice
 
@@ -2504,11 +2871,23 @@ def generate_multi_media_video(
             print("Promoting video.mp4 to final_video.mp4 as safety fallback...")
             shutil.copyfile(str(OUTPUT_DIR / "video.mp4"), str(OUTPUT_DIR / "final_video.mp4"))
 
-        if (OUTPUT_DIR / "final_video.mp4").exists():
-            print("Final video exists on disk. Proceeding with metadata and pre-declared YouTube upload...")
+        has_crit_review = bool(review.get("critical_issues"))
+        if (OUTPUT_DIR / "final_video.mp4").exists() and not has_crit_review and review_score >= 70:
+            print("Final video exists on disk with zero critical issues. Proceeding to quality gate...")
             stopped_after_review = True
             break
+        try:
+            from agents.companion_agent import update_companion_status
+            update_companion_status(
+                stage="Review Blocked",
+                percent=100,
+                current_task=f"Upload BLOCKED: scored {review_score}/100 with {len(review.get('critical_issues', []))} critical issue(s). Saved to failed_queue.",
+                is_running=False,
+            )
+        except Exception:
+            pass
 
+        blocked_vid = str(OUTPUT_DIR / "final_video.mp4") if (OUTPUT_DIR / "final_video.mp4").exists() else None
         return {
             "status": "FAILED_MOVED_TO_QUEUE",
             "success": False,
@@ -2520,11 +2899,11 @@ def generate_multi_media_video(
             "review": review,
             "script": script,
             "title": title,
-            "video": None,
-            "stop_reason": f"Topic scored {review_score} after {MAX_RETRIES} retries. Moved to failed_queue/.",
+            "video": blocked_vid,
+            "stop_reason": f"Upload BLOCKED by Quality Gate: scored {review_score}/100 after {MAX_RETRIES} retries ({len(review.get('critical_issues', []))} critical issues). Moved to failed_queue/.",
             "youtube_video_id": None,
-            "youtube_error": None,
-            "instagram_status": {"eligible": False, "reason": "Moved to failed_queue", "result": None},
+            "youtube_error": f"Upload BLOCKED by Quality Gate (Critical issues / Score {review_score}/100 < 80).",
+            "instagram_status": {"eligible": False, "reason": "Blocked by Quality Gate / Moved to failed_queue", "result": None},
         }
 
         break
@@ -2719,54 +3098,63 @@ def generate_multi_media_video(
 
         if youtube_upload:
             if upload_blocked:
-                crit_summary = "Quality check review / retry"
-                if has_gate_critical:
-                    crit_msgs = [f"[{r.gate_name}] {iss.rule}: {iss.actual}" for r in [gate_d] for iss in r.issues if iss.severity == "CRITICAL"]
-                    crit_summary = "; ".join(crit_msgs[:2]) if crit_msgs else "Pre-upload barrier defect"
-                print()
-                print("=" * 60)
-                print(f"🔒 [Auto-Private Safe Mode] Quality notice ({crit_summary}).")
-                print("   Routing video directly to YouTube as PRIVATE (never blocked or dropped).")
-                print("   You can inspect this video in YouTube Studio and manage publication safely.")
-                print("=" * 60)
-                youtube_privacy = "private"
-                upload_blocked = False
+                has_critical_defect = bool(has_gate_critical or critical_issues_final)
+                if has_critical_defect or review_score_final < 70:
+                    crit_msgs = [str(x) for x in critical_issues_final[:2]]
+                    if has_gate_critical:
+                        crit_msgs = [f"[{r.gate_name}] {iss.rule}: {iss.actual}" for r in [gate_d] for iss in r.issues if iss.severity == "CRITICAL"][:2] + crit_msgs
+                    crit_summary = "; ".join(crit_msgs[:2]) or f"Quality score {review_score_final}/100"
+                    youtube_error = f"🛑 YouTube upload BLOCKED (Critical quality/factual defects): {crit_summary}"
+                    print()
+                    print("=" * 60)
+                    print(youtube_error)
+                    print("   Video saved locally only — NOT uploaded to YouTube (not even Private).")
+                    print("=" * 60)
+                else:
+                    print()
+                    print("=" * 60)
+                    print(f"🔒 [Auto-Private Safe Mode] Minor score variance ({review_score_final}/100, 0 critical issues).")
+                    print("   Routing video to YouTube as PRIVATE for manual review.")
+                    print("=" * 60)
+                    youtube_privacy = "private"
+                    upload_blocked = False
 
-            progress.progress(
-                98,
-                text=f"Uploading video to YouTube ({youtube_channel} - {youtube_privacy.upper()})...",
-            )
-            out_dir = Path(run_dir) if run_dir else Path("output")
-            video_file = out_dir / "final_video.mp4"
-            if not video_file.exists():
-                video_file = Path("output/final_video.mp4")
-            thumb_file = out_dir / "thumbnail.jpg"
-            if not thumb_file.exists():
-                thumb_file = Path("output/thumbnail.jpg")
-
-            try:
-                video_id, youtube_error = run_stage_with_timeout(
-                    "YouTube Upload",
-                    600,
-                    perform_youtube_upload,
-                    video_file=video_file,
-                    title=title,
-                    description=description,
-                    tags=tags,
-                    privacy=youtube_privacy,
-                    channel=youtube_channel,
-                    thumbnail_path=thumb_file,
-                    run_dir=out_dir,
-                    run_id=run_id,
+            if not upload_blocked:
+                progress.progress(
+                    98,
+                    text=f"Uploading video to YouTube ({youtube_channel} - {youtube_privacy.upper()})...",
                 )
-            except TimeoutError as t_err:
-                youtube_error = "YouTube upload timed out after 600s limit: the video file is large and network upload took longer than allowed. Your video was successfully created and is saved on disk ready to preview, download, or publish manually."
-                video_id = None
-                print(f"⚠️ {youtube_error}")
-            except Exception as yt_err:
-                youtube_error = str(yt_err)
-                video_id = None
-                print(f"⚠️ YouTube upload error: {yt_err}")
+                out_dir = Path(run_dir) if run_dir else Path("output")
+                video_file = out_dir / "final_video.mp4"
+                if not video_file.exists():
+                    video_file = Path("output/final_video.mp4")
+                thumb_file = out_dir / "thumbnail.jpg"
+                if not thumb_file.exists():
+                    thumb_file = Path("output/thumbnail.jpg")
+
+                try:
+                    video_id, youtube_error = run_stage_with_timeout(
+                        "YouTube Upload",
+                        600,
+                        perform_youtube_upload,
+                        video_file=video_file,
+                        title=title,
+                        description=description,
+                        tags=tags,
+                        privacy=youtube_privacy,
+                        channel=youtube_channel,
+                        thumbnail_path=thumb_file,
+                        run_dir=out_dir,
+                        run_id=run_id,
+                    )
+                except TimeoutError as t_err:
+                    youtube_error = "YouTube upload timed out after 600s limit: the video file is large and network upload took longer than allowed. Your video was successfully created and is saved on disk ready to preview, download, or publish manually."
+                    video_id = None
+                    print(f"⚠️ {youtube_error}")
+                except Exception as yt_err:
+                    youtube_error = str(yt_err)
+                    video_id = None
+                    print(f"⚠️ YouTube upload error: {yt_err}")
 
     else:
 
@@ -2795,7 +3183,6 @@ def generate_multi_media_video(
             final_vid = OUTPUT_DIR / "final_video.mp4"
             dur = 0.0
             if final_vid.exists():
-                import subprocess
                 p_dur = subprocess.run(
                     ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", str(final_vid)],
                     capture_output=True, text=True
@@ -2877,7 +3264,6 @@ def generate_multi_media_video(
             final_vid_p = OUTPUT_DIR / "final_video.mp4"
             if final_vid_p.exists():
                 try:
-                    import subprocess
                     p_dur = subprocess.run(
                         ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", str(final_vid_p)],
                         capture_output=True, text=True

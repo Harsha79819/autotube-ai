@@ -367,12 +367,19 @@ class ValidationAgent:
                         actual=f"{duration:.1f}s",
                         fix="Script is critically short (< 25s). Expand narration to reach at least 25s.",
                     )
+                elif duration < profile.min_seconds * 0.70:
+                    res.add_critical(
+                        rule="Audio Duration Severe Shortfall",
+                        expected=f">= {profile.min_seconds * 0.70:.1f}s (at least 70% of min bound {profile.min_seconds:.0f}s)",
+                        actual=f"{duration:.1f}s",
+                        fix=f"Audio is severely short ({duration:.1f}s vs {profile.min_seconds:.0f}s min). Expand narration significantly.",
+                    )
                 elif duration < profile.min_seconds * 0.9:
                     res.add_warning(
-                        rule="Audio Duration Below 60-90s Target Range",
-                        expected=f">= {profile.min_seconds:.1f}s for 60-90s Shorts",
+                        rule="Audio Duration Below Target Range",
+                        expected=f">= {profile.min_seconds:.1f}s",
                         actual=f"{duration:.1f}s",
-                        fix=f"Audio is {duration:.1f}s (valid for YouTube Shorts, but under 60-90s target). Expand script for longer pacing.",
+                        fix=f"Audio is {duration:.1f}s (under {profile.min_seconds:.0f}s target). Expand script for longer pacing.",
                     )
                 elif duration > profile.max_seconds * 1.1:
                     res.add_critical(

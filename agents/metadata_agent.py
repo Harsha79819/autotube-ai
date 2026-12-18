@@ -67,9 +67,10 @@ def get_client():
 # ============================================================
 
 METADATA_MODELS = [
-    "gemini-2.0-flash",
-    "gemini-1.5-flash",
-    "gemini-2.0-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
+    "gemini-flash-latest",
 ]
 
 
@@ -367,7 +368,9 @@ def _attach_youtube_chapters(description: str, is_shorts: bool = False, total_du
 def _post_process_metadata(title: str, description: str, tags: list, topic: str, script: str, aspect_ratio: str = "9:16", channel: str = "Channel 1 (Primary)"):
     is_shorts = (aspect_ratio == "9:16")
 
-    # Clean title
+    # Clean title (strip markdown bold/backticks and multiline whitespace)
+    title = re.sub(r"[\*`]+", "", str(title or ""))
+    title = re.sub(r"\s+", " ", title).strip()
     title = sanitize_metadata_title(title)
     if is_shorts and "#shorts" not in title.lower() and len(title) <= 75:
         title = f"{title} #Shorts"
@@ -380,14 +383,33 @@ def _post_process_metadata(title: str, description: str, tags: list, topic: str,
     if "bigg boss" in topic.lower() or "bigg boss" in script.lower():
         description = re.sub(r"\bBigg Boss [1-9]\b", "Bigg Boss Telugu 10", description, flags=re.IGNORECASE)
         description = description.replace("Rohit Patnaik", "Rohit Patnam").replace("Shalini Damera", "Shalini Patel")
-        # Sanitize Vamsi captaincy hallucination -> Potti Naresh
-        description = re.sub(r"(?:వాంశీ|వంశీ)\s*(?:ఈ\s*వారం\s*)?(?:క్యాప్టెన్సీ|కెప్టెన్సీ)", "పొట్టి నరేష్ క్యాప్టెన్సీ", description)
-        description = re.sub(r"(?:వాంశీ|వంశీ)\s*(?:ఈ\s*వారం\s*)?(?:క్యాప్టెన్|కెప్టెన్)(?!సీ)", "పొట్టి నరేష్ ఈ వారం క్యాప్టెన్", description)
+        # Sanitize outdated/evicted Vamsi captaincy hallucination -> Debjani (Week 13 Final Captain)
+        description = re.sub(r"(?:వాంశీ|వంశీ)\s*(?:ఈ\s*వారం\s*)?(?:క్యాప్టెన్సీ|కెప్టెన్సీ)", "దేబ్జాని క్యాప్టెన్సీ", description)
+        description = re.sub(r"(?:వాంశీ|వంశీ)\s*(?:ఈ\s*వారం\s*)?(?:క్యాప్టెన్|కెప్టెన్)(?!సీ)", "దేబ్జాని ఈ వారం క్యాప్టెన్", description)
         description = re.sub(r"(?<![\u0C00-\u0C7F])వాంశీ(?![\u0C00-\u0C7F])", "వంశీ", description)
 
-        title = re.sub(r"(?:వాంశీ|వంశీ)\s*(?:ఈ\s*వారం\s*)?(?:క్యాప్టెన్సీ|కెప్టెన్సీ)", "పొట్టి నరేష్ క్యాప్టెన్సీ", title)
-        title = re.sub(r"(?:వాంశీ|వంశీ)\s*(?:ఈ\s*వారం\s*)?(?:క్యాప్టెన్|కెప్టెన్)(?!సీ)", "పొట్టి నరేష్", title)
+        title = re.sub(r"(?:వాంశీ|వంశీ)\s*(?:ఈ\s*వారం\s*)?(?:క్యాప్టెన్సీ|కెప్టెన్సీ)", "దేబ్జాని క్యాప్టెన్సీ", title)
+        title = re.sub(r"(?:వాంశీ|వంశీ)\s*(?:ఈ\s*వారం\s*)?(?:క్యాప్టెన్|కెప్టెన్)(?!సీ)", "దేబ్జాని", title)
         title = re.sub(r"(?<![\u0C00-\u0C7F])వాంశీ(?![\u0C00-\u0C7F])", "వంశీ", title)
+
+        # Sanitize disrespectful contestant naming & BB10 Telugu spelling garbles
+        try:
+            from data.bb10_contestants import normalize_bb10_telugu_names
+            title = normalize_bb10_telugu_names(title)
+            description = normalize_bb10_telugu_names(description)
+        except Exception:
+            pass
+        description = re.sub(r"పొట్టి\s*నరేష్\s*గారి[కితోనే]*", "నరేష్ గారి", description)
+        description = re.sub(r"పొట్టి\s*నరేష్\s*గారు", "నరేష్ గారు", description)
+        description = re.sub(r"పొట్టి\s*నరేష్[నుతోకి]*", "నరేష్", description)
+        description = re.sub(r"పొట్టి\s*నరేష్", "నరేష్", description)
+        description = re.sub(r"\bPotti\s+Naresh\b", "Naresh", description)
+
+        title = re.sub(r"పొట్టి\s*నరేష్\s*గారి[కితోనే]*", "నరేష్ గారి", title)
+        title = re.sub(r"పొట్టి\s*నరేష్\s*గారు", "నరేష్ గారు", title)
+        title = re.sub(r"పొట్టి\s*నరేష్[నుతోకి]*", "నరేష్", title)
+        title = re.sub(r"పొట్టి\s*నరేష్", "నరేష్", title)
+        title = re.sub(r"\bPotti\s+Naresh\b", "Naresh", title)
 
     # Clean tags: eliminate stop words and irrelevant celebrity leakage
     clean_tags = []
@@ -400,10 +422,18 @@ def _post_process_metadata(title: str, description: str, tags: list, topic: str,
     }
 
     for t in tags:
-        t_clean = t.strip()
+        t_clean = re.sub(r"[\*`\r\n]+", " ", str(t or ""))
+        t_clean = re.sub(r"\s+", " ", t_clean).strip()
         if "bigg boss" in topic.lower() or "bigg boss" in script.lower():
             t_clean = re.sub(r"\bBigg Boss [1-9]\b", "Bigg Boss Telugu 10", t_clean, flags=re.IGNORECASE)
             t_clean = t_clean.replace("Rohit Patnaik", "Rohit Patnam").replace("Shalini Damera", "Shalini Patel")
+            try:
+                from data.bb10_contestants import normalize_bb10_telugu_names
+                t_clean = normalize_bb10_telugu_names(t_clean)
+            except Exception:
+                pass
+            t_clean = re.sub(r"పొట్టి\s*నరేష్", "నరేష్", t_clean)
+            t_clean = re.sub(r"\bpotti\s+naresh\b", "naresh", t_clean, flags=re.IGNORECASE)
             if t_clean.lower() in disallowed_bb_tags:
                 continue
         if t_clean.lower() not in STOP_WORDS and len(t_clean) >= 2 and t_clean not in clean_tags:
@@ -422,9 +452,9 @@ def generate_metadata(topic, script, aspect_ratio="9:16", channel="Channel 1 (Pr
         if is_bigg_boss_topic(topic) or is_bigg_boss_topic(script):
             from data.bb10_contestants import get_active_contestants_prompt_context
             bb_context = f"""
-BIGG BOSS TELUGU 10 REALITY (WEEK 11 / DAY 75+):
+BIGG BOSS TELUGU 10 REALITY (WEEK 13 / TICKET TO FINALE):
 {get_active_contestants_prompt_context()}
-- CURRENT WEEK 11 CAPTAIN: Potti Naresh (పొట్టి నరేష్). CRITICAL: Potti Naresh is the captain. Temper Vamsi is NOT captain. NEVER describe Vamsi as captain!
+- CURRENT FINAL CAPTAIN: Debjani Modak (దేబ్జాని). Temper Vamsi, Varshini, Swetha & Neethu are EVICTED and NO LONGER in the house! Respectful Naming: NEVER use 'పొట్టి నరేష్' (Potti Naresh), always use 'నరేష్' (Naresh) or 'జబర్దస్త్ నరేష్'!
 - TAGS GUARD: Strictly DO NOT include unrelated stars (NO 'naga chaitanya', NO 'mansi captain'). Include only real entities from the topic.
 """
     except Exception:
@@ -456,9 +486,10 @@ Rules:
 - HIGH-CTR TITLE FORMULAS (PROVEN TOP PERFORMERS):
   * Burning Question (Demands an immediate click): e.g. "Did Thrigun Just Expose House Politics?!", "Week 11 Shocking Twist!"
   * Bold Provocative Statement (Shock/Curiosity): e.g. "House Lo Unna Vallake Dikku Ledu!", "Bigg Boss 10 Biggest Blunder Exposed!"
-  * For Telugu Entertainment/Bigg Boss/Cinema: Craft punchy titles in Telugu/Tanglish or English featuring emotional tension and curiosity.
+  * For Telugu Entertainment/Bigg Boss/Cinema: Craft punchy titles in Telugu or English featuring emotional tension and curiosity.
+- DESCRIPTION LANGUAGE QUALITY: Write DESCRIPTION ONLY in clean, natural English OR crisp native Telugu script (తెలుగు). NEVER output broken/misspelled Romanized Tanglish (like 'chudu', 'ammulakudadu', 'vachadaniki').
 - BIGG BOSS SEASON 10 GROUND TRUTH: If the topic/script discusses Bigg Boss Telugu, the current show is STRICTLY Bigg Boss Telugu 10 (Season 10). NEVER output tags or descriptions for older seasons like Bigg Boss 7, 8, etc. (NEVER write 'Bigg Boss 7 Telugu').
-- CURRENT WEEK 11 CAPTAIN: Potti Naresh (పొట్టి నరేష్). NEVER describe Temper Vamsi as captain.
+- CURRENT FINAL CAPTAIN: Debjani Modak (దేబ్జాని). NEVER describe Temper Vamsi as active or captain (he is evicted). Respectful Naming: NEVER use 'పొట్టి నరేష్' (Potti Naresh), use 'నరేష్' (Naresh) or 'Jabardasth Naresh'.
 - Keep the title punchy and strictly under 80 characters so it never truncates on mobile screens.
 - Be factual to the script, do not invent fake claims, but make the angle irresistible to click.
 - Tags: Include core entities, contestant names, movie titles, and high-volume search tags. No stop words like 'are', 'for', 'how', 'this'. NEVER add unrelated actors or corrupted names.

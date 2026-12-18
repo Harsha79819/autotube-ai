@@ -19,7 +19,7 @@ os.environ.setdefault("REQUESTS_CA_BUNDLE", certifi.where())
 from google import genai
 from providers.tracker import record_call, record_step_provider
 
-load_dotenv()
+load_dotenv(override=True)
 
 try:
     from agents.env_loader import get_gemini_api_key, get_all_gemini_api_keys
@@ -35,13 +35,9 @@ except ImportError:
             return [k] if k else []
 
 ACTIVE_MODELS = [
+    "gemini-2.5-flash",
     "gemini-3.1-flash-lite",
-    "gemini-3.5-flash-lite",
-    "gemini-flash-lite-latest",
-    "gemini-3.8-flash",
-    "gemini-flash-latest",
     "gemini-2.0-flash",
-    "gemini-1.5-flash",
 ]
 
 OPENAI_MODELS = [
@@ -50,9 +46,9 @@ OPENAI_MODELS = [
 ]
 
 GROQ_MODELS = [
-    "qwen/qwen3.8-27b",
     "llama-3.3-70b-versatile",
-    "llama-3.1-8b-instant",
+    "qwen/qwen3-32b",
+    "openai/gpt-oss-120b",
     "openai/gpt-oss-20b",
 ]
 
@@ -67,13 +63,16 @@ OPENROUTER_MODELS = [
 
 
 _GEMINI_EXHAUSTED_UNTIL = 0.0
+_GROQ_EXHAUSTED_UNTIL = 0.0
 _OPENAI_EXHAUSTED_UNTIL = 0.0
 _OLLAMA_EXHAUSTED_UNTIL = 0.0
+_DEAD_GEMINI_MODELS = set()
+_LAST_WORKING_GEMINI_MODEL = None
 
 
-def call_gemini(prompt: str, api_key: str = None) -> tuple[str, str]:
+def call_gemini(prompt: str, api_key: str = None, timeout_sec: float = 45.0) -> tuple[str, str]:
     """Call Google Gemini API across configured flash models with per-model timeout and multi-key rotation."""
-    global _GEMINI_EXHAUSTED_UNTIL
+    global _GEMINI_EXHAUSTED_UNTIL, _LAST_WORKING_GEMINI_MODEL
     if time.time() < _GEMINI_EXHAUSTED_UNTIL and not api_key:
         raise RuntimeError("Gemini is in fast cooldown (all keys exhausted/402)")
 
@@ -82,6 +81,11 @@ def call_gemini(prompt: str, api_key: str = None) -> tuple[str, str]:
         raise ValueError("GEMINI_API_KEY is not configured.")
 
     last_err = None
+    ordered_models = [m for m in ACTIVE_MODELS if m not in _DEAD_GEMINI_MODELS]
+    if _LAST_WORKING_GEMINI_MODEL and _LAST_WORKING_GEMINI_MODEL in ordered_models:
+        ordered_models = [_LAST_WORKING_GEMINI_MODEL] + [m for m in ordered_models if m != _LAST_WORKING_GEMINI_MODEL]
+    if not ordered_models:
+        ordered_models = list(ACTIVE_MODELS)
 
     for key_idx, key in enumerate(keys, start=1):
         try:
@@ -90,12 +94,12 @@ def call_gemini(prompt: str, api_key: str = None) -> tuple[str, str]:
             last_err = client_init_err
             continue
 
-        for model_name in ACTIVE_MODELS:
+        for model_name in ordered_models:
             t0 = time.time()
             ex = concurrent.futures.ThreadPoolExecutor(max_workers=1)
             try:
                 fut = ex.submit(client.models.generate_content, model=model_name, contents=prompt)
-                resp = fut.result(timeout=15.0)
+                resp = fut.result(timeout=max(45.0, float(timeout_sec)))
 
                 text = ""
                 try:
@@ -109,6 +113,7 @@ def call_gemini(prompt: str, api_key: str = None) -> tuple[str, str]:
 
                 dur_ms = (time.time() - t0) * 1000
                 if text and text.strip():
+                    _LAST_WORKING_GEMINI_MODEL = model_name
                     record_call("gemini", True, duration_ms=dur_ms)
                     key_tag = f" [Key #{key_idx}]" if len(keys) > 1 else ""
                     return text.strip(), f"Gemini ({model_name}){key_tag}"
@@ -116,7 +121,13 @@ def call_gemini(prompt: str, api_key: str = None) -> tuple[str, str]:
                 dur_ms = (time.time() - t0) * 1000
                 err_str = str(err)
                 is_quota = "429" in err_str or "402" in err_str or "RESOURCE_EXHAUSTED" in err_str
+                is_not_found = "404" in err_str or "NOT_FOUND" in err_str or "is not found" in err_str.lower()
+                if "interpreter shutdown" in err_str.lower():
+                    last_err = err
+                    break
                 last_err = err
+                if is_not_found:
+                    _DEAD_GEMINI_MODELS.add(model_name)
                 if is_quota:
                     if len(keys) > 1 and key_idx < len(keys):
                         print(f"⚠️ Gemini Key #{key_idx} exhausted/rate limited. Failing over to Key #{key_idx + 1}...")
@@ -135,8 +146,12 @@ def call_gemini(prompt: str, api_key: str = None) -> tuple[str, str]:
     raise RuntimeError(f"Gemini cascade failed across {len(keys)} key(s): {last_err}")
 
 
-def call_groq(prompt: str, api_key: str = None) -> tuple[str, str]:
+def call_groq(prompt: str, api_key: str = None, max_tokens: int = 3000, timeout_sec: float = 35.0) -> tuple[str, str]:
     """Call Groq API using Llama 3.3 70B (~320 tokens/sec, generous free tier). Supports direct REST fallback."""
+    global _GROQ_EXHAUSTED_UNTIL
+    if time.time() < _GROQ_EXHAUSTED_UNTIL and not api_key:
+        raise RuntimeError("Groq is in fast cooldown (rate limited)")
+
     key = api_key or os.getenv("GROQ_API_KEY", "").strip()
     if not key:
         raise ValueError("GROQ_API_KEY is not configured.")
@@ -158,7 +173,7 @@ def call_groq(prompt: str, api_key: str = None) -> tuple[str, str]:
                     model=model,
                     messages=[{"role": "user", "content": prompt}],
                     temperature=0.7,
-                    max_tokens=2500,
+                    max_tokens=max_tokens,
                 )
                 content = completion.choices[0].message.content or ""
             else:
@@ -172,9 +187,9 @@ def call_groq(prompt: str, api_key: str = None) -> tuple[str, str]:
                         "model": model,
                         "messages": [{"role": "user", "content": prompt}],
                         "temperature": 0.7,
-                        "max_tokens": 2500,
+                        "max_tokens": max_tokens,
                     },
-                    timeout=25,
+                    timeout=max(25, int(timeout_sec)),
                 )
                 if resp.status_code == 200:
                     data = resp.json()
@@ -189,13 +204,17 @@ def call_groq(prompt: str, api_key: str = None) -> tuple[str, str]:
         except Exception as err:
             dur_ms = (time.time() - t0) * 1000
             last_err = err
+            err_s = str(err)
+            if "429" in err_s or "rate" in err_s.lower() or "limit" in err_s.lower():
+                _GROQ_EXHAUSTED_UNTIL = time.time() + 300
+                break
             continue
 
     record_call("groq", False, error=str(last_err))
     raise RuntimeError(f"Groq API failed: {last_err}")
 
 
-def call_openrouter(prompt: str, api_key: str = None) -> tuple[str, str]:
+def call_openrouter(prompt: str, api_key: str = None, max_tokens: int = 3000, timeout_sec: float = 35.0) -> tuple[str, str]:
     """Call OpenRouter free models cascade."""
     key = api_key or os.getenv("OPENROUTER_API_KEY", "").strip()
     if not key:
@@ -216,13 +235,13 @@ def call_openrouter(prompt: str, api_key: str = None) -> tuple[str, str]:
                 "model": model,
                 "messages": [{"role": "user", "content": prompt}],
                 "temperature": 0.7,
-                "max_tokens": 2500,
+                "max_tokens": max_tokens,
             }
             resp = requests.post(
                 "https://openrouter.ai/api/v1/chat/completions",
                 headers=headers,
                 json=payload,
-                timeout=25,
+                timeout=max(25, int(timeout_sec)),
             )
             dur_ms = (time.time() - t0) * 1000
             if resp.status_code == 200:
@@ -241,7 +260,7 @@ def call_openrouter(prompt: str, api_key: str = None) -> tuple[str, str]:
     raise RuntimeError(f"OpenRouter API failed: {last_err}")
 
 
-def call_openai(prompt: str, api_key: str = None) -> tuple[str, str]:
+def call_openai(prompt: str, api_key: str = None, max_tokens: int = 3000) -> tuple[str, str]:
     """Call OpenAI API using configured OPENAI_API_KEY (gpt-4o-mini / gpt-4o)."""
     key = api_key or os.getenv("OPENAI_API_KEY", "").strip()
     if not key:
@@ -258,7 +277,7 @@ def call_openai(prompt: str, api_key: str = None) -> tuple[str, str]:
                 model=model,
                 messages=[{"role": "user", "content": prompt}],
                 temperature=0.7,
-                max_tokens=2500,
+                max_tokens=max_tokens,
             )
             content = resp.choices[0].message.content or ""
             dur_ms = (time.time() - t0) * 1000
@@ -342,29 +361,41 @@ def call_ollama(prompt: str, model: str = None) -> tuple[str, str]:
         raise RuntimeError(f"Ollama local connection failed: {err}")
 
 
-def generate_text_cascade(prompt: str, api_key: str = None, step_name: str = "script", per_provider_timeout: float = 35.0) -> str:
+def generate_text_cascade(
+    prompt: str,
+    api_key: str = None,
+    step_name: str = "script",
+    per_provider_timeout: float = 45.0,
+    max_tokens: int = None,
+) -> str:
     """
     Executes free LLM provider chain based on LLM_PROVIDER_ORDER.
     Default order: groq -> gemini -> openrouter.
-    Enforces per-provider timeout (~15s) so a stalled provider fails over quickly
-    rather than consuming the entire stage budget.
+    Enforces per-provider timeout so a stalled provider fails over quickly
+    while allowing generous token & time budgets for long-form scripts.
     """
     configured_order = os.getenv("LLM_PROVIDER_ORDER", "groq,gemini,openrouter,pollinations")
     providers = [p.strip().lower() for p in configured_order.split(",") if p.strip()]
 
+    is_longform_prompt = any(
+        marker in (prompt or "").upper()
+        for marker in ("LONG-FORM", "[CHAPTER ", "MINIMUM 900", "MINIMUM 1100", "25 TO 45", "35 TO 55")
+    )
+    eff_max_tokens = max_tokens if max_tokens is not None else (6500 if is_longform_prompt else 3000)
+    eff_base_timeout = max(float(per_provider_timeout), 65.0) if is_longform_prompt else float(per_provider_timeout)
+    effective_timeout = max(45.0, min(eff_base_timeout, 90.0))
+
     provider_map = {
-        "gemini": lambda: call_gemini(prompt, api_key=api_key),
-        "groq": lambda: call_groq(prompt),
+        "gemini": lambda: call_gemini(prompt, api_key=api_key, timeout_sec=min(60.0, effective_timeout)),
+        "groq": lambda: call_groq(prompt, max_tokens=eff_max_tokens, timeout_sec=effective_timeout),
         "ollama": lambda: call_ollama(prompt),
-        "openai": lambda: call_openai(prompt),
+        "openai": lambda: call_openai(prompt, max_tokens=eff_max_tokens),
         "pollinations": lambda: call_pollinations(prompt),
-        "openrouter": lambda: call_openrouter(prompt),
+        "openrouter": lambda: call_openrouter(prompt, max_tokens=eff_max_tokens, timeout_sec=effective_timeout),
     }
 
     errors = []
     attempt = 0
-
-    effective_timeout = max(15.0, min(float(per_provider_timeout), 45.0))
 
     for prov in providers:
         if prov not in provider_map:
@@ -373,8 +404,9 @@ def generate_text_cascade(prompt: str, api_key: str = None, step_name: str = "sc
         if prov == "gemini":
             if not (api_key or get_gemini_api_key()) or (time.time() < _GEMINI_EXHAUSTED_UNTIL and not api_key):
                 continue
-        if prov == "groq" and not os.getenv("GROQ_API_KEY", "").strip():
-            continue
+        if prov == "groq":
+            if not os.getenv("GROQ_API_KEY", "").strip() or time.time() < _GROQ_EXHAUSTED_UNTIL:
+                continue
         if prov == "openai":
             if not os.getenv("OPENAI_API_KEY", "").strip() or time.time() < _OPENAI_EXHAUSTED_UNTIL:
                 continue

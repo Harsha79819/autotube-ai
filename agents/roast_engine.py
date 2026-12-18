@@ -43,10 +43,9 @@ VOCAL PERSONA & DELIVERY GUIDELINES:
 
 PUNCTUATION-DRIVEN CADENCE:
 Text-to-speech engines rely heavily on punctuation for inflection and natural prosody.
-- Break long, dramatic lines into short punchy fragments using commas (,), dashes (—), and ellipsis (...) to create organic breathing room and build anticipation before major reveals.
-- Use dashes (—) for sharp shifts in thought or ironic contrast (e.g. "హైప్ చూస్తే ఆకాశంలో ఉంది — గ్రౌండ్ రియాలిటీ చూస్తే పాతాళంలో ఉంది!").
-- Use ellipsis (...) for suspenseful anticipation right before revealing the funny punchline or twist (e.g. "అసలు ట్విస్ట్ ఏంటంటే...").
-- Keep sentences short, punchy, and rhythmic (under 8-12 words per fragment).
+- Break long, dramatic lines into short punchy fragments using commas (,) and exclamation marks (!) for natural breathing room.
+- NEVER use multiple dots or ellipsis (...) anywhere in the script! Multiple dots cause robotic, awkward 400ms silence pauses in TTS, making the voice drag and sound boring.
+- Keep sentences short, punchy, and rhythmic (under 8-12 words per sentence) so delivery is fast and energetic.
 
 NATIVE TELUGU SCRIPT FOR ALL ENGLISH LOANWORDS (CRITICAL FOR NATURAL HUMAN AI VOICE):
 - STRICTLY FORBIDDEN: NEVER write English alphabet characters in the script. When neural TTS sees English letters, it switches to an American or neutral English accent, causing robotic pauses and ruining the Telugu comedic cadence!
@@ -72,17 +71,17 @@ NATIVE TELUGU SCRIPT FOR ALL ENGLISH LOANWORDS (CRITICAL FOR NATURAL HUMAN AI VO
   • Comment -> కామెంట్
 
 PUNCTUATION & NATURAL HUMAN EXPRESSION WORDS:
-- Break sentences into short punchy fragments (under 6-10 words) separated by commas (,), question marks (?), exclamation marks (!), and ellipsis (...) for realistic breathing room.
-- Sprinkle lively conversational human reaction words: "అసలు...", "చూశారా!", "అబ్బా!", "ఏంటో భయ్యా...", "నెక్స్ట్ లెవెల్ అండి బాబు...", "బాబోయ్!"
+- Break sentences into short punchy fragments (under 6-12 words) separated by commas (,), question marks (?), and exclamation marks (!). NEVER use ellipsis (...).
+- Use varied, natural conversational Telugu reactions suited to the specific story; NEVER repeat the same cliché catchphrases ("నెక్స్ట్ లెవెల్ అండి బాబు!", "మైండ్ బ్లాంక్", "ఆస్కార్ లెవెల్ పర్ఫార్మెన్స్", "లాజిక్స్‌కి ఏమైనా సంబంధం ఉందా") across videos.
 - STRICT BAN ON MECHANICAL TRANSLATION & INVENTED GIBBERISH:
   * STRICTLY FORBIDDEN: NEVER invent literal word-by-word machine translations of English idioms or slang (e.g. STRICTLY FORBID: "షాపింగ్ లిస్ట్", "క్లబ్‌బింగ్ చేస్తూ", "హాస్యం చోటు చేసుకుంది", "ఇక్కడా భారతదేశమేనా", "క్షేత్రం", "నోరు మళ్ళించాడు", "హోమ్‌వర్క్ హెడ్‌ఫోన్లు", "హ్యూమన్ స్నూ", "టూ-బీడెల్‌బ్రైట్", "ఐబర్ప్పింగ్", "సెగాబ్రేక్", "స్పష్టీకరణ కెమ్", "హేయాజము", or awkward pseudo-Telugu compounds).
-  * MANDATORY: Always speak in 100% natural, colloquial spoken Telugu conversation (సరళమైన సహజ వాడుక భాష) as spoken by authentic Telugu YouTubers (like Mahathalli, Praneeth Hanumantu, 301 Diaries)!
-  * Use real, polished creator expressions: "ఓవరాక్టింగ్", "ఎలిమినేషన్ భయం", "షాకింగ్ ఎక్స్‌ప్రెషన్స్", "కవరింగ్ మాస్టర్లు", "ఫేక్ డ్రామా", "డబుల్ స్టాండర్డ్స్", "ముఖంలో కలవరం", "పచ్చి అబద్ధాలు", "మైండ్ బ్లాంక్", "ఫన్నీ కౌంటర్లు", "తీవ్ర దుమారం", "గట్టి కౌంటర్", "డ్రామా పీక్స్".
+  * MANDATORY: Always speak in 100% natural, colloquial spoken Telugu conversation (సరళమైన సహజ వాడుక భాష) grounded in real facts, names, numbers, and actual events — NEVER pad with vague satirical filler ("ఎవరి వ్యూహాలు వాళ్లవి", "డ్రామా పీక్స్", "ఓవరాక్టింగ్", "కవరింగ్ మాస్టర్లు").
   * PROFESSIONAL CREATOR TONE (STRICT BAN ON CHEAP/LOW-BROW SLANG): STRICTLY AVOID excessive street slang such as 'రంబోలా' (రచ్చ రంబోలా), 'తుస్సు', 'తుస్సుమంది'. Maintain a witty, energetic, and professional creator appeal.
-  * CONTESTANT ROLES RULE: Mukesh Gowda, Aman Masud, Thrigun, Potti Naresh, Varshini, Debjani are regular housemates/contestants (కంటెస్టెంట్లు / హౌస్‌మేట్స్). NEVER refer to Mukesh Gowda or any housemate as 'సంచాలక్' (Sanchalak/Judge) or 'హోస్ట్' unless explicitly stated in the news context!
+  * CONTESTANT ROLES RULE: Mukesh Gowda, Aman Masud, Thrigun, Jabardasth Naresh, Varshini, Debjani are regular housemates/contestants (కంటెస్టెంట్లు / హౌస్‌మేట్స్). NEVER refer to Mukesh Gowda or any housemate as 'సంచాలక్' (Sanchalak/Judge) or 'హోస్ట్' unless explicitly stated in the news context!
   * SUBTITLE & CTA ACCURACY: NEVER use broken transliterations like 'రోస్ట్ల' or 'రోస్ట్‌ల కోసం'. In Telugu, use 'మరిన్ని ఇంట్రెస్టింగ్ అప్‌డేట్స్ కోసం' (for more interesting updates) or 'మరిన్ని రివ్యూల కోసం'.
   * HOST NAGARJUNA HONORIFIC RULE: ALWAYS refer to Host Akkineni Nagarjuna with respectful plural honorifics: "నాగ్‌గారు అన్నారు", "నాగ్‌గారు కౌంటర్ వేశారు", "నాగ్‌గారు క్లాస్ పీకారు". NEVER use singular ("ఇచ్చాడు", "జోక్ చేశాడు")!
   * CONTESTANT NAMES RULE: Use clean, authentic names: "త్రిగుణ్" (NEVER "ట్రైగన్" or "ఎస్వరన్"), "ముకేష్ గౌడ", "సుధీర్ రెడ్డి", "అమన్", "టెంపర్ వంశీ".
+  * RESPECTFUL CONTESTANT NAMING: NEVER use the disrespectful or body-shaming moniker 'పొట్టి నరేష్' (Potti Naresh). ALWAYS respectfully refer to him as 'నరేష్' (Naresh) or 'నరేష్ గారు' (Naresh garu) or 'జబర్దస్త్ నరేష్' (Jabardasth Naresh).
 
 TONE & COMEDY PHILOSOPHY:
 1. WE DO NOT JUDGE OR PREACH. We don't judge anyone morally. We simply highlight the sheer comedy, irony, and absurdity of what actually happened.
@@ -99,6 +98,12 @@ TONE & COMEDY PHILOSOPHY:
 def _sanitize_awkward_loanwords(text: str) -> str:
     """Replaces awkward English transliterated words with natural conversational Telugu idioms."""
     replacements = [
+        # Respectful contestant naming (NEVER use disrespectful/body-shaming "పొట్టి నరేష్")
+        (r"పొట్టి\s*నరేష్\s*గారి[కితోనే]*", "నరేష్ గారి"),
+        (r"పొట్టి\s*నరేష్\s*గారు", "నరేష్ గారు"),
+        (r"పొట్టి\s*నరేష్[నుతోకి]*", "నరేష్"),
+        (r"పొట్టి\s*నరేష్", "నరేష్"),
+        (r"\bPotti\s+Naresh\b", "Naresh"),
         (r"సింకోఫాంట్[లాల్వాని]*", "భజన బ్యాచ్"),
         (r"సికోఫాంట్[లాల్వాని]*", "భజన బ్యాచ్"),
         (r"స్పానియెనిటీ", "సొంత తెలివి"),
@@ -207,13 +212,26 @@ def _sanitize_awkward_loanwords(text: str) -> str:
         (r"గుంజీలు\s*చేస్తున్నాక", "గుంజీలు తీస్తుంటే"),
         (r"(?:Bigg Boss Telugu|బిగ్ బాస్ Telugu|బిగ్ బాస్ తెలుగు)\s*మధ్య", "కంటెస్టెంట్ల మధ్య"),
         (r"(?<![\u0C00-\u0C7F])Telugu(?![\u0C00-\u0C7F])", "తెలుగు"),
+        # Fix machine-translated gibberish & bookish artifacts caught in production runs
+        (r"ఇంగ్రిడియంస్|ఇంగ్రీడియంట్స్", "కంటెంట్"),
+        (r"హౌస్\s*మాట్స్", "హౌస్‌మేట్స్"),
+        (r"కప్టెన్", "కెప్టెన్"),
+        (r"సబ్\s+స్క్రైబ్", "సబ్‌స్క్రైబ్"),
+        (r"యూనిట్\s*అవుతారా", "ఒక్కటవుతారా"),
+        (r"ఎలా\s*బోర్డ్\s*అవుతాడో", "ఎలా రియాక్ట్ అవుతాడో"),
+        (r"గాలికి\s*గాలి\s*పుట్టించారు", "హౌస్‌లో రచ్చ లేపారు"),
+        (r"ఫుల్\s*మీదకు\s*వచ్చి", "ఫుల్ ఫైర్ అయ్యి"),
+        (r"గుండెకాయ\s*లాగేసేలా\s*ఉన్నారు", "గేమ్ తిప్పేసేలా ఉన్నారు"),
+        (r"నేను\s*అర్థం\s*చేసుకోలేకపోయాను", "ఎవరికీ అర్థం కాలేదు"),
+        (r"\s+యొక్క\s+", " "),
+        (r"\s+మరియు\s+", " "),
     ]
     for pat, rep in replacements:
         text = re.sub(pat, rep, text, flags=re.IGNORECASE)
     # Strip orphan quotes at start of lines or sentences or before 'అని'
-    text = re.sub(r'^\s*["\'“”‘’`]+', '', text, flags=re.MULTILINE)
-    text = re.sub(r'(?<=[.!?\n])\s*["\'“”‘’`]+(?=\S)', ' ', text)
-    text = re.sub(r'["\'“”‘’`]+\s*(?=అని\b)', ' ', text)
+    # Merge micro-fragment newlines into clean continuous narration
+    text = re.sub(r"\n+", " ", text)
+    text = re.sub(r"[ \t]+", " ", text).strip()
 
     return text
 
@@ -230,7 +248,7 @@ def validate_and_heal_script(script: str, topic: str = "") -> str:
     cleaned = _sanitize_awkward_loanwords(script)
     try:
         from analytics.youtube_director import get_youtube_director
-        cleaned = get_youtube_director().sanitize_script_cliches(cleaned)
+        cleaned = get_youtube_director().scrub_cross_video_repetitions(cleaned, topic=topic)
     except Exception:
         pass
 
@@ -278,6 +296,13 @@ Return ONLY the healed Telugu script narration text."""
     cleaned = re.sub(r"నాగ్[\u200c\u200d]?గారి\s*(.*?)\s*రీప్లై\s*ఇచ్చాడు", r"నాగ్‌గారు \1 కౌంటర్ ఇచ్చారు", cleaned)
     cleaned = re.sub(r"నాగ్[\u200c\u200d]?గారి\s*(.*?)\s*రిప్లై\s*ఇచ్చాడు", r"నాగ్‌గారు \1 కౌంటర్ ఇచ్చారు", cleaned)
     cleaned = re.sub(r"నాగ్[\u200c\u200d]?గారి\s*(.*?)\s*ఇచ్చాడు", r"నాగ్‌గారు \1 ఇచ్చారు", cleaned)
+    # Normalize Telugu BB10 contestant spellings and respectful naming
+    try:
+        from data.bb10_contestants import normalize_bb10_telugu_names
+        cleaned = normalize_bb10_telugu_names(cleaned)
+    except Exception:
+        pass
+
     # Check and replace eliminated contestants and captaincy errors in Bigg Boss context
     try:
         from utils.season_guard import is_bigg_boss_topic
@@ -285,21 +310,22 @@ Return ONLY the healed Telugu script narration text."""
     except Exception:
         is_bb_check = False
     if is_bb_check or any(bb in cleaned for bb in ["బిగ్ బాస్", "బిగ్‌బాస్", "నామినేషన్", "హౌస్‌లో", "హౌస్ లో", "ఎలిమినేషన్", "క్యాప్టెన్", "కెప్టెన్"]):
-        # 1. Captaincy Guard: Week 11 captain is Potti Naresh. Temper Vamsi is NOT captain.
+        # 1. Captaincy Guard: Week 13 final captain is Debjani Modak (Week 11 was Naresh). Temper Vamsi is EVICTED.
+        target_cap_tel = "నరేష్" if "week 11" in (topic or "").lower() else "దేబ్జాని"
         if re.search(r"(?:టెంపర్\s*)?(?:వాంశీ|వంశీ)\s*(?:ఈ\s*వారం\s*)?(?:క్యాప్టెన్సీ|కెప్టెన్సీ)", cleaned):
             cleaned = re.sub(
                 r"(?:టెంపర్\s*)?(?:వాంశీ|వంశీ)\s*(?:ఈ\s*వారం\s*)?(?:క్యాప్టెన్సీ|కెప్టెన్సీ)",
-                "పొట్టి నరేష్ క్యాప్టెన్సీ",
+                f"{target_cap_tel} క్యాప్టెన్సీ",
                 cleaned
             )
-            print("⚡ [Script Guard] Corrected captaincy hallucination: Potti Naresh captaincy.")
+            print(f"⚡ [Script Guard] Corrected captaincy hallucination: {target_cap_tel} captaincy.")
         if re.search(r"(?:టెంపర్\s*)?(?:వాంశీ|వంశీ)\s*(?:ఈ\s*వారం\s*)?(?:క్యాప్టెన్|కెప్టెన్)(?!సీ)", cleaned):
             cleaned = re.sub(
                 r"(?:టెంపర్\s*)?(?:వాంశీ|వంశీ)\s*(?:ఈ\s*వారం\s*)?(?:క్యాప్టెన్|కెప్టెన్)(?!సీ)",
-                "పొట్టి నరేష్ ఈ వారం క్యాప్టెన్",
+                f"{target_cap_tel} ఈ వారం క్యాప్టెన్",
                 cleaned
             )
-            print("⚡ [Script Guard] Corrected captaincy hallucination: Potti Naresh is Week 11 captain (not Temper Vamsi).")
+            print(f"⚡ [Script Guard] Corrected captaincy hallucination: {target_cap_tel} is captain (Temper Vamsi is evicted).")
         # Fix awkward Telugu spelling of Vamsi
         cleaned = re.sub(r"(?<![\u0C00-\u0C7F])వాంశీ(?![\u0C00-\u0C7F])", "వంశీ", cleaned)
 
@@ -327,16 +353,23 @@ Return ONLY the healed Telugu script narration text."""
                 cleaned
             )
 
-        # 3. Eliminated contestants purge
+        # 3. Eliminated contestants purge (replace evicted names with active Week 13 housemates unless topic explicitly focuses on that evicted contestant)
         evicted_replacements = [
-            (r"(?<![\u0C00-\u0C7F])ఝాన్సీ(?:ని|తో|పై|కి|తోటి|ను)?(?![\u0C00-\u0C7F])", "వర్షిణి"),
-            (r"(?<![\u0C00-\u0C7F])రోహిత్(?:ని|తో|పై|కి|తోటి|ను)?(?![\u0C00-\u0C7F])", "సుధీర్ రెడ్డి"),
-            (r"(?<![\u0C00-\u0C7F])శాలిని(?:ని|తో|పై|కి|తోటి|ను)?(?![\u0C00-\u0C7F])", "దేబ్జాని"),
-            (r"(?<![\u0C00-\u0C7F])చరణ్(?:ని|తో|పై|కి|తోటి|ను)?(?![\u0C00-\u0C7F])", "త్రిగుణ్"),
-            (r"(?<![\u0C00-\u0C7F])చైత్ర(?:ని|తో|పై|కి|తోటి|ను)?(?![\u0C00-\u0C7F])", "శ్వేత"),
-            (r"(?<![\u0C00-\u0C7F])కృష్ణుడు(?:ని|తో|పై|కి|తోటి|ను)?(?![\u0C00-\u0C7F])", "ముకేష్"),
+            (r"(?<![\u0C00-\u0C7F])ఝాన్సీ(?:ని|తో|పై|కి|తోటి|ను)?(?![\u0C00-\u0C7F])", "దేబ్జాని", ("jhansi", "ఝాన్సీ")),
+            (r"(?<![\u0C00-\u0C7F])రోహిత్(?:ని|తో|పై|కి|తోటి|ను)?(?![\u0C00-\u0C7F])", "సుధీర్ రెడ్డి", ("rohit", "రోహిత్")),
+            (r"(?<![\u0C00-\u0C7F])శాలిని(?:ని|తో|పై|కి|తోటి|ను)?(?![\u0C00-\u0C7F])", "దేబ్జాని", ("shalini", "శాలిని")),
+            (r"(?<![\u0C00-\u0C7F])చరణ్(?:ని|తో|పై|కి|తోటి|ను)?(?![\u0C00-\u0C7F])", "త్రిగుణ్", ("charan", "చరణ్")),
+            (r"(?<![\u0C00-\u0C7F])చైత్ర(?:ని|తో|పై|కి|తోటి|ను)?(?![\u0C00-\u0C7F])", "రామకృష్ణ", ("chaithra", "చైత్ర")),
+            (r"(?<![\u0C00-\u0C7F])కృష్ణుడు(?:ని|తో|పై|కి|తోటి|ను)?(?![\u0C00-\u0C7F])", "ముకేష్", ("krishn", "కృష్ణుడు")),
+            (r"(?<![\u0C00-\u0C7F])టెంపర్\s*వంశీ(?:ని|తో|పై|కి|తోటి|ను)?(?![\u0C00-\u0C7F])", "ముకేష్ గౌడ", ("vamsi", "వంశీ")),
+            (r"(?<![\u0C00-\u0C7F])వంశీ(?:ని|తో|పై|కి|తోటి|ను)?(?![\u0C00-\u0C7F])", "ముకేష్", ("vamsi", "వంశీ")),
+            (r"(?<![\u0C00-\u0C7F])వర్షిణి(?:ని|తో|పై|కి|తోటి|ను)?(?![\u0C00-\u0C7F])", "దేబ్జాని", ("varshini", "వర్షిణి")),
+            (r"(?<![\u0C00-\u0C7F])శ్వేత(?:ని|తో|పై|కి|తోటి|ను)?(?![\u0C00-\u0C7F])", "శివ్", ("swetha", "శ్వేత")),
+            (r"(?<![\u0C00-\u0C7F])నీతు(?:ని|తో|పై|కి|తోటి|ను)?(?![\u0C00-\u0C7F])", "రామకృష్ణ", ("neethu", "నీతు")),
         ]
-        for pat, rep in evicted_replacements:
+        for pat, rep, topic_keys in evicted_replacements:
+            if any(k in topic_str for k in topic_keys):
+                continue
             if re.search(pat, cleaned):
                 cleaned = re.sub(pat, rep, cleaned)
                 print(f"⚡ [Script Guard] Replaced eliminated housemate match ({pat}) with active housemate ({rep}).")
@@ -427,7 +460,7 @@ def load_roast_examples(topic: str = "") -> str:
 
         selected = preferred if preferred else [e for e in all_examples if e.get("category") != "reality_tv"]
         lines = []
-        for item in selected[:6]:
+        for item in selected[:3]:
             lines.append(f"Flat: {item['flat']}\nRoast: {item['roast']}")
         return "\n\n".join(lines)
     except Exception:
@@ -443,9 +476,18 @@ def extract_topic_facts(topic: str, source_context: Optional[Dict] = None) -> Li
     is_bb = is_bigg_boss_topic(topic)
 
     context_text = ""
+    has_verified_sources = False
     if source_context and isinstance(source_context, dict) and source_context.get("articles"):
-        arts = source_context["articles"][:3]
-        context_text = "\n".join([f"- {a.get('title', '')}: {a.get('snippet', '')}" for a in arts])
+        arts = source_context["articles"][:4]
+        has_verified_sources = True
+        blocks = []
+        for a in arts:
+            hl = a.get("headline") or a.get("title") or ""
+            snip = a.get("snippet") or ""
+            body = (a.get("article_text") or "")[:1800].strip()
+            detail = body if len(body) > len(snip) else snip
+            blocks.append(f"- {hl}: {detail}".strip())
+        context_text = "\n".join(blocks)
 
     contestant_context = ""
     if is_bb:
@@ -453,33 +495,48 @@ def extract_topic_facts(topic: str, source_context: Optional[Dict] = None) -> Li
             from data.bb10_contestants import get_active_contestants_prompt_context
             contestant_context = f"\n{get_active_contestants_prompt_context()}\n"
         except Exception:
-            contestant_context = "\nActive Bigg Boss Telugu Housemates: Temper Vamsi, Thrigun (త్రిగుణ్), Aman Masud, Sudheer Reddy, Auto Ram Prasad, Potti Naresh (Captain), Debjani, Shiv, Mukesh Gowda, Varshini Sounderajan, Rama Krishna, Swetha, Neethu. Host: Akkineni Nagarjuna.\n"
+            contestant_context = "\nActive Bigg Boss Telugu Housemates (Week 13): Thrigun (త్రిగుణ్), Aman Masud, Sudheer Reddy, Auto Ram Prasad, Jabardasth Naresh, Debjani Modak (Final Captain), Shiv, Mukesh Gowda, Rama Krishna. Host: Akkineni Nagarjuna. Strictly Evicted (NOT inside house): Temper Vamsi, Varshini Sounderajan, Swetha Naidu, Neethu Natraj, Rohit, Shalini, Jhansi, Chaithra, Krishnudu, Srishti, Charan.\n"
 
     if is_bb:
+        bb_grounding_rule = (
+            "- STRICT SOURCE GROUNDING: Base every task, clash, and outcome STRICTLY on the Context articles above. "
+            "If a specific prop, weight (e.g. '30kg barbell'), rep count ('12 reps'), timer, or winner is NOT in Context, NEVER invent it!"
+            if has_verified_sources
+            else "- NO VERIFIED ARTICLES: Stick strictly to the general situation implied by the topic — NEVER invent specific task props, weights ('30kg barbell'), rep counts ('12 reps'), fake winners, or fake voting numbers!"
+        )
         prompt = f"""You are an entertainment comedy script writer for Bigg Boss Telugu.
-Extract 3 to 4 CONCRETE, COHESIVE story points forming ONE single narrative arc about this topic:
+Extract 3 to 4 CONCRETE, COHESIVE story points forming ONE single narrative arc strictly about THIS topic:
 Topic: {topic}
 {contestant_context}
 Context:
-{context_text or "Latest Bigg Boss Telugu house events, nominations, voting flips, and housemate conflicts"}
+{context_text or f"Focus directly on the exact event and names mentioned in: {topic}"}
 
 MANDATORY RULES:
-- Focus on ONE continuous narrative arc with active housemates:
-  Point 1: The Core Conflict / Clash: Which active housemates clashed (e.g. Potti Naresh, Temper Vamsi, Thrigun, Aman Masud, Sudheer Reddy, Mukesh Gowda) and what triggered the argument.
-  Point 2: The Overacting / Hypocrisy: How housemates overreacted, played safe games, or tried to cover up.
-  Point 3: The Reality Check / Stakes: What Nag's weekend reality check or the Week 11 voting danger zone means for them.
-- STRICT: Only name ACTIVE housemates. Current Captain is Potti Naresh (పొట్టి నరేష్). DO NOT name eliminated housemates (Rohit, Shalini, Jhansi, Chaithra, Krishnudu, Srishti, Charan were evicted).
-- STRICT: Ground statements in realistic house conflicts. DO NOT invent fake voting percentages or impossible events.
+{bb_grounding_rule}
+- Anchor EVERY point to what is explicitly verified in Context/Topic — DO NOT invent fake workout tasks, barbells, weights, reps, timers, or imaginary titles (like 'gold strongman').
+- Point 1: What actually happened according to the Context/Topic (no invented props or stats).
+- Point 2: Housemates' reactions, hypocrisy, or funny moments grounded in the verified event.
+- Point 3: The impact on nominations, voting stakes, or upcoming weekend anticipation.
+- STRICT: Only name ACTIVE housemates from the roster above. DO NOT name eliminated housemates.
+- STRICT: Do NOT invent fake voting percentages, fake scores, or impossible events.
+- RESPECTFUL NAMING: NEVER use 'పొట్టి నరేష్'. Always say 'నరేష్' or 'నరేష్ గారు'.
 Return ONLY a bulleted list of 3-4 cohesive story points in natural spoken Telugu script (తెలుగు లిపి). One per line."""
     else:
+        grounding_rule = (
+            "- STRICT SOURCE GROUNDING: Base every fact STRICTLY on the Context articles above. "
+            "Do NOT invent unverified numbers, dates, quotes, outcomes, or fictional events."
+            if has_verified_sources
+            else "- Ground all facts strictly in the topic prompt above. Do NOT invent fake numbers, dates, quotes, or unverified claims."
+        )
         prompt = f"""Extract 3-5 concrete, verified facts about this topic forming a cohesive narrative.
 Focus on specific names, numbers, prices, physical mechanisms, claims, quotes, or events that can be roasted or highlighted.
 Topic: {topic}
 Context:
-{context_text or "General knowledge about the topic"}
+{context_text or "No external articles supplied — stick strictly to what is explicitly stated in the topic."}
 
 MANDATORY RULES:
 - Ground all facts strictly in {topic}.
+{grounding_rule}
 - STRICTLY FORBIDDEN: This topic is NOT Bigg Boss or a reality show. Do NOT mention Bigg Boss, housemates, contestants, nominations, eliminations, Nagarjuna, or reality show drama.
 
 Return ONLY a bulleted list of 3-5 facts in English or Tanglish, one per line. No filler."""
@@ -496,10 +553,10 @@ Return ONLY a bulleted list of 3-5 facts in English or Tanglish, one per line. N
     # Fallback default facts anchored to real entities rather than generic filler
     if is_bb:
         return [
-            "డే 75-76 టికెట్ టు ఫినాలే ఏరీనా టాస్క్‌లో త్రిగుణ్ టీమ్ ప్లానింగ్, అమన్ మసూద్ దూకుడు గేమ్",
-            "టాస్క్ రూల్స్ విషయంలో గ్రూపిజం ఆరోపణలు ఎదుర్కొంటున్న ముకేష్ గౌడ దూకుడు నిర్ణయాలు",
-            "శ్వేత స్టోర్ రూమ్ గుంజీల పనిష్మెంట్, కెప్టెన్ పొట్టి నరేష్ బొమ్మ బాకు వార్నింగ్స్, వర్షిణి-దేబ్జాని నామినేషన్ల టెన్షన్",
-            "ఈ వీకెండ్‌లో నాగార్జునగారు ముకేష్ పక్షపాతానికి ఎలాంటి క్లాస్ పీకబోతున్నారో చూడాలనే ప్రేక్షకుల ఆసక్తి",
+            f"{topic} తాజా పరిణామాల్లో చోటుచేసుకున్న కీలక ఘట్టాలు మరియు హైలైట్స్",
+            f"{topic}లో హౌస్‌మేట్స్ మధ్య జరిగిన గేమ్ వ్యూహాలు మరియు తీవ్ర వాదనల విశ్లేషణ",
+            f"{topic} పరిణామాలపై బిగ్ బాస్ ప్రేక్షకులు వ్యక్తపరుస్తున్న ఆసక్తికరమైన స్పందనలు",
+            f"{topic} అనంతరం రాబోయే ఎపిసోడ్‌లలో జరగబోయే కీలక పరిణామాలు మరియు ఎలిమినేషన్ అంచనాలు",
         ]
     return [
         f"Verified core principles and physical mechanisms behind {topic}",
@@ -521,7 +578,7 @@ def generate_quirky_cta(topic: str, draft: str = "") -> str:
     is_bb = is_bigg_boss_topic(topic)
 
     if is_bb:
-        comment_rule = '- COMMENT TRIGGER QUESTION: Ask viewers a provocative, polarizing debate question that forces them to comment (e.g. "ఈ వారం బిగ్ బాస్ హౌస్‌లో అసలైన కవర్ డ్రైవర్ ఎవరు? మీ అభిప్రాయం ఏమిటో కింద కామెంట్ చేయండి!").'
+        comment_rule = '- COMMENT TRIGGER QUESTION: Ask viewers a provocative, polarizing debate question that forces them to comment (e.g. "ఈ వారం నామినేషన్లలో మీ సపోర్ట్ ఎవరికి? ఎవరు ఎలిమినేట్ అవుతారో కింద కామెంట్ చేయండి!").'
     else:
         comment_rule = f'- COMMENT TRIGGER QUESTION: Ask viewers a provocative, polarizing opinion or prediction specifically about {topic} (e.g. "దీనిపై మీ ఒపీనియన్ ఏంటో కామెంట్ చేయండి!"). STRICTLY DO NOT mention Bigg Boss, elimination, or reality show housemates.'
 
@@ -551,9 +608,9 @@ RULES:
     # Resilient curated topic fallbacks with high-engagement comment triggers
     t_low = topic.lower()
     if is_bb:
-        return "ఈ వారం బిగ్ బాస్ హౌస్‌లో అసలైన కవర్ డ్రైవర్ ఎవరు? మీ అభిప్రాయం కింద కామెంట్ చేయండి! మరిన్ని ఇంట్రెస్టింగ్ అప్‌డేట్స్ కోసం లైక్, షేర్, సబ్‌స్క్రైబ్ చేసుకోండి!"
+        return "ఈ వారం నామినేషన్లలో మీ సపోర్ట్ ఎవరికి? ఎవరు ఎలిమినేట్ అవుతారో కింద కామెంట్ చేయండి! మరిన్ని లేటెస్ట్ అప్‌డేట్స్ కోసం లైక్, షేర్, సబ్‌స్క్రైబ్ చేసుకోండి!"
     elif any(k in t_low for k in ["movie", "cinema", "film", "teaser", "trailer", "box office"]):
-        return "ఈ సినిమాపై మీ అభిప్రాయాన్ని కామెంట్లో చెప్పండి! జెన్యూన్ సినిమా రివ్యూల కోసం లైక్, షేర్, సబ్‌స్క్రైబ్ చేసుకోండి బాస్!"
+        return "ఈ సినిమాపై మీ అభిప్రాయాన్ని కామెంట్లో చెప్పండి! జెన్యూన్ సినిమా రివ్యూల కోసం లైక్, షేర్, సబ్‌స్క్రైబ్ చేసుకోండి!"
     elif any(k in t_low for k in ["phone", "apple", "samsung", "tech", "5g", "camera", "ultra", "pro", "gta", "xbox", "game", "code"]):
         return "దీనిపై మీ ఒపీనియన్ ఏంటో కామెంట్ చేయండి! క్రేజీ టెక్ అప్‌డేట్స్ కోసం లైక్, షేర్, సబ్‌స్క్రైబ్ చేసుకోండి!"
     else:
@@ -566,14 +623,7 @@ RULES:
 def generate_roast_draft(topic: str, facts: List[str], target_duration_sec: int = 38) -> str:
     """Generates initial roast script draft anchored to facts, calibrated to target duration."""
     examples_str = load_roast_examples(topic=topic)
-    golden_script = load_golden_full_script(topic=topic)
-    golden_section = f"""
-============================================================
-🌟 GOLDEN BENCHMARK TELUGU CREATOR SCRIPT (FOLLOW THIS EXACT VIBE, FLOW & QUALITY):
-============================================================
-"{golden_script}"
-============================================================
-""" if golden_script else ""
+    golden_section = ""
 
     if target_duration_sec <= 44:
         word_target = "70-88 words (for a crisp, high-retention 30-40s Short)"
@@ -589,33 +639,29 @@ def generate_roast_draft(topic: str, facts: List[str], target_duration_sec: int 
     from utils.season_guard import is_bigg_boss_topic
     is_bb = is_bigg_boss_topic(topic)
     if is_bb:
-        struct_text = """Structure:
+        struct_text = f"""Structure:
 - Hook (0-3s): SAVAGE HIGH-VOLTAGE OBSERVATIONAL HOOK (0.0s START):
   * STRICTLY FORBIDDEN: NEVER open with flat questions like "నిన్న రాత్రి జరిగిన ఎపిసోడ్ చూశారా", "అసలు ఏం జరిగిందో తెలుసా", or flat greetings.
-  * MANDATORY: Open directly with a hilarious disbelief reality-check or witty hyperbole that shocks the viewer!
-    Example: "బిగ్ బాస్ 10 హౌస్‌లో కంటెస్టెంట్ ముకేష్ గౌడ చేసిన రచ్చతో సీన్ మొత్తం రివర్స్ అయిపోయింది బాస్!"
+  * MANDATORY: Open directly with a hilarious disbelief reality-check or witty hyperbole about {topic} that shocks the viewer!
 - Beat 1 & 2 (DRAMATIC OVERACTION SATIRE):
-  * Describe the concrete arena task drama using vivid comedic hyperbole and contestant antics.
-    Example: "రూల్స్ పక్కన పెట్టి ముకేష్ గౌడ తన గ్రూప్‌కే సపోర్ట్ చేస్తూ ఇతర కంటెస్టెంట్లకు చుక్కలు చూపించాడు!"
+  * Satirize the concrete events of {topic} using vivid comedic observations, active housemate reactions, and contrasting gameplay.
 - Beat 3 (COVERING & REACTIONS):
-  * Roast the gameplay, physical arena fights, and punishments.
-    Example: "మరోపక్క త్రిగుణ్ తెలివైన గేమ్ ప్లాన్‌తో అమన్ మసూద్ టాస్క్‌లో దుమ్మురేపితే, శ్వేత స్టోర్ రూమ్‌లో గుంజీలు తీస్తూ కెప్టెన్ పొట్టి నరేష్ బొమ్మ బాకు పట్టుకుని వార్నింగ్ ఇవ్వడం చూస్తే నవ్వు ఆపుకోవడం ఎవరి వల్లా కాలేదు!"
-- Beat 4 / Ending: Upcoming Weekend reality check or voting stakes.
-  * Note: The weekend episode has NOT aired yet. Frame Host Nagarjuna as UPCOMING EXPECTATION.
-    Example: "మరి ఈ వీకెండ్‌లో నాగార్జునగారు వచ్చి ముకేష్ పక్షపాతానికి ఎలాంటి క్లాస్ పీకబోతున్నారో చూడాలి బాస్!"
+  * Roast the gameplay, arena clashes, excuses, or unexpected reactions of active housemates in {topic}.
+- Beat 4 / Ending: Upcoming Weekend reality check or voting stakes:
+  * Note: Weekend episodes air on Saturday/Sunday. Frame Host Nagarjuna respectfully in plural ('నాగ్‌గారు', 'కౌంటర్ ఇస్తారో').
 - Comment Trigger & CTA (Final Beat):
-  * End with a provocative, polarizing debate question followed by creator లైక్, షేర్, సబ్‌స్క్రైబ్.
-    Example: "మరి ముకేష్ గేమ్ స్ట్రాటజీ సక్సెస్ అయిందా? కింద కామెంట్ చేయండి! మరిన్ని ఇంట్రెస్టింగ్ అప్‌డేట్స్ కోసం లైక్ కొట్టి, ఇప్పుడే సబ్‌స్క్రైబ్ చేసుకోండి!" """
+  * End with a provocative, polarizing debate question specifically about {topic} followed by creator లైక్, షేర్, సబ్‌స్క్రైబ్."""
         try:
             from data.bb10_contestants import get_active_contestants_prompt_context
             bb_constraint = get_active_contestants_prompt_context()
         except Exception:
-            bb_constraint = """BIGG BOSS TELUGU 10 ROSTER RULES:
-- CURRENT CAPTAIN: Potti Naresh (పొట్టి నరేష్). CRITICAL: Potti Naresh is the sole current Captain of the house. Temper Vamsi is NOT the captain!
-- ACTIVE HOUSEMATES: Potti Naresh (Captain), Temper Vamsi, Thrigun (Trigun / త్రిగుణ్), Aman Masud, Sudheer Reddy (Sudheer), Auto Ram Prasad, Debjani Modak, Shiv, Mukesh Gowda, Varshini Sounderajan, Rama Krishna, Swetha, Neethu Natraj.
+            bb_constraint = """BIGG BOSS TELUGU 10 ROSTER RULES (WEEK 13):
+- CURRENT FINAL CAPTAIN: Debjani Modak (దేబ్జాని). Temper Vamsi is EVICTED and is NOT inside the house!
+- ACTIVE HOUSEMATES ONLY: Thrigun (Trigun / త్రిగుణ్), Aman Masud, Sudheer Reddy (Sudheer), Auto Ram Prasad, Jabardasth Naresh, Debjani Modak (Final Captain), Shiv, Mukesh Gowda, Rama Krishna.
+- RESPECTFUL NAMING: NEVER use the moniker 'పొట్టి నరేష్' (Potti Naresh). ALWAYS respectfully refer to him as 'నరేష్' (Naresh) or 'నరేష్ గారు' or 'జబర్దస్త్ నరేష్'.
 - HOST: Akkineni Nagarjuna (గౌరవంగా 'నాగ్‌గారు' అని సంబోధించాలి).
-- THIS WEEK REALITY: Week 11 nomination clashes, voting trends, and Ticket to Finale race are underway. There IS an active elimination race this week (DO NOT claim 'no elimination this week'!).
-- ELIMINATED CONTESTANTS: Rohit Patnam, Shalini Patel, Gundeboina Jhansi, Chaithra Rai, Krishna Alluri, Srishti Vyakaranam, Charan Mahadev, Mithilesh Reddy."""
+- THIS WEEK REALITY: Week 13 Ticket to Finale race and final eviction nominations are underway.
+- ELIMINATED CONTESTANTS (NEVER treat as active): Temper Vamsi, Varshini Sounderajan, Swetha Naidu, Neethu Natraj, Rohit Patnam, Shalini Patel, Gundeboina Jhansi, Chaithra Rai, Krishna Alluri, Srishti Vyakaranam, Charan Mahadev, Mithilesh Reddy."""
         loanword_samples = "'బిగ్ బాస్', 'మైండ్ బ్లాంక్', 'సీన్ కట్', 'పీఆర్ స్ట్రాటజీ', 'టీఆర్పీ రేటింగ్స్', 'సీక్రెట్ రూమ్', 'ఎలిమినేషన్', 'ఓటింగ్', 'కెప్టెన్'"
     else:
         struct_text = f"""Structure:
@@ -636,16 +682,15 @@ def generate_roast_draft(topic: str, facts: List[str], target_duration_sec: int 
 
     prompt = f"""{ROAST_PERSONA_PROMPT}
 
-{golden_section}
-
 Examples of good roast lines:
 {examples_str}
 
 Topic: {topic}
 Target Duration: {target_duration_sec} seconds
 Target Word Count: STRICTLY {word_target} ({beats_count})
-Anchored Story Beats to Cover:
+Anchored Story Beats to Cover (STRICT GROUND TRUTH — DO NOT INVENT FAKE FACTS OUTSIDE THESE):
 {chr(10).join(f"- {fact}" for fact in facts)}
+- ZERO HALLUCINATION MANDATE: Add sarcastic comedy/commentary AROUND these verified facts only. NEVER invent fake statistics, fake task weights/reps (e.g. NO '30kg barbell', NO '12 reps'), fake titles, fake quotes, or events that did not happen in the topic/context above.
 
 {struct_text}
 
@@ -656,10 +701,16 @@ CRITICAL SCRIPT & FLOW RULES:
   * Divide the script into {beats_count} (each beat on a separate line with 10-14 words).
   * This guarantees rapid, dynamic visual transitions (cuts every 4-6 seconds) instead of frozen static visuals.
   * Tell ONE cohesive story from start to finish (Hook -> Conflict -> Hilarious Roast -> Reality Check -> Polarizing Question + CTA).
+- ZERO-FLUFF INFORMATION DENSITY (MANDATORY SUBSTANCE RULE):
+  * Every single beat MUST deliver concrete, real information from the news/facts above (who got eliminated in which week, how many days, who won which task/position, Top 5 lineup, exact twist or audience debate) — NOT hollow hype!
+  * STRICTLY FORBIDDEN empty filler phrases: NEVER write vague fluff like 'అందరి ఆశలు గాలిలో కలిపేసాడు', 'దిక్కులు చూడక తప్పదు', 'సమీకరణాలు పూర్తిగా మారిపోయాయి', 'వెయ్యి కళ్లు చాలవు', 'వ్యూహాలు అన్నీ అట్టర్ ఫ్లాప్', or 'ఆట మరింత వేడెక్కింది' without stating the actual concrete event!
+  * Ask yourself before every sentence: "Does this give the viewer real info/insight?" If not, replace it with a real fact + sharp wit.
+- STRICT BAN ON REPETITIVE CLICHÉS & PREVIOUSLY USED DIALOGUES:
+  * NEVER reuse overused stale phrases like 'ఫ్యూజులు ఎగిరిపోయాయి', 'గాలి తీసేశాడు', 'చూశారా బాస్', 'వాతావరణం భగ్గుమంది', 'సీన్ కట్ చేస్తే', 'ముసుగులు తీస్తుంటే', 'కాలర్ ఎగరేశారు'.
+  * Every single sentence must be fresh, unique, and strictly anchored to the specific events of {topic}.
 - STRICT PROHIBITION ON ALIEN TRANSLITERATIONS: NEVER phonetically transliterate obscure English words into Telugu (e.g. NEVER write 'సింకోఫాంట్', 'స్పానియెనిటీ', 'పారాడైమ్', 'మానిప్యులేషన్', 'నాన్‌ఆఫ్', 'సటోర్ రూమ్', 'జాతి గుండెలు'). ALWAYS use natural Telugu colloquial idioms that real Telugu people speak (e.g. use 'భజన బ్యాచ్' instead of sycophant; use 'సొంత గేమ్' instead of spontaneity; use 'స్టోర్ రూమ్' instead of 'సటోర్ రూమ్'; use 'డిస్క్వాలిఫై' instead of 'నాన్‌ఆఫ్').
-- Punctuation-Driven Cadence: Use commas (,), dashes (—), and ellipsis (...) inside sentences for natural breath pauses and comedic timing.
+- Punctuation-Driven Cadence: Use commas (,) and exclamation marks (!) inside sentences. NEVER use ellipsis (...), which causes robotic silence halts in TTS!
 - 100% Telugu Script for All Loanwords: NEVER write English alphabet letters (write 'బిగ్ బాస్', 'మైండ్ బ్లాంక్', 'సీన్ కట్', 'పీఆర్', NOT English letters).
-- Natural Spoken Expressions: Include real creator conversational words ('అసలు...', 'చూశారా బాస్!', 'అబ్బో!', 'సీన్ కట్ చేస్తే...', 'ఫ్యూజులు ఎగిరిపోయాయి', 'గాలి తీసేశాడు').
 - Return ONLY the spoken narration text."""
 
     raw_script = generate_text_cascade(prompt, step_name="roast_draft", per_provider_timeout=18.0)
@@ -693,8 +744,8 @@ Take this roast draft and punch it up with Grok-style witty sarcasm:
 1. Make setups short (under 8 words per setup).
 2. Move the funniest punchline words to the VERY END of each sentence so the laugh hits at the visual cut.
 3. Delete any flat explanatory sentences, but preserve the comedic flow.
-4. Keep the factual points and observations intact.
-5. CADENCE & 100% TELUGU SCRIPT: Use commas, dashes (—), and ellipsis (...) for punctuation-driven cadence and natural breath pauses. Write 100% in native Telugu script (తెలుగు లిపి). NEVER use English letters for loanwords (write 'ట్విస్ట్', 'మైండ్ బ్లాంక్', 'సీన్ కట్', 'పీఆర్', NOT 'Twist', 'Mind blank'). Keep conversational expressions ('అసలు...', 'చూశారా!', 'నెక్స్ట్ లెవెల్ అండి బాబు...').
+4. Keep ONLY the factual points and observations intact — NEVER invent new unverified task weights, reps (no '30kg', no '12 reps'), fake winners, or fabricated details not in Original Draft / Anchored Facts.
+5. CADENCE & 100% TELUGU SCRIPT: Use commas (,) and exclamation marks (!) for natural breath pauses and punchy YouTuber rhythm. NEVER use ellipsis (...). Write 100% in native Telugu script (తెలుగు లిపి). NEVER use English letters for loanwords (write 'ట్విస్ట్', 'సీన్ కట్', 'పీఆర్', NOT 'Twist', 'Scene cut'). Every sentence must deliver real topic substance or a fresh angle — NEVER repeat stale clichés like 'నెక్స్ట్ లెవెల్ అండి బాబు!' or 'మైండ్ బ్లాంక్'.
 6. CRITICAL LENGTH RULE: {length_rule}
 
 Original Draft:
@@ -717,10 +768,15 @@ Return ONLY the punched-up Telugu script (తెలుగు లిపి) narra
         words_c = len(cleaned.split())
         words_d = len(draft.split())
 
+        # Guard against punch-up introducing machine-translated gibberish or first-person filler
+        bad_markers = ("ఇంగ్రిడియంస్", "హౌస్ మాట్స్", "అర్థం చేసుకోలేకపోయాను", "ఓపెన్ట్‌యూట్", "డబుల్-ఎడ్జ్డ్", "మైక్రో‌కాస్మిక్")
+        if any(m in cleaned for m in bad_markers) and not any(m in draft for m in bad_markers):
+            return _sanitize_awkward_loanwords(draft)
+
         if words_c >= min_keep:
             return cleaned
         elif words_d >= min_keep:
-            return draft
+            return _sanitize_awkward_loanwords(draft)
         return cleaned or draft
     except Exception as e:
         print(f"⚠️ Punch-up notice: {e}")
@@ -740,11 +796,16 @@ def calibrate_script_before_execution(
     Validates and auto-calibrates script length and CTA BEFORE voice/image synthesis.
     Eliminates downstream Gate A / Gate B / Gate C failures with 0% risk of wasted render time.
     """
+    word_count = len((script or "").split())
     if target_duration_sec <= 44:
         min_required = 65
         max_allowed = 90
+    elif target_duration_sec <= 54:
+        # Strictly calibrated for 48 to 54s golden retention window (< 55s ceiling)
+        min_required = 100
+        max_allowed = 114
     elif target_duration_sec <= 75:
-        # Strictly calibrated for 45 to 70s duration (nominal 60s)
+        # Strictly calibrated for 60 to 75s duration (nominal 60s)
         min_required = 115
         max_allowed = 145
     else:
@@ -808,42 +869,88 @@ Return ONLY the expanded spoken narration in native Telugu script (తెలు�
     words = script.split()
     if len(words) < min_required:
         missing = min_required - len(words)
-        print(f"⚡ Applying deterministic comedic elaboration (+{missing} words needed)...")
         from utils.season_guard import is_bigg_boss_topic
         is_bb_exp = is_bigg_boss_topic(topic)
         t_low = (topic or "").lower()
 
+        # Check against recent history in dialogue_ledger.json to prevent cross-video repetition
+        try:
+            from analytics.youtube_director import get_youtube_director
+            director = get_youtube_director()
+            past_sents = set()
+            for h in director._read_ledger().get("history", [])[-25:]:
+                for s in h.get("sentences", []):
+                    past_sents.add(re.sub(r'[\s,.!?।—"\'“”‘’`]+', '', s).strip())
+        except Exception:
+            past_sents = set()
+
+        import hashlib
+        topic_hash = int(hashlib.md5(f"{topic}_{len(script)}".encode()).hexdigest(), 16)
+
+        # Ensure Telugu-only anchor for expansion blocks (Never inject full raw headline!)
+        try:
+            from utils.transliterate_telugu import ensure_telugu_script
+            telugu_topic = ensure_telugu_script(topic)
+            telugu_topic = re.sub(r'[a-zA-Z]+', '', telugu_topic).strip()
+            telugu_topic = re.sub(r'\s+', ' ', telugu_topic).strip()
+            # Clean headline prefixes & punctuation
+            clean_anchor = re.sub(r"^బిగ్\s*బాస్(?:\s*\d+)?\s*[\:\-]\s*", "", telugu_topic)
+            clean_anchor = re.split(r"[\:\.\-\,\'\"\…\n]", clean_anchor)[0].strip()
+            words = clean_anchor.split()
+            if len(words) > 3:
+                clean_anchor = " ".join(words[:2])
+        except Exception:
+            clean_anchor = ""
+
+        topic_anchor = clean_anchor if (clean_anchor and len(clean_anchor) > 3) else ("బిగ్ బాస్ హౌస్‌లో" if is_bb_exp else "ఈ అంశం")
+
         if is_bb_exp:
-            roast_blocks = [
-                "అసలు హౌస్‌లో జరుగుతున్న ఈ గేమ్ స్ట్రాటజీ చూస్తుంటే ఆడియన్స్‌కి నవ్వాలో ఏడ్వాలో అర్థం కావడం లేదు.",
-                "కెమెరాలు ఉన్నాయని తెలిసి కూడా చేసే ఈ హై ఓవరాక్షన్ చూసి అందరి మైండ్ బ్లాంక్ అయిపోతోంది.",
-                "నామినేషన్లలో ఇంత పచ్చిగా డ్రామాలు ఆడుతూ సేఫ్ గేమ్ ప్లాన్ చేయడం వీళ్ళకే చెల్లింది.",
-                "మొత్తానికి ఈ వీక్ ఎలిమినేషన్ ఎవరు అవుతారో చూడాలి కానీ, ఇదంతా ప్యూర్ టిఆర్పీ స్టంట్ తప్ప మరొకటి కాదు.",
+            candidate_pool = [
+                f"{topic_anchor} చోటుచేసుకున్న ఈ కీలక పరిణామాలు మొత్తం గేమ్ గమనాన్ని సరికొత్త మలుపు తిప్పుతున్నాయి.",
+                f"హౌస్‌మేట్స్ మధ్య రోజురోజుకూ పెరుగుతున్న వ్యూహాత్మక పోటీ ఆడియన్స్‌కి సరికొత్త వినోదాన్ని పంచుతోంది.",
+                f"టాస్కుల్లో గెలవడానికి కంటెస్టెంట్స్ వేస్తున్న సరికొత్త ఎత్తుగడలు సోషల్ మీడియాలో కూడా పెద్ద ఎత్తున చర్చనీయాంశంగా మారాయి.",
+                f"సేఫ్ గేమ్ కాకుండా సొంత స్ట్రాటజీతో ఆడే వాళ్లకే ప్రేక్షకుల నుంచి పూర్తి స్థాయిలో ఓటింగ్ లభిస్తోంది.",
+                f"రాబోయే ఎపిసోడ్‌లలో ఈ పరిణామాలు ఇంకెన్ని ఆసక్తికరమైన మలుపులు తిరుగుతాయో చూడటం మరింత ఉత్కంఠగా మారింది.",
+                f"ఫినాలే రేస్ దగ్గరపడుతున్న కొద్దీ హౌస్‌లో ప్రతి ఒక్కరూ తమదైన శైలిలో ఆటను పీక్స్‌కి తీసుకెళ్లే ప్రయత్నం చేస్తున్నారు.",
+                f"ఓటింగ్ సమీకరణాలు ఎప్పటికప్పుడు తారుమారవుతుండటంతో ఎవరు సేఫ్ అవుతారో ఊహించడం కూడా కష్టంగా మారింది.",
             ]
         elif any(k in t_low for k in ["tech", "ai", "phone", "iphone", "apple", "samsung", "gadget", "software", "google"]):
-            roast_blocks = [
-                "టెక్నాలజీ రంగంలో ఇలాంటి క్రేజీ డెవలప్‌మెంట్స్ చూస్తుంటే భవిష్యత్తు ఎలా ఉండబోతోందో అర్థం చేసుకోవచ్చు.",
-                "కొత్త ఫీచర్లు వినడానికి చాలా బాగున్నా, నిజ జీవితంలో యూజర్లకి ఎంతవరకు ఉపయోగపడతాయో వేచి చూడాలి.",
-                "ఈ రేంజ్ టెక్ వార్ చూస్తుంటే రాబోయే రోజుల్లో మార్కెట్లో కాంపిటీషన్ నెక్స్ట్ లెవెల్ ఉండబోతోంది.",
+            candidate_pool = [
+                f"{topic_anchor} సంబంధిత సరికొత్త ఫీచర్లు యూజర్లలో భారీ అంచనాలను రేకెత్తిస్తున్నాయి.",
+                f"టెక్ పరిశ్రమలో పోటీ తీవ్రతరమవుతున్న వేళ ఈ అంశంపై నిపుణులు ప్రత్యేక దృష్టి సారించారు.",
+                f"వినియోగదారుల అవసరాలకు తగినట్లుగా తీసుకొస్తున్న ఈ మార్పులు మార్కెట్లో కొత్త ఒరవడిని సృష్టిస్తున్నాయి.",
+                f"రాబోయే తరంలో ఈ టెక్నాలజీ ఎలాంటి విప్లవాత్మక మార్పులు తీసుకొస్తుందో వేచి చూడాలి.",
             ]
         elif any(k in t_low for k in ["movie", "cinema", "film", "teaser", "trailer", "tollywood"]):
-            roast_blocks = [
-                "టాలీవుడ్ సినిమా ఇండస్ట్రీలో ఇలాంటి సర్ప్రైజ్‌లు ఎప్పుడూ ఆడియన్స్‌ని విపరీతంగా ఆకట్టుకుంటూనే ఉంటాయి.",
-                "హైప్ పెంచడంలో మూవీ టీమ్ సక్సెస్ అయినా, థియేటర్లలో అసలు రిజల్ట్ ఎలా ఉంటుందో వేచి చూడాల్సిందే.",
-                "ఈ క్రేజీ కాంబినేషన్ బాక్సాఫీస్ దగ్గర ఎలాంటి రికార్డులు సృష్టిస్తుందో చూడటం చాలా ఆసక్తికరంగా మారింది.",
+            candidate_pool = [
+                f"{topic_anchor} చుట్టూ జరుగుతున్న చర్చలు సినీ ప్రియుల్లో మరింత ఆసక్తిని పెంచుతున్నాయి.",
+                f"ప్రేక్షకుల అంచనాలకు ఏమాత్రం తగ్గకుండా రూపొందిస్తున్న ఈ ప్రాజెక్ట్ బాక్సాఫీస్ వద్ద రికార్డులు సృష్టించే అవకాశం ఉంది.",
+                f"భారీ తారాగణంతో వస్తున్న ఈ వినూత్న ప్రయత్నం ప్రస్తుతం సోషల్ మీడియాలో సెన్సేషన్ సృష్టిస్తోంది.",
+                f"సినిమా విడుదలకు సమయం దగ్గరపడుతున్న కొద్దీ ప్రమోషన్స్ సరికొత్త స్థాయికి చేరుకుంటున్నాయి.",
             ]
         else:
-            roast_blocks = [
-                "ఇలాంటి ఆసక్తికరమైన విషయాలు విన్నప్పుడు ఎవరికైనా ఆశ్చర్యం కలగడం చాలా సహజం.",
-                "మనం ఊహించిన దానికంటే నిజాలు చాలా భిన్నంగా, ఆలోచింపజేసేలా ఉంటాయి.",
-                "ఈ అంశంపై మీ ఆలోచనలు, నిజాలు ఏంటో కామెంట్లలో పంచుకోవడం మర్చిపోకండి.",
+            candidate_pool = [
+                f"{topic_anchor}పై ప్రస్తుతం జరుగుతున్న విశ్లేషణలు సరికొత్త వాస్తవాలను వెలుగులోకి తెస్తున్నాయి.",
+                f"ప్రజల్లో దీనిపై ఉన్న ఆసక్తిని బట్టి చూస్తే ఇది మరింత ప్రాధాన్యతను సంతరించుకోనుంది.",
+                f"అభిప్రాయాలు భిన్నంగా వ్యక్తమవుతున్నప్పటికీ దీని ప్రభావం విస్తృతంగా ఉంటుందని అర్థమవుతోంది.",
+                f"భవిష్యత్తులో ఈ పరిణామాలు ఏ దిశగా సాగుతాయో నిశితంగా గమనించాల్సి ఉంది.",
             ]
+
+        # Rotate candidate pool by topic_hash to ensure dynamic non-deterministic distribution
+        rot_idx = topic_hash % len(candidate_pool)
+        rotated_pool = candidate_pool[rot_idx:] + candidate_pool[:rot_idx]
 
         added = []
         curr_w = len(words)
-        for block in roast_blocks:
+        for block in rotated_pool:
             if curr_w >= min_required:
                 break
+            block_norm = re.sub(r'[\s,.!?।—"\'“”‘’`]+', '', block).strip()
+            # Strict cross-video ledger check: NEVER reuse sentences from recent runs!
+            if any(block_norm == p or (len(block_norm) > 15 and block_norm in p) for p in past_sents):
+                continue
+            if block_norm in re.sub(r'[\s,.!?।—"\'“”‘’`]+', '', script):
+                continue
             added.append(block)
             curr_w += len(block.split())
         if added:
@@ -991,7 +1098,7 @@ def markup_roast_delivery(script: Union[str, List[Any]], topic: str = "") -> Lis
             parts = [p.strip() for p in re.split(r"[,;]+", str(script)) if len(p.strip()) > 15]
             if len(parts) >= 4:
                 merged_beats = parts
-            else:
+            elif not merged_beats:
                 merged_beats = [str(script)]
 
     # Clean up quotation marks, whitespace, and orphan quotes from each beat
@@ -1043,21 +1150,21 @@ def markup_roast_delivery(script: Union[str, List[Any]], topic: str = "") -> Lis
             sfx = None
         elif idx == total_beats - 1 or "?" in sentence or "ఏంటంటే" in sentence:
             emotion = "dramatic_question"
-            pause_ms = 400
+            pause_ms = 120
             sfx = "ding" if sfx_assigned < 3 else None
         elif any(k in sentence for k in ["అంట", "చూస్తే", "బాస్", "ఓవర్", "డ్రామా", "యాక్టింగ్"]):
             emotion = "mock"
-            pause_ms = 350
+            pause_ms = 120
             if sfx_assigned < 3 and idx % 2 == 1:
                 sfx = "record_scratch"
         elif idx % 2 == 0:
             emotion = "hype"
-            pause_ms = 450
+            pause_ms = 450 if (idx in (2, 4) or idx == total_beats // 2 or total_beats <= 5) else 150
             if sfx_assigned < 3 and idx in (2, 4):
                 sfx = "rimshot"
         else:
             emotion = "deadpan"
-            pause_ms = 300
+            pause_ms = 100
             sfx = None
 
         if sfx:
@@ -1136,15 +1243,37 @@ def generate_roast_package(
     topic: str,
     source_context: Optional[Dict] = None,
     target_duration_sec: int = 38,
+    revision_feedback: str = "",
 ) -> Dict[str, Any]:
     """Complete multi-pass roast generator orchestrating passes 1 through 7."""
     print("=" * 70)
     print(f"🔥 [Roast Engine] Generating Sarcastic Comedy Script for: '{topic}'")
     print(f"⏱️ Target Duration: {target_duration_sec}s (Grok / 301 Diaries Style)")
+    if revision_feedback:
+        print("🛠️ [Roast Engine] Revision mode active: applying AI Review corrections.")
     print("=" * 70)
 
     facts = extract_topic_facts(topic, source_context=source_context)
     print(f"✅ Extracted {len(facts)} anchored facts.")
+
+    source_grounding_snippet = ""
+    if isinstance(source_context, dict) and source_context.get("articles"):
+        snippets = []
+        for art in source_context["articles"][:3]:
+            hl = art.get("headline") or art.get("title") or ""
+            body = (art.get("article_text") or art.get("snippet") or "")[:1200].strip()
+            if hl or body:
+                snippets.append(f"- {hl}: {body}")
+        if snippets:
+            source_grounding_snippet = (
+                "\nVERIFIED ARTICLE SOURCE GROUND TRUTH (BUILD SCRIPT DIRECTLY FROM THESE REAL ARTICLE DETAILS, QUOTES & CLASHES — NO GENERIC FILLER):\n"
+                + "\n".join(snippets)
+                + "\n"
+            )
+
+    revision_directive = ""
+    if revision_feedback and str(revision_feedback).strip():
+        revision_directive = f"\n🚨 MANDATORY SELF-HEALING CORRECTIONS (REMOVE EVERY DEFECT BELOW):\n{str(revision_feedback).strip()[:900]}\n"
 
     t_start = time.time()
     MAX_ROAST_BUDGET = 40.0  # Cap total roast engine generation to 40 seconds
@@ -1152,14 +1281,7 @@ def generate_roast_package(
     print("🔥 [Roast Engine] Generating 3 distinct script versions across personas...")
     from agents.script_agent import SCRIPT_PERSONAS, judge_and_select_best_script
 
-    golden_script = load_golden_full_script(topic=topic)
-    golden_section = f"""
-============================================================
-🌟 GOLDEN BENCHMARK TELUGU CREATOR SCRIPT (FOLLOW THIS EXACT VIBE, FLOW & QUALITY):
-============================================================
-"{golden_script}"
-============================================================
-""" if golden_script else ""
+    golden_section = ""
 
     try:
         from analytics.youtube_director import get_youtube_director
@@ -1181,18 +1303,25 @@ def generate_roast_package(
 
     examples_str = load_roast_examples(topic=topic)
 
-    word_target = "75-90 words (for a crisp, high-retention 35s Short)" if target_duration_sec <= 50 else "140-170 words"
-    beats_count = "4-5 punchy beats" if target_duration_sec <= 50 else "7-9 punchy beats"
+    if target_duration_sec <= 44:
+        word_target = "62-78 words (for a crisp, high-retention 35-42s Short)"
+        beats_count = "4-5 punchy beats"
+    elif target_duration_sec <= 55:
+        word_target = "85-102 words (for a 48-52s Short)"
+        beats_count = "5-6 punchy beats"
+    else:
+        word_target = "130-165 words"
+        beats_count = "7-9 punchy beats"
 
     candidates = []
     from utils.season_guard import is_bigg_boss_topic
     is_bb_pkg = is_bigg_boss_topic(topic)
     if is_bb_pkg:
         struct_candidate = f"""Structure:
-- Hook (0-3s): Fresh high-curiosity reveal matching style '{fresh_directive["archetype_name"]}': (e.g. "{fresh_hook_sample}")
-- Beat 1 & 2: The concrete event/clash mentioning active housemates + sharp comedic contrast. (e.g. "టాస్క్‌లో అమన్ మసూద్ దూకుడు చూపిస్తే, ముకేష్ గౌడ తన గ్రూప్ గేమ్‌తో ఇతర హౌస్‌మేట్స్‌ని కూడా ఆశ్చర్యంలో ముంచెత్తాడు!")
-- Beat 3: The escalation/reactions of housemates or upcoming Host Nagarjuna grilling. (e.g. "ఈ వీకెండ్ వేదికపై నాగార్జునగారు వచ్చి ముకేష్ గ్రూపిజంకి ఎలాంటి క్లాస్ పీకబోతున్నారో చూడాలి!")
-- Beat 4: Weekend reality check or elimination stakes. (e.g. "ఇక డేంజర్ జోన్‌లో వర్షిణి, డెబ్జాని ఉండగా.. కెప్టెన్ పొట్టి నరేష్ ఇచ్చిన వార్నింగ్ పంచ్‌లు హౌస్‌లో వైరల్ అవుతున్నాయి!")
+- Hook (0-3s): Fresh high-curiosity reveal about {topic} matching style '{fresh_directive["archetype_name"]}': (e.g. "{fresh_hook_sample}")
+- Beat 1 & 2: The concrete event/clash in {topic} mentioning active housemates + sharp comedic contrast.
+- Beat 3: The escalation/reactions of housemates or upcoming Host Nagarjuna commentary.
+- Beat 4: Weekend reality check or elimination/voting stakes for {topic}.
 - Comment Trigger & CTA: Polarizing debate question: (e.g. "{fresh_cta_sample}")"""
     else:
         struct_candidate = f"""Structure:
@@ -1208,13 +1337,8 @@ def generate_roast_package(
             bb_context = get_active_contestants_prompt_context()
         except Exception:
             bb_context = "Active: Temper Vamsi, Thrigun, Aman, Sudheer, Ram Prasad, Naresh (Captain), Debjani, Shiv, Mukesh, Varshini, Rama Krishna, Swetha, Neethu. Host: Nagarjuna."
-        bb_pkg_constraint = f"""BIGG BOSS TELUGU 10 GROUND TRUTH & ACCURACY CONSTRAINTS:
-{bb_context}
-- CRITICAL RULES:
-  1. Only mention active housemates. DO NOT mention eliminated contestants (Rohit Patnam, Shalini Patel, Gundeboina Jhansi, Charan Mahadev, Chaithra Rai, Krishna Alluri, Srishti Vyakaranam).
-  2. Respectful Host Honorifics: Always address Host Nagarjuna respectfully in plural ('నాగ్‌గారు అన్నారు', 'నాగ్‌గారు కౌంటర్ ఇచ్చారు', 'నాగ్‌గారు క్లాస్ పీకారు'). NEVER use singular.
-  3. Clean Contestant Names: 'త్రిగుణ్' (NOT 'ట్రైగన్' or 'ఎస్వరన్'), 'ముకేష్ గౌడ', 'సుధీర్ రెడ్డి', 'అమన్', 'టెంపర్ వంశీ'.
-  4. Week 11 Captain: Potti Naresh is the Captain. Temper Vamsi is NOT captain."""
+        bb_pkg_constraint = f"""BIGG BOSS TELUGU 10 GROUND TRUTH:
+{bb_context}"""
     else:
         bb_pkg_constraint = f"""STRICT TOPIC ISOLATION:
 - This video is strictly about: {topic}.
@@ -1240,8 +1364,9 @@ Examples of witty comedic lines:
 Topic: {topic}
 Target Duration: {target_duration_sec} seconds
 Target Word Count: STRICTLY {word_target} ({beats_count})
-Anchored Story Beats to Cover:
+Anchored Story Beats to Cover (STRICT GROUND TRUTH — DO NOT INVENT FAKE FACTS OUTSIDE THESE):
 {chr(10).join(f"- {fact}" for fact in facts)}
+{source_grounding_snippet}{revision_directive}- ZERO HALLUCINATION MANDATE: Add sarcastic comedy/commentary AROUND these verified facts only. NEVER invent fake statistics, fake task weights/reps (e.g. NO '30kg barbell', NO '12 reps'), fake titles, fake quotes, or events that did not happen in the topic/context above.
 
 {struct_candidate}
 
@@ -1252,14 +1377,20 @@ CRITICAL SCRIPT & FLOW RULES:
   * Combine your thoughts into natural, connected sentences (do NOT put each short phrase on a separate line!).
   * Strictly FORBIDDEN: DO NOT write 1-sentence fragmented lines or bullet points.
   * Tell ONE cohesive story from start to finish (Hook -> Conflict -> Hilarious Roast -> Reality Check -> Polarizing Question + CTA).
+- ZERO-FLUFF INFORMATION DENSITY (MANDATORY SUBSTANCE RULE):
+  * Every single beat MUST deliver concrete, real information from the news/facts above (who got eliminated in which week, how many days, who won which task/position, Top 5 lineup, exact twist or audience debate) — NOT hollow hype!
+  * STRICTLY FORBIDDEN empty filler phrases: NEVER write vague fluff like 'అందరి ఆశలు గాలిలో కలిపేసాడు', 'దిక్కులు చూడక తప్పదు', 'సమీకరణాలు పూర్తిగా మారిపోయాయి', 'వెయ్యి కళ్లు చాలవు', 'వ్యూహాలు అన్నీ అట్టర్ ఫ్లాప్', or 'ఆట మరింత వేడెక్కింది' without stating the actual concrete event!
+  * Ask yourself before every sentence: "Does this give the viewer real info/insight?" If not, replace it with a real fact + sharp wit.
+- STRICT BAN ON REPETITIVE CLICHÉS & PREVIOUSLY USED DIALOGUES:
+  * Every single sentence must be fresh, unique, and strictly anchored to the specific events of {topic}.
+  * NEVER reuse overused stale phrases like 'ఫ్యూజులు ఎగిరిపోయాయి', 'గాలి తీసేశాడు', 'చూశారా బాస్', 'వాతావరణం భగ్గుమంది', 'సీన్ కట్ చేస్తే', 'ముసుగులు తీస్తుంటే', 'కాలర్ ఎగరేశారు'.
 - STRICT BAN ON BIZARRE METAPHORS & LITERAL MACHINE TRANSLATIONS: Write straightforward, relatable humor! NEVER invent weird metaphors like 'thermal coffee', 'hot dog', 'cold weapon', or literal English translations. Use real relatable comparisons (e.g. 'ఇస్త్రీ పెట్టెలా వేడెక్కింది', 'టీ కప్పులా కాలిపోతోంది', 'కరెంట్ బిల్లులా ఎగిరిపోయింది'). For tech brands, write 'యాపిల్' (NEVER 'ఐఫోల్').
 - STRICT PROHIBITION ON ALIEN TRANSLITERATIONS: NEVER phonetically transliterate obscure English words into Telugu (e.g. NEVER write 'సింకోఫాంట్', 'స్పానియెనిటీ', 'పారాడైమ్', 'మానిప్యులేషన్'). ALWAYS use natural Telugu colloquial idioms that real Telugu people speak (e.g. use 'భజన బ్యాచ్' or 'చంచాగిరీ' instead of sycophant; use 'సొంత తెలివి' or 'ఓన్ గేమ్' instead of spontaneity; use 'మైండ్ గేమ్' or 'ఎత్తుగడలు' instead of manipulation).
-- Punctuation-Driven Cadence: Use commas (,), dashes (—), and ellipsis (...) inside sentences for natural breath pauses and comedic timing.
+- Punctuation-Driven Cadence: Use commas (,) and exclamation marks (!) inside sentences for natural breath pauses and comedic timing (NEVER use ellipsis ...).
 - 100% Telugu Script for All Loanwords: NEVER write English alphabet letters (write 'బిగ్ బాస్', 'మైండ్ బ్లాంక్', 'సీన్ కట్', 'పీఆర్', NOT English letters).
-- Natural Spoken Expressions: Include real creator conversational words ('అసలు...', 'గమనించారా!', 'అబ్బో!', 'కానీ తీరా చూస్తే...', 'దిమ్మతిరిగే కౌంటర్').
 - Return ONLY the spoken narration text."""
         try:
-            p_raw = generate_text_cascade(p_prompt, step_name=f"roast_v{idx}_{p_cfg['id']}", per_provider_timeout=14.0)
+            p_raw = generate_text_cascade(p_prompt, step_name=f"roast_v{idx}_{p_cfg['id']}", per_provider_timeout=25.0, max_tokens=1200)
             cleaned = re.sub(r"```[a-zA-Z]*", "", p_raw).replace("```", "").strip()
             from utils.transliterate_telugu import ensure_telugu_script
             cleaned = ensure_telugu_script(cleaned)

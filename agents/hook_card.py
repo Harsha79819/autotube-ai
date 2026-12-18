@@ -49,6 +49,23 @@ def _load_font(is_telugu: bool, size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.load_default()
 
 
+def sanitize_hook_text(text: str) -> str:
+    """Clean hashtags, quotes, trailing punctuation and dangling particles."""
+    if not text:
+        return ""
+    clean = re.sub(r'#\w+', '', text).strip()
+    clean = re.sub(r'["\'\(\)\[\]\{\}]+', '', clean)
+    clean = clean.replace("\n", " ").strip()
+    clean = re.sub(r'[\s,\.\-–—:;]+$', '', clean).strip()
+    dangling_words = {"ఈ", "ఆ", "మరియు", "తో", "లేదా", "యొక్క", "అండ్", "and", "or", "the", "a", "an", "with"}
+    words = clean.split()
+    while words and words[-1].lower() in dangling_words:
+        words.pop()
+    clean = " ".join(words).strip()
+    clean = re.sub(r'[\s,\.\-–—:;]+$', '', clean).strip()
+    return clean
+
+
 def generate_hook_card(
     hook_text: str,
     output_path: str = "output/hook_overlay.png",
@@ -58,14 +75,12 @@ def generate_hook_card(
 ) -> str:
     """
     Renders an eye-catching hook overlay card on a transparent RGBA canvas.
-    Designed for 9:16 Shorts frame-0 hook impact.
+    Positioned in the top safe header zone (~7% y) so it NEVER covers faces or eyes.
     """
     out_file = Path(output_path)
     out_file.parent.mkdir(parents=True, exist_ok=True)
 
-    clean_hook = hook_text.strip().replace("\n", " ")
-    # Clean any accidental quotes
-    clean_hook = re.sub(r'^["\'\s]+|["\'\s]+$', '', clean_hook)
+    clean_hook = sanitize_hook_text(hook_text)
 
     is_telugu = bool(re.search(r"[\u0C00-\u0C7F]", clean_hook))
 
@@ -73,29 +88,30 @@ def generate_hook_card(
     canvas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(canvas)
 
-    # Determine font size and text wrap based on length
-    font_size = 54 if len(clean_hook) < 45 else (46 if len(clean_hook) < 75 else 40)
+    # Sleek, modern font size for clean header badge
+    font_size = 40 if len(clean_hook) < 45 else (36 if len(clean_hook) < 70 else 32)
     hook_font = _load_font(is_telugu=is_telugu, size=font_size)
-    tag_font = _load_font(is_telugu=False, size=24)
+    tag_font = _load_font(is_telugu=False, size=20)
 
-    # Wrap text cleanly across 2-3 lines max
+    # Wrap text cleanly across max 2 lines to stay sleek and unobtrusive
     wrap_width = 24 if is_telugu else 28
     wrapped_lines = textwrap.wrap(clean_hook, width=wrap_width)
-    if len(wrapped_lines) > 3:
-        # Condense into 3 lines max
-        wrapped_lines = wrapped_lines[:3]
-        wrapped_lines[2] = wrapped_lines[2].rstrip(".") + "..."
+    if len(wrapped_lines) > 2:
+        wrapped_lines = wrapped_lines[:2]
+        wrapped_lines[1] = sanitize_hook_text(wrapped_lines[1])
+        if not wrapped_lines[1].endswith("..."):
+            wrapped_lines[1] += "..."
 
     # Badge tag dimensions (only if tag_label is explicitly passed)
     clean_tag = tag_label.replace("⚡", "").strip() if tag_label else ""
     if clean_tag:
         try:
             tag_bbox = draw.textbbox((0, 0), clean_tag, font=tag_font)
-            tag_w = tag_bbox[2] - tag_bbox[0] + 32
-            tag_h = tag_bbox[3] - tag_bbox[1] + 16
+            tag_w = tag_bbox[2] - tag_bbox[0] + 28
+            tag_h = tag_bbox[3] - tag_bbox[1] + 12
         except Exception:
-            tag_w = 200
-            tag_h = 36
+            tag_w = 180
+            tag_h = 30
     else:
         tag_w = 0
         tag_h = 0
@@ -107,26 +123,27 @@ def generate_hook_card(
         try:
             bbox = draw.textbbox((0, 0), line, font=hook_font)
             line_widths.append(bbox[2] - bbox[0])
-            lh = int(font_size * 1.4) if is_telugu else (bbox[3] - bbox[1])
+            lh = int(font_size * 1.35) if is_telugu else (bbox[3] - bbox[1])
             line_heights.append(lh)
         except Exception:
             line_widths.append(len(line) * (font_size // 2))
-            line_heights.append(int(font_size * 1.4))
+            line_heights.append(int(font_size * 1.35))
 
     max_line_w = max(line_widths) if line_widths else 400
-    line_spacing = 16 if is_telugu else 14
+    line_spacing = 12 if is_telugu else 10
     total_text_h = sum(line_heights) + (line_spacing * (len(wrapped_lines) - 1))
 
-    # Card dimensions with generous padding
-    pad_x = 50
-    pad_y = 36 if is_telugu else 30
-    extra_tag_h = (tag_h + 16) if clean_tag else 0
-    card_w = min(width - 120, max(max_line_w + (pad_x * 2), tag_w + 60))
-    card_h = total_text_h + extra_tag_h + (pad_y * 2) + (10 if is_telugu else 0)
+    # Compact pill badge padding
+    pad_x = 40
+    pad_y = 18 if is_telugu else 14
+    extra_tag_h = (tag_h + 10) if clean_tag else 0
+    card_w = min(width - 120, max(max_line_w + (pad_x * 2), tag_w + 50))
+    card_h = total_text_h + extra_tag_h + (pad_y * 2)
 
-    # Upper third positioning (centered horizontally, y at ~19% of height)
+    # Top safe zone positioning: ~7% from top (~134px on 1920p)
+    # Safe from top status bar (0-100px) and completely above face area (320px+)
     card_x = (width - card_w) // 2
-    card_y = int(height * 0.18)
+    card_y = int(height * 0.07)
 
     # 1. Outer subtle glow / shadow
     shadow_card = Image.new("RGBA", (width, height), (0, 0, 0, 0))

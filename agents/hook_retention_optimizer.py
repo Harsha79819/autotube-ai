@@ -197,6 +197,25 @@ def optimize_script_for_retention(
 
         optimized_lines.append(line)
 
+    # For Long-Form scripts, ensure at least one mid-video pattern-interrupt re-hook bridge exists
+    rehook_inserted = False
+    if not is_short and len(optimized_lines) >= 6:
+        joined_low = " ".join(optimized_lines).lower()
+        has_rehook = any(
+            marker in joined_low
+            for marker in ("ట్విస్ట్", "నెక్స్ట్ పాయింట్", "అసలు నిజం", "but here is the twist", "even more surprising")
+        )
+        if not has_rehook:
+            mid_idx = len(optimized_lines) // 2
+            is_indic_script = bool(re.search(r"[\u0C00-\u0C7F]", joined_low))
+            bridge = (
+                "కానీ అసలు ట్విస్ట్ ఇక్కడే మొదలవుతుంది."
+                if is_indic_script
+                else "But here is where the story takes an unexpected turn."
+            )
+            optimized_lines.insert(mid_idx, bridge)
+            rehook_inserted = True
+
     optimized_text = "\n".join(optimized_lines).strip()
     optimized_metrics = calculate_heuristic_retention_score(optimized_text, is_short=is_short)
 
@@ -216,6 +235,7 @@ def optimize_script_for_retention(
         "optimized_retention_score": optimized_metrics["retention_score"],
         "improvement": round(optimized_metrics["retention_score"] - original_metrics["retention_score"], 1),
         "is_short": is_short,
+        "rehook_inserted": rehook_inserted,
         "diagnostics": {
             "original": original_metrics,
             "optimized": optimized_metrics,

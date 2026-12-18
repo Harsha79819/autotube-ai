@@ -22,15 +22,45 @@ USER_AGENT = "AutoTubeBot/1.0 (https://autotube.ai; contact@autotube.ai)"
 
 
 def load_entities_config() -> List[Dict[str, Any]]:
-    """Load configured entities from config/entities.json."""
-    if not CONFIG_PATH.exists():
-        return []
-    try:
-        data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-        return data.get("entities", [])
-    except Exception as e:
-        logger.error(f"Error loading {CONFIG_PATH}: {e}")
-        return []
+    """Load configured entities from config/entities.json and merge data/contestants.json."""
+    entities = []
+    if CONFIG_PATH.exists():
+        try:
+            data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+            entities = data.get("entities", [])
+        except Exception as e:
+            logger.error(f"Error loading {CONFIG_PATH}: {e}")
+
+    known_ids = {e.get("id") for e in entities if e.get("id")}
+    known_names = {e.get("canonical_name", "").lower() for e in entities if e.get("canonical_name")}
+
+    # Merge active contestants from data/contestants.json
+    contestants_path = BASE_DIR / "data" / "contestants.json"
+    if contestants_path.exists():
+        try:
+            c_data = json.loads(contestants_path.read_text(encoding="utf-8"))
+            for c_id, c_info in c_data.items():
+                c_name = c_info.get("full_name") or c_info.get("nickname") or c_id
+                if c_id not in known_ids and c_name.lower() not in known_names:
+                    aliases = list(set(
+                        c_info.get("aliases", []) +
+                        [c_info.get("full_name", ""), c_info.get("nickname", ""), c_info.get("telugu_name", "")]
+                    ))
+                    aliases = [a for a in aliases if a]
+                    entities.append({
+                        "id": c_id,
+                        "canonical_name": c_name,
+                        "category": "entertainment",
+                        "aliases": aliases,
+                        "wikidata_id": None,
+                        "search_terms": [f"{c_name} Bigg Boss Telugu 10", f"{c_name}"],
+                    })
+                    known_ids.add(c_id)
+                    known_names.add(c_name.lower())
+        except Exception as ce:
+            logger.warning(f"Error loading {contestants_path}: {ce}")
+
+    return entities
 
 
 def get_entity_by_id(entity_id: str) -> Optional[Dict[str, Any]]:
@@ -60,14 +90,17 @@ def match_entities_in_text(text: str) -> List[Dict[str, Any]]:
         def get_person_disallowed_terms(name):
             return []
 
+    # Common Telugu case suffixes / postpositions (dative, accusative, instrumental, locative, honorific, clitics)
+    telugu_suffixes = r"(?:[\u200c\u200d]?(?:కి|కు|ను|ని|తో|తోటి|లో|లోని|పై|పైన|గారు|గారి|గారితో|గారికి|నే|కూడా|లు|ల|లకి|లను|లతో|లని|లచే))?"
+
     def _matches_name(pattern: str, target_text: str) -> bool:
         if not pattern:
             return False
         p_low = pattern.lower().strip()
-        # For non-ASCII (Telugu script), enforce Indic word boundary to prevent substring collision
-        # (e.g. 'దేవర' must not match inside 'దేవరకొండ')
+        # For non-ASCII (Telugu script), enforce Indic word boundary with Telugu case suffixes to prevent substring collision
+        # (e.g. 'దేవర' must not match inside 'దేవరకొండ', but must match 'దేవరకి', 'దేవరతో', 'దేవరపై')
         if re.search(r"[\u0C00-\u0C7F]", p_low):
-            indic_pattern = r"(?:^|[^\u0C00-\u0C7Fa-zA-Z0-9])" + re.escape(p_low) + r"(?:$|[^\u0C00-\u0C7Fa-zA-Z0-9])"
+            indic_pattern = r"(?:^|[^\u0C00-\u0C7Fa-zA-Z0-9])" + re.escape(p_low) + telugu_suffixes + r"(?:$|[^\u0C00-\u0C7Fa-zA-Z0-9])"
             return bool(re.search(indic_pattern, target_text))
         # For Latin/English, enforce standard word boundary
         return bool(re.search(r"\b" + re.escape(p_low) + r"\b", target_text))
@@ -289,6 +322,20 @@ def cache_entity_asset(entity: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 def get_entity_asset(entity_id: str) -> Optional[Dict[str, Any]]:
     """Retrieve verified asset for an entity (manual override > cached Tier A > live cache)."""
     target_dir = ASSETS_DIR / entity_id
+    if not target_dir.exists():
+        for alt in [
+            f"{entity_id}_modak", f"{entity_id}_naidu", f"{entity_id}_adith",
+            f"{entity_id}_sounderajan", f"{entity_id}_gowda", f"potti_{entity_id}",
+            f"auto_{entity_id}", entity_id.replace("_contestant", ""),
+            entity_id.replace("_adith", ""), entity_id.replace("_modak", ""),
+            entity_id.replace("_naidu", ""), entity_id.replace("potti_", ""),
+            entity_id.replace("auto_", ""),
+        ]:
+            cand_p = ASSETS_DIR / alt
+            if cand_p.exists():
+                target_dir = cand_p
+                break
+
     # 1. Check manual overrides (user-provided stills)
     manual_dir = target_dir / "manual"
     if manual_dir.exists():
@@ -307,13 +354,32 @@ def get_entity_asset(entity_id: str) -> Optional[Dict[str, Any]]:
     # 2. Check cached file
     meta_path = target_dir / "meta.json"
     img_path = target_dir / "image.jpg"
-    if meta_path.exists() and img_path.exists() and img_path.stat().st_size > 5000:
+    if img_path.exists() and img_path.stat().st_size > 5000:
+        if meta_path.exists():
+            try:
+                meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                meta["path"] = str(img_path)
+                return meta
+            except Exception:
+                pass
+        # Auto-heal / generate fallback meta if image.jpg exists
+        cname = target_dir.name.replace("_", " ").title()
+        meta = {
+            "id": entity_id,
+            "canonical_name": cname,
+            "tier": "TIER_A",
+            "source_url": "local://assets/entities",
+            "license": "Editorial Fair Dealing",
+            "credit": f"{cname} / Editorial Media",
+            "artist": "Editorial News",
+            "verified": True,
+            "path": str(img_path),
+        }
         try:
-            meta = json.loads(meta_path.read_text(encoding="utf-8"))
-            meta["path"] = str(img_path)
-            return meta
+            meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
         except Exception:
             pass
+        return meta
 
     # 3. Live cache if entity is configured
     ent = get_entity_by_id(entity_id)

@@ -212,35 +212,77 @@ def clean_and_crop_image(image_path: Path, aspect_ratio: str = "9:16") -> Path:
                     pass
                 elif abs(current_ratio - (target_w / float(target_h))) < 0.05:
                     im_rgb = im_rgb.resize((target_w, target_h), Image.Resampling.LANCZOS)
-                elif current_ratio <= 0.65:
-                    # Native portrait photo (e.g. 720x1280 or vertical mobile capture): scale to fill with minimal crop
-                    scale = max(target_w / float(w), target_h / float(h))
-                    new_w, new_h = int(w * scale), int(h * scale)
-                    im_scaled = im_rgb.resize((new_w, new_h), Image.Resampling.LANCZOS)
-                    crop_x = max(0, (new_w - target_w) // 2)
-                    crop_y = max(0, (new_h - target_h) // 2)
-                    im_rgb = im_scaled.crop((crop_x, crop_y, crop_x + target_w, crop_y + target_h))
                 else:
-                    # Landscape or Square Image (e.g. 16:9, 4:3, 1:1 web/news photos):
-                    # Broadcast standard layout: Full 9:16 blurred background + 100% contained crisp foreground
-                    # Guarantees zero cropping of cars, subjects, or contextual scene details!
-                    bg_scale = max(target_w / float(w), target_h / float(h))
-                    bg_w, bg_h = int(w * bg_scale), int(h * bg_scale)
-                    bg_im = im_rgb.resize((bg_w, bg_h), Image.Resampling.LANCZOS)
-                    crop_x = max(0, (bg_w - target_w) // 2)
-                    crop_y = max(0, (bg_h - target_h) // 2)
-                    bg_cropped = bg_im.crop((crop_x, crop_y, crop_x + target_w, crop_y + target_h))
-                    bg_blurred = bg_cropped.filter(ImageFilter.GaussianBlur(radius=30)).convert("RGBA")
-                    scrim = Image.new("RGBA", (target_w, target_h), (0, 0, 0, 85))
-                    bg_blurred = Image.alpha_composite(bg_blurred, scrim)
+                    # If image is already a strict vertical portrait (current_ratio <= 0.65), full-bleed cover crop is safe
+                    if current_ratio <= 0.65:
+                        scale = max(target_w / float(w), target_h / float(h))
+                        new_w, new_h = int(round(w * scale)), int(round(h * scale))
+                        im_scaled = im_rgb.resize((new_w, new_h), Image.Resampling.LANCZOS)
 
-                    fg_scale = min(target_w / float(w), (target_h * 0.82) / float(h))
-                    fg_w, fg_h = int(w * fg_scale), int(h * fg_scale)
-                    fg_resized = im_rgb.resize((fg_w, fg_h), Image.Resampling.LANCZOS).convert("RGBA")
-                    fg_x = (target_w - fg_w) // 2
-                    fg_y = (target_h - fg_h) // 2
-                    bg_blurred.paste(fg_resized, (fg_x, fg_y), fg_resized)
-                    im_rgb = bg_blurred.convert("RGB")
+                        # Try face detection on scaled canvas for optimal cinema framing
+                        face_center_x, face_center_y = None, None
+                        try:
+                            import cv2
+                            import numpy as np
+                            cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+                            cascade = cv2.CascadeClassifier(cascade_path)
+                            small_w, small_h = 320, max(1, int(320 * h / float(w)))
+                            small_img = im_rgb.resize((small_w, small_h), Image.Resampling.BILINEAR)
+                            gray = cv2.cvtColor(np.array(small_img), cv2.COLOR_RGB2GRAY)
+                            faces = cascade.detectMultiScale(gray, scaleFactor=1.15, minNeighbors=4, minSize=(30, 30))
+                            if len(faces) > 0:
+                                faces = sorted(faces, key=lambda f: f[2] * f[3], reverse=True)
+                                fx, fy, fw, fh = faces[0]
+                                face_center_x = int((fx + fw / 2.0) / float(small_w) * new_w)
+                                face_center_y = int((fy + fh / 2.0) / float(small_h) * new_h)
+                        except Exception:
+                            pass
+
+                        if face_center_x is not None and face_center_y is not None:
+                            crop_x = max(0, min(new_w - target_w, face_center_x - target_w // 2))
+                            crop_y = max(0, min(new_h - target_h, face_center_y - int(target_h * 0.32)))
+                        else:
+                            crop_x = max(0, (new_w - target_w) // 2)
+                            crop_y = max(0, min(new_h - target_h, int((new_h - target_h) * 0.15)))
+
+                        im_rgb = im_scaled.crop((crop_x, crop_y, crop_x + target_w, crop_y + target_h))
+                    else:
+                        # WIDE LANDSCAPE IMAGE (16:9 / 4:3 / current_ratio > 1.15):
+                        # Force-cropping landscape to 9:16 cuts off 68% of the image, slicing contestants' faces in half!
+                        # Smart Cinema Fit: Fit the full crisp image horizontally (100% width, 1080px wide)
+                        # so ZERO faces or bodies are cut. Background is filled with an ambient blurred expansion of the image itself.
+                        from PIL import ImageEnhance, ImageDraw
+                        bg_scale = max(target_w / float(w), target_h / float(h))
+                        bg_w, bg_h = int(round(w * bg_scale)), int(round(h * bg_scale))
+                        bg = im_rgb.resize((bg_w, bg_h), Image.Resampling.LANCZOS)
+                        bg_cx = (bg_w - target_w) // 2
+                        bg_cy = (bg_h - target_h) // 2
+                        bg = bg.crop((bg_cx, bg_cy, bg_cx + target_w, bg_cy + target_h))
+                        bg = bg.filter(ImageFilter.GaussianBlur(radius=36))
+
+                        # Gentle dark scrim on ambient background for depth & contrast
+                        enhancer = ImageEnhance.Brightness(bg)
+                        bg = enhancer.enhance(0.55)
+
+                        # Foreground: crisp original image scaled to full target width (1080px)
+                        fg_w = target_w
+                        fg_h = int(round(target_w / current_ratio))
+                        fg = im_rgb.resize((fg_w, fg_h), Image.Resampling.LANCZOS)
+
+                        # Center vertically
+                        paste_y = (target_h - fg_h) // 2
+
+                        # Soft cinematic drop shadow under foreground
+                        res_rgba = bg.convert("RGBA")
+                        shadow = Image.new("RGBA", (fg_w, fg_h + 30), (0, 0, 0, 0))
+                        s_draw = ImageDraw.Draw(shadow)
+                        s_draw.rectangle([0, 15, fg_w, fg_h + 15], fill=(0, 0, 0, 150))
+                        shadow = shadow.filter(ImageFilter.GaussianBlur(radius=16))
+                        res_rgba.paste(shadow, (0, paste_y - 15), shadow)
+
+                        fg_rgba = fg.convert("RGBA")
+                        res_rgba.paste(fg_rgba, (0, paste_y), fg_rgba)
+                        im_rgb = res_rgba.convert("RGB")
             elif aspect_ratio == "16:9":
                 target_w, target_h = 1920, 1080
                 current_ratio = w / float(h)
@@ -249,13 +291,38 @@ def clean_and_crop_image(image_path: Path, aspect_ratio: str = "9:16") -> Path:
                 elif abs(current_ratio - (target_w / float(target_h))) < 0.03:
                     im_rgb = im_rgb.resize((target_w, target_h), Image.Resampling.LANCZOS)
                 else:
-                    # Full-bleed 16:9 Cinema Crop: fills full 1920x1080 canvas without blurry side margins or boxed cards
-                    scale = max(target_w / float(w), target_h / float(h))
-                    new_w, new_h = int(w * scale), int(h * scale)
-                    im_scaled = im_rgb.resize((new_w, new_h), Image.Resampling.LANCZOS)
-                    crop_x = max(0, (new_w - target_w) // 2)
-                    crop_y = max(0, (new_h - target_h) // 2)
-                    im_rgb = im_scaled.crop((crop_x, crop_y, crop_x + target_w, crop_y + target_h))
+                    if current_ratio < 0.95:
+                        # PORTRAIT IMAGE IN 16:9: Fit full vertical height on blurred ambient backdrop so heads are NEVER chopped off!
+                        from PIL import ImageEnhance, ImageDraw
+                        bg_scale = max(target_w / float(w), target_h / float(h))
+                        bg_w, bg_h = int(round(w * bg_scale)), int(round(h * bg_scale))
+                        bg = im_rgb.resize((bg_w, bg_h), Image.Resampling.LANCZOS)
+                        bg_cx = max(0, (bg_w - target_w) // 2)
+                        bg_cy = max(0, (bg_h - target_h) // 2)
+                        bg = bg.crop((bg_cx, bg_cy, bg_cx + target_w, bg_cy + target_h)).filter(ImageFilter.GaussianBlur(radius=36))
+                        bg = ImageEnhance.Brightness(bg).enhance(0.55)
+
+                        fg_h = target_h
+                        fg_w = int(round(target_h * current_ratio))
+                        fg = im_rgb.resize((fg_w, fg_h), Image.Resampling.LANCZOS)
+                        paste_x = (target_w - fg_w) // 2
+
+                        res_rgba = bg.convert("RGBA")
+                        shadow = Image.new("RGBA", (fg_w + 30, fg_h), (0, 0, 0, 0))
+                        s_draw = ImageDraw.Draw(shadow)
+                        s_draw.rectangle([15, 0, fg_w + 15, fg_h], fill=(0, 0, 0, 150))
+                        shadow = shadow.filter(ImageFilter.GaussianBlur(radius=16))
+                        res_rgba.paste(shadow, (max(0, paste_x - 15), 0), shadow)
+                        res_rgba.paste(fg.convert("RGBA"), (paste_x, 0), fg.convert("RGBA"))
+                        im_rgb = res_rgba.convert("RGB")
+                    else:
+                        # Top-biased 16:9 Cinema Crop so faces/heads near top are preserved
+                        scale = max(target_w / float(w), target_h / float(h))
+                        new_w, new_h = int(w * scale), int(h * scale)
+                        im_scaled = im_rgb.resize((new_w, new_h), Image.Resampling.LANCZOS)
+                        crop_x = max(0, (new_w - target_w) // 2)
+                        crop_y = max(0, min(new_h - target_h, int((new_h - target_h) * 0.18)))
+                        im_rgb = im_scaled.crop((crop_x, crop_y, crop_x + target_w, crop_y + target_h))
 
             im_rgb.save(p, "JPEG", quality=95)
     except Exception as e:

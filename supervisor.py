@@ -981,11 +981,12 @@ def heal_corrupt_or_missing_assets(context=None):
             except Exception:
                 pass
 
-    ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+    active_assets_dir = (context and context.get("assets_dir")) or getattr(sys.modules.get("agents.image_agent", None), "ASSETS_DIR", ASSETS_DIR)
+    active_assets_dir.mkdir(parents=True, exist_ok=True)
     FALLBACK_DIR.mkdir(parents=True, exist_ok=True)
 
     # 1. Identify and purge corrupt images in assets/
-    for img_p in list(ASSETS_DIR.glob("*.jpg")) + list(ASSETS_DIR.glob("*.png")):
+    for img_p in list(active_assets_dir.glob("*.jpg")) + list(active_assets_dir.glob("*.png")):
         if img_p.name.startswith("fallback_"):
             continue
         try:
@@ -1036,7 +1037,7 @@ def heal_corrupt_or_missing_assets(context=None):
     # 3. Populate missing numbered images assets/1.jpg .. assets/N.jpg
     healed_files = []
     for i in range(1, needed_count + 1):
-        target = ASSETS_DIR / f"{i}.jpg"
+        target = active_assets_dir / f"{i}.jpg"
         if not target.exists() or target.stat().st_size == 0:
             card_generated = False
             headline = beat_narrations.get(i) or f"Scene {i} Breakdown"
@@ -1133,9 +1134,51 @@ def heal_ffmpeg_failure(input_video="output/video.mp4", output_video="output/fin
     scale_filter = f"scale={target_w}:{target_h}:force_original_aspect_ratio=decrease,pad={target_w}:{target_h}:(ow-iw)/2:(oh-ih)/2,setsar=1"
 
     if not in_path.exists() or in_path.stat().st_size == 0:
-        first_img = ASSETS_DIR / "1.jpg"
-        heal_corrupt_or_missing_assets({"needed_count": 1})
-        if first_img.exists():
+        heal_corrupt_or_missing_assets({"needed_count": 6})
+        scene_imgs = sorted(
+            [p for p in ASSETS_DIR.glob("[0-9]*.jpg") if p.is_file() and p.stat().st_size > 1000],
+            key=lambda p: int(p.stem) if p.stem.isdigit() else 9999,
+        )
+        if not scene_imgs and (ASSETS_DIR / "1.jpg").exists():
+            scene_imgs = [ASSETS_DIR / "1.jpg"]
+
+        if len(scene_imgs) >= 2:
+            per_img_dur = max(2.0, voice_dur / len(scene_imgs))
+            concat_txt = OUTPUT_DIR / "supervisor_concat.txt"
+            lines = []
+            for img_p in scene_imgs:
+                lines.append(f"file '{img_p.resolve()}'")
+                lines.append(f"duration {per_img_dur:.3f}")
+            lines.append(f"file '{scene_imgs[-1].resolve()}'")
+            concat_txt.write_text("\n".join(lines), encoding="utf-8")
+            cmd_img = [
+                "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_txt),
+            ]
+            if voice_path.exists() and voice_path.stat().st_size > 0:
+                cmd_img.extend([
+                    "-i", str(voice_path),
+                    "-t", str(voice_dur),
+                    "-map", "0:v:0", "-map", "1:a:0",
+                    "-vf", f"{scale_filter},fps=25",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "ultrafast",
+                    "-c:a", "aac", "-b:a", "192k", "-shortest",
+                    str(in_path),
+                ])
+            else:
+                cmd_img.extend([
+                    "-t", str(voice_dur),
+                    "-vf", f"{scale_filter},fps=25",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "ultrafast",
+                    str(in_path),
+                ])
+            try:
+                subprocess.run(cmd_img, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+            except Exception:
+                pass
+            finally:
+                concat_txt.unlink(missing_ok=True)
+        elif scene_imgs:
+            first_img = scene_imgs[0]
             cmd_img = [
                 "ffmpeg", "-y",
                 "-loop", "1",
@@ -1376,7 +1419,18 @@ def _handle_recovery(func, args, kwargs, stage_name, err, fallback_fn, is_async=
             healed_result = heal_network_or_quota("script_agent", context)
             resolution = "Generated structured fallback script and visual plan"
         elif stage_name == "image_agent":
+            needed = None
+            if args and isinstance(args[0], (list, tuple)):
+                needed = len(args[0])
+            elif "visual_plan_path" in kwargs and isinstance(kwargs["visual_plan_path"], (list, tuple)):
+                needed = len(kwargs["visual_plan_path"])
+            elif "visuals" in kwargs and isinstance(kwargs["visuals"], (list, tuple)):
+                needed = len(kwargs["visuals"])
+            if needed:
+                context["needed_count"] = needed
             healed_result = heal_corrupt_or_missing_assets(context)
+            if isinstance(healed_result, list) and needed and len(healed_result) > needed:
+                healed_result = healed_result[:needed]
             resolution = "Purged corrupt images & populated assets from fallback library"
         elif stage_name in ("video_agent", "final_video_agent"):
             out_vid = kwargs.get("output_video", "output/final_video.mp4")

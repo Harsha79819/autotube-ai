@@ -74,6 +74,24 @@ def compute_image_hash(image_path: Path) -> str:
             return ""
 
 
+def get_image_fingerprints(image_path: Path) -> List[str]:
+    """Generates all canonical fingerprints (dHash, raw dHash, MD5, raw MD5) for robust matching."""
+    fps = []
+    dh = compute_image_hash(image_path)
+    if dh:
+        fps.append(dh)
+        if dh.startswith("dhash:"):
+            fps.append(dh[6:])
+    try:
+        with open(image_path, "rb") as f:
+            m = hashlib.md5(f.read()).hexdigest()
+            fps.append(m)
+            fps.append(f"md5:{m}")
+    except Exception:
+        pass
+    return list(dict.fromkeys(fps))
+
+
 class NegativeMemoryLedger:
     _instance = None
 
@@ -145,15 +163,17 @@ class NegativeMemoryLedger:
             """, (domain, reason))
 
     def ban_image_hash(self, image_path: Path, reason: str):
-        h = compute_image_hash(Path(image_path))
-        if not h:
+        fps = get_image_fingerprints(Path(image_path))
+        if not fps:
             return
         with get_db_connection() as conn:
-            conn.execute("""
-                INSERT INTO negative_memory_ledger (entry_type, value, reason)
-                VALUES ('image_hash', ?, ?)
-                ON CONFLICT(value) DO UPDATE SET hit_count = hit_count + 1
-            """, (h, reason))
+            for h in fps:
+                conn.execute("""
+                    INSERT INTO negative_memory_ledger (entry_type, value, reason)
+                    VALUES ('image_hash', ?, ?)
+                    ON CONFLICT(value) DO UPDATE SET hit_count = hit_count + 1
+                """, (h, reason))
+            conn.commit()
 
     def ban_ocr_pattern(self, pattern: str, reason: str):
         if not pattern or len(pattern.strip()) < 3:
@@ -191,15 +211,16 @@ class NegativeMemoryLedger:
         return False, None
 
     def is_image_hash_banned(self, image_path: Path) -> Tuple[bool, Optional[str]]:
-        h = compute_image_hash(Path(image_path))
-        if not h:
+        fps = get_image_fingerprints(Path(image_path))
+        if not fps:
             return False, None
+        placeholders = ",".join("?" for _ in fps)
         with get_db_connection() as conn:
             cursor = conn.cursor()
-            cursor.execute("SELECT reason FROM negative_memory_ledger WHERE entry_type='image_hash' AND value=?", (h,))
+            cursor.execute(f"SELECT reason, value FROM negative_memory_ledger WHERE entry_type='image_hash' AND value IN ({placeholders})", fps)
             row = cursor.fetchone()
             if row:
-                return True, f"Banned image fingerprint: {row[0]}"
+                return True, f"Banned image fingerprint ({row[1]}): {row[0]}"
         return False, None
 
     def is_ocr_text_banned(self, ocr_text: str) -> Tuple[bool, Optional[str]]:

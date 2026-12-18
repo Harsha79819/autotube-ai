@@ -85,7 +85,7 @@ MODELS = [
 ]
 
 
-def _call_gemini_with_retry(contents, model, max_retries=2):
+def _call_gemini_with_retry(contents, model, max_retries=2, timeout_sec=20.0):
     """
     Call Gemini API with automatic reconnection, client refresh,
     and fast failover on quota / load limits.
@@ -98,7 +98,7 @@ def _call_gemini_with_retry(contents, model, max_retries=2):
         ex = concurrent.futures.ThreadPoolExecutor(max_workers=1)
         try:
             fut = ex.submit(active_client.models.generate_content, model=model, contents=contents)
-            return fut.result(timeout=15.0)
+            return fut.result(timeout=max(15.0, float(timeout_sec)))
         except Exception as error:
             err_str = str(error)
             is_quota_err = "429" in err_str or "402" in err_str or "RESOURCE_EXHAUSTED" in err_str or "503" in err_str or "UNAVAILABLE" in err_str
@@ -189,19 +189,19 @@ TELUGU_BIGG_BOSS_CTAS = [
 
 TELUGU_CINEMA_ROAST_CTAS = [
     "ఈ వీడియో లేదా రోస్ట్‌పై మీరేమనుకుంటున్నారో కింద కామెంట్ చేసి, లైక్, షేర్ మరియు సబ్‌స్క్రైబ్ చేసుకోండి!",
-    "ఈ టాపిక్‌పై మీ అభిప్రాయాన్ని కామెంట్లో చెప్పండి! జెన్యూన్ కంటెంట్ కోసం వెంటనే లైక్, షేర్, సబ్‌స్క్రైబ్ చేసుకోండి బాస్!",
-    "బాస్, మీ ఒపీనియన్ ఏంటో కింద కామెంట్ చేసి, లైక్ గుద్ది, ఫ్రెండ్స్‌కి షేర్ కొట్టి, వెంటనే సబ్‌స్క్రైబ్ చేసుకోండి!",
+    "ఈ టాపిక్‌పై మీ అభిప్రాయాన్ని కామెంట్లో చెప్పండి! జెన్యూన్ కంటెంట్ కోసం వెంటనే లైక్, షేర్, సబ్‌స్క్రైబ్ చేసుకోండి ఫ్రెండ్స్!",
+    "మీ ఒపీనియన్ ఏంటో కింద కామెంట్ చేసి, లైక్ గుద్ది, ఫ్రెండ్స్‌కి షేర్ కొట్టి, వెంటనే సబ్‌స్క్రైబ్ చేసుకోండి!",
     "కంటెంట్ కిక్ ఇస్తే కామెంట్ బాక్స్‌లో చెప్పండి, లైక్ వేసి, ఫ్రెండ్స్‌కి షేర్ చేసి, వెంటనే సబ్‌స్క్రైబ్ చేసుకోండి!",
-    "మీ ఒపీనియన్ కామెంట్ చేసి, లైక్, షేర్ మరియు సబ్‌స్క్రైబ్‌తో మన viral talks ఛానల్‌ని ఫుల్ సపోర్ట్ చేయండి బాస్!",
+    "మీ ఒపీనియన్ కామెంట్ చేసి, లైక్, షేర్ మరియు సబ్‌స్క్రైబ్‌తో మన ఛానల్‌ని ఫుల్ సపోర్ట్ చేయండి!",
 ]
 
 TELUGU_DYNAMIC_CTAS = [
-    "ఈ టాపిక్‌పై మీ అభిప్రాయాన్ని కామెంట్లో చెప్పండి! జెన్యూన్ కంటెంట్ కోసం వెంటనే లైక్, షేర్, సబ్‌స్క్రైబ్ చేసుకోండి బాస్!",
-    "బాస్, మీ ఒపీనియన్ ఏంటో కింద కామెంట్ చేసి, లైక్ గుద్ది, ఫ్రెండ్స్‌కి షేర్ కొట్టి, వెంటనే సబ్‌స్క్రైబ్ చేసుకోండి!",
+    "ఈ టాపిక్‌పై మీ అభిప్రాయాన్ని కామెంట్లో చెప్పండి! జెన్యూన్ కంటెంట్ కోసం వెంటనే లైక్, షేర్, సబ్‌స్క్రైబ్ చేసుకోండి!",
+    "మీ ఒపీనియన్ ఏంటో కింద కామెంట్ చేసి, లైక్ గుద్ది, ఫ్రెండ్స్‌కి షేర్ కొట్టి, వెంటనే సబ్‌స్క్రైబ్ చేసుకోండి!",
     "దీనిపై మీ ఆలోచన కింద కామెంట్ చేయండి! నెక్స్ట్ లెవెల్ వీడియోల కోసం లైక్, షేర్, సబ్‌స్క్రైబ్ చేసుకోవడం మర్చిపోకండి!",
     "ఈ వీడియో నచ్చితే కామెంట్ బాక్స్‌లో చెప్పండి, లైక్ వేసి, ఫ్రెండ్స్‌కి షేర్ చేసి, వెంటనే సబ్‌స్క్రైబ్ చేసుకోండి!",
     "కంటెంట్ కిక్ ఇస్తే కామెంట్ బాక్స్‌లో చెప్పండి, లైక్ వేసి, ఫ్రెండ్స్‌కి షేర్ చేసి, వెంటనే సబ్‌స్క్రైబ్ చేసుకోండి!",
-    "మీ ఒపీనియన్ కామెంట్ చేసి, లైక్, షేర్ మరియు సబ్‌స్క్రైబ్‌తో మన ఛానల్‌ని ఫుల్ సపోర్ట్ చేయండి బాస్!",
+    "మీ ఒపీనియన్ కామెంట్ చేసి, లైక్, షేర్ మరియు సబ్‌స్క్రైబ్‌తో మన ఛానల్‌ని ఫుల్ సపోర్ట్ చేయండి!",
 ]
 
 ENGLISH_DYNAMIC_CTAS = [
@@ -299,7 +299,17 @@ def ensure_dynamic_outro_cta(script: str, topic: str = "", is_indic: bool = True
     cta_pool = TELUGU_DYNAMIC_CTAS if is_indic else ENGLISH_DYNAMIC_CTAS
     t_low = str(topic or "").lower()
     from utils.season_guard import is_bigg_boss_topic
-    if is_indic:
+    custom_cta_file = Path("output/custom_cta.txt")
+    custom_cta_override = ""
+    if custom_cta_file.exists():
+        try:
+            custom_cta_override = custom_cta_file.read_text(encoding="utf-8").strip()
+        except Exception:
+            pass
+
+    if custom_cta_override:
+        chosen_cta = custom_cta_override
+    elif is_indic:
         if is_bigg_boss_topic(topic):
             chosen_cta = rng.choice(TELUGU_BIGG_BOSS_CTAS)
         elif any(k in t_low for k in ["movie", "cinema", "film", "teaser", "trailer", "review", "prabhas", "actor", "hero", "star", "roast", "food", "lifestyle", "tollywood", "drama"]):
@@ -309,22 +319,41 @@ def ensure_dynamic_outro_cta(script: str, topic: str = "", is_indic: bool = True
     else:
         chosen_cta = rng.choice(ENGLISH_DYNAMIC_CTAS)
 
-    # Check if the last line or sentence already contains like & subscribe keywords
+    # Check if the last line or sentence already contains like & subscribe keywords (ignoring ZWNJ/ZWJ differences)
     last_block = " ".join(lines[-2:]).lower() if len(lines) >= 2 else lines[-1].lower()
+    last_block_norm = re.sub(r"[\u200c\u200d]+", "", last_block)
     has_existing_cta = (
-        ("లైక్" in last_block and "సబ్‌స్క్రైబ్" in last_block)
+        ("లైక్" in last_block_norm and ("సబ్స్క్రైబ్" in last_block_norm or "సబ్‌స్క్రైబ్" in last_block))
         if is_indic else
-        ("like" in last_block and "subscribe" in last_block)
+        ("like" in last_block_norm and "subscribe" in last_block_norm)
     )
     if has_existing_cta:
+        if custom_cta_override and custom_cta_override not in script_clean:
+            # Strip ONLY trailing CTA sentences from lines[-1] (never overwrite an entire single-line script!)
+            last_sents = [s.strip() for s in re.split(r"(?<=[.!?।])\s+", lines[-1]) if s.strip()]
+            _cta_kws = ("లైక్", "సబ్స్క్రైబ్", "సబ్‌స్క్రైబ్", "సబసక్రైబ్", "షేర్", "కామెంట్", "like", "subscribe", "share", "comment")
+            while len(last_sents) > 1:
+                s_norm = re.sub(r"[\u200c\u200d]+", "", last_sents[-1].lower())
+                if any(k in s_norm for k in _cta_kws):
+                    last_sents.pop()
+                else:
+                    break
+            if last_sents:
+                s0_norm = re.sub(r"[\u200c\u200d]+", "", last_sents[-1].lower())
+                if len(lines) > 1 and any(k in s0_norm for k in _cta_kws):
+                    lines.pop()
+                else:
+                    lines[-1] = " ".join(last_sents)
+            lines.append(custom_cta_override)
         # Script already has a clean CTA; do not append a redundant outro
         return "\n".join(lines)
 
-    tel_kws = ["లైక్", "సబ్‌స్క్రైబ్", "షేర్", "కామెంట్"]
+    tel_kws = ["లైక్", "సబ్స్క్రైబ్", "షేర్", "కామెంట్"]
     eng_kws = ["like", "subscribe", "share", "comment"]
     kws = tel_kws if is_indic else eng_kws
 
     # Strip trailing partial/repetitive CTA sentences across lines without dropping content
+    already_has_comment_prompt = False
     while lines:
         cur_sents = [s.strip() for s in re.split(r"(?<=[.!?।])\s+", lines[-1]) if s.strip()]
         if not cur_sents:
@@ -332,13 +361,21 @@ def ensure_dynamic_outro_cta(script: str, topic: str = "", is_indic: bool = True
             continue
 
         sent_lower = cur_sents[-1].lower()
-        is_cta = (
-            ("సబ్‌స్క్రైబ్" in sent_lower or "subscribe" in sent_lower) or
-            ("లైక్" in sent_lower and "షేర్" in sent_lower) or
-            ("like" in sent_lower and "share" in sent_lower) or
-            (sum(1 for k in kws if k in sent_lower) >= 2)
+        sent_norm = re.sub(r"[\u200c\u200d]+", "", sent_lower)
+        has_comment_only = ("కామెంట్" in sent_norm or "comment" in sent_norm) and not (
+            "లైక్" in sent_norm or "సబ్స్క్రైబ్" in sent_norm or "like" in sent_norm or "subscribe" in sent_norm
         )
-        if is_cta:
+        is_cta = (
+            ("సబ్స్క్రైబ్" in sent_norm or "subscribe" in sent_norm) or
+            ("లైక్" in sent_norm and "షేర్" in sent_norm) or
+            ("like" in sent_norm and "share" in sent_norm) or
+            (sum(1 for k in kws if k in sent_norm) >= 2)
+        )
+        if has_comment_only and not already_has_comment_prompt and not (custom_cta_override and ("కామెంట్" in custom_cta_override or "comment" in custom_cta_override.lower())):
+            # Keep the topic-specific comment question and append only a short like/share/subscribe tag
+            already_has_comment_prompt = True
+            break
+        if is_cta or (has_comment_only and custom_cta_override and ("కామెంట్" in custom_cta_override or "comment" in custom_cta_override.lower())):
             cur_sents.pop()
             if cur_sents:
                 lines[-1] = " ".join(cur_sents)
@@ -348,8 +385,122 @@ def ensure_dynamic_outro_cta(script: str, topic: str = "", is_indic: bool = True
                 continue
         break
 
+    if not custom_cta_override and (already_has_comment_prompt or any(k in re.sub(r"[\u200c\u200d]+", "", " ".join(lines).lower()) for k in ("కామెంట్", "comment"))):
+        chosen_cta = "లైక్, షేర్, సబ్‌స్క్రైబ్ చేసుకోండి!" if is_indic else "Like, share, and subscribe for more!"
     lines.append(chosen_cta)
     return "\n".join(lines)
+
+
+def _split_trailing_cta(text: str):
+    """Peels trailing CTA sentences (subscribe/like/share/comment) from a narration block."""
+    if not text:
+        return "", ""
+    sents = [s.strip() for s in re.split(r"(?<=[.!?।\n])\s+", text.strip()) if s.strip()]
+    cta_parts = []
+    while sents and re.search(
+        r"సబ్[\s\u200c\u200d]*స్క్రైబ్|subscribe|లైక్.*షేర్|కామెంట్.*చేయండి",
+        sents[-1],
+        re.IGNORECASE,
+    ):
+        cta_parts.insert(0, sents.pop())
+    body = " ".join(sents) if cta_parts else text.strip()
+    return body, " ".join(cta_parts)
+
+
+def _clean_topic_subject_anchor(topic: str, is_indic: bool = True, default_indic: str = "ఈ టాపిక్") -> str:
+    """Extracts a short grammatical noun-phrase anchor without raw title punctuation."""
+    raw = str(topic or "").strip()
+    raw = re.sub(r"#\w+", "", raw).strip()
+    raw = re.split(r"[:?!।\n|—–-]+", raw)[0].strip()
+    try:
+        from data.bb10_contestants import normalize_bb10_telugu_names
+        raw = normalize_bb10_telugu_names(raw)
+    except Exception:
+        pass
+    if not raw or len(raw.split()) > 5:
+        return default_indic if is_indic else "this topic"
+    return raw
+
+
+def _safe_telugu_topic_anchor(topic: str, default_indic: str = "ఈ అంశం") -> str:
+    """Converts topic to Telugu script if needed and returns a clean short noun-phrase anchor."""
+    try:
+        from utils.transliterate_telugu import ensure_telugu_script
+        t_tel = ensure_telugu_script(topic)
+        t_tel = re.sub(r"[a-zA-Z]+", "", t_tel).strip()
+    except Exception:
+        t_tel = str(topic or "").strip()
+    return _clean_topic_subject_anchor(t_tel, is_indic=True, default_indic=default_indic)
+
+
+def enforce_topic_model_consistency(text: str, topic: str = "") -> str:
+    """
+    Deterministically prevents LLM generation scrambles or hallucinations where
+    a phone/gadget model in the topic (e.g. 'iPhone 20 Pro') is erroneously converted
+    into a previous generation (e.g. 'iPhone 10 Pro', 'ఐఫోన్ టెన్ ప్రో', 'ఐఫోన్ 10').
+    Also normalizes BB10 Telugu contestant spelling garbles cleanly.
+    """
+    if not text:
+        return text or ""
+
+    result = text
+    try:
+        from data.bb10_contestants import normalize_bb10_telugu_names
+        result = normalize_bb10_telugu_names(result)
+    except Exception:
+        pass
+
+    if not topic:
+        return result
+
+    topic_str = str(topic).strip()
+
+    TELUGU_PHONETICS = {
+        "10": "టెన్", "15": "ఫిఫ్టీన్", "16": "సిక్స్‌టీన్", "17": "సెవెంటీన్",
+        "18": "ఎయిటీన్", "19": "నైంటీన్", "20": "ట్వంటీ", "21": "ట్వంటీ వన్",
+        "22": "ట్వంటీ టు", "23": "ట్వంటీ త్రీ", "24": "ట్వంటీ ఫోర్", "25": "ట్వంటీ ఫైవ్",
+        "26": "ట్వంటీ సిక్స్", "27": "ట్వంటీ సెవెన్", "28": "ట్వంటీ ఎయిట్", "29": "ట్వంటీ నైన్",
+        "30": "థర్టీ"
+    }
+
+    # 1. iPhone Model Guard: e.g. iPhone 20 / iPhone 20 Pro / iPhone 19 / iPhone 21
+    m_iphone = re.search(r"\biPhone\s*(\d{2,})\b(?:\s*(Pro\s*Max|Pro|Plus|Mini|Ultra))?", topic_str, re.IGNORECASE)
+    if m_iphone:
+        target_num = m_iphone.group(1)
+        target_pho = TELUGU_PHONETICS.get(target_num, target_num)
+        if int(target_num) >= 15:
+            # Fix hallucinated 10/Ten/X references for primary subject
+            patterns_replacements = [
+                (r"ఐఫోన్\s*టెన్\s*ప్రో", f"ఐఫోన్ {target_num} ప్రో"),
+                (r"ఐఫోన్\s*10\s*ప్రో", f"ఐఫోన్ {target_num} ప్రో"),
+                (r"ఐఫోన్\s*ఎక్స్\s*ప్రో", f"ఐఫోన్ {target_num} ప్రో"),
+                (r"ఐఫోన్\s*టెన్\b", f"ఐఫోన్ {target_num}"),
+                (r"ఐఫోన్\s*10\b", f"ఐఫోన్ {target_num}"),
+                (r"టెన్\s*ప్రో\s*యానివర్సరీ", f"{target_pho} ప్రో యానివర్సరీ"),
+                (r"10\s*ప్రో\s*యానివర్సరీ", f"{target_num} ప్రో యానివర్సరీ"),
+                (r"\biPhone\s*10\s*Pro\b", f"iPhone {target_num} Pro"),
+                (r"\biPhone\s*10\b", f"iPhone {target_num}"),
+                (r"\biPhone\s*X\b", f"iPhone {target_num}"),
+            ]
+            for pat, repl in patterns_replacements:
+                if re.search(pat, result, flags=re.IGNORECASE):
+                    result = re.sub(pat, repl, result, flags=re.IGNORECASE)
+
+    # 2. Samsung Galaxy S Model Guard: e.g. Galaxy S26 / S27 / S28
+    m_galaxy = re.search(r"\b(?:Galaxy\s*S|S)(\d{2,})\b", topic_str, re.IGNORECASE)
+    if m_galaxy:
+        target_s = m_galaxy.group(1)
+        if int(target_s) >= 20:
+            patterns_replacements = [
+                (r"గెలాక్సీ\s*ఎస్\s*టెన్", f"గెలాక్సీ ఎస్ {target_s}"),
+                (r"గెలాక్సీ\s*ఎస్\s*10\b", f"గెలాక్సీ ఎస్ {target_s}"),
+                (r"\bGalaxy\s*S10\b", f"Galaxy S{target_s}"),
+            ]
+            for pat, repl in patterns_replacements:
+                if re.search(pat, result, flags=re.IGNORECASE):
+                    result = re.sub(pat, repl, result, flags=re.IGNORECASE)
+
+    return result
 
 
 # ============================================================
@@ -382,7 +533,10 @@ def sanitize_telugu_text(text: str) -> str:
     # 3. Clean up empty brackets or dangling punctuation resulting from stripped words
     cleaned = re.sub(r"\(\s*\)", "", cleaned)
     cleaned = re.sub(r"\[\s*\]", "", cleaned)
-    cleaned = re.sub(r"\{\s*\}", "", cleaned)
+    # 4. Clean hybrid Telugu-English slips (e.g. 'డrama' -> 'డ్రామా')
+    cleaned = re.sub(r"డrama\b", "డ్రామా", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\bడrama", "డ్రామా", cleaned, flags=re.IGNORECASE)
+
     cleaned = re.sub(r"[ \t]+", " ", cleaned)
     cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
     return cleaned.strip()
@@ -686,7 +840,7 @@ def build_structured_visual_plan(sections, visual_plan, topic: str = ""):
         explicitly_named = False
         if primary_entity:
             first_n = primary_entity.lower().split()[0]
-            explicitly_named = (first_n in narr_lower) or any(t in narr for t in ["త్రిగుణ్", "అమన్", "సుధీర్", "వంశీ", "నాగార్జున", "ఝాన్సీ", "రోహిత్"])
+            explicitly_named = (first_n in narr_lower) or any(t in narr for t in ["త్రిగుణ్", "అమన్", "సుధీర్", "దేబ్జాని", "నరేష్", "ముకేష్", "రామ్ ప్రసాద్", "నాగార్జున"])
 
         if consecutive_entity_count > 2 and is_bb and not explicitly_named:
             # Rotate to a generic house reaction or house interior, never invent a wrong contestant!
@@ -886,7 +1040,7 @@ def build_structured_visual_plan(sections, visual_plan, topic: str = ""):
     return structured_plan
 
 
-def synthesize_beat_visual_plan(delivery_plan: List[Dict[str, Any]], topic: str = "") -> List[str]:
+def synthesize_beat_visual_plan(delivery_plan: List[Dict[str, Any]], topic: str = "", content_type: str = "") -> List[str]:
     """
     Synthesizes rich, sentence-specific, non-repeating visual queries for each beat.
     Uses structured script-level visual planning with LLM output:
@@ -939,10 +1093,9 @@ def synthesize_beat_visual_plan(delivery_plan: List[Dict[str, Any]], topic: str 
         "- STRICT TOPIC ADHERENCE: Constrain all visuals solely to this specific topic. Do NOT mention Bigg Boss, reality show housemates, or unrelated contestants."
         if not is_bb
         else (
-            "- MANDATORY REALITY SHOW FORMAT: Format search_query strictly as '[Contestant Name] [Season Name]' (e.g. 'Thrigun Bigg Boss Telugu 10', 'Temper Vamsi Bigg Boss 10', 'Aman Masud Bigg Boss Telugu 10').\n"
-            "- STRICT GROUND TRUTH: Active Season 10 housemates: Potti Naresh (CURRENT WEEK 11 CAPTAIN), Temper Vamsi, Thrigun (Trigun / త్రిగుణ్), Aman Masud, Sudheer Reddy (Sudheer), Auto Ram Prasad, Debjani Modak, Shiv, Mukesh Gowda, Varshini Sounderajan, Rama Krishna, Swetha, Neethu Natraj, Host Akkineni Nagarjuna.\n"
-            "- CURRENT WEEK 11 CAPTAIN: Potti Naresh (పొట్టి నరేష్). Note: Temper Vamsi is NOT captain; Potti Naresh is the sole current Captain.\n"
-            "- ELIMINATED CONTESTANTS: Rohit Patnam, Shalini Patel, Gundeboina Jhansi (Singer Jhansi), Chaithra Rai, Krishna Alluri (Krishnudu), Srishti Vyakaranam, Charan Mahadev, Mithilesh Reddy. STRICT: DO NOT feature eliminated contestants in active house tasks, immunity, captaincy, or nominations unless the topic specifically covers their eviction episode!\n"
+            "- MANDATORY REALITY SHOW FORMAT: Format search_query strictly as '[Contestant Name] [Season Name]' (e.g. 'Thrigun Bigg Boss Telugu 10', 'Debjani Modak Bigg Boss 10', 'Aman Masud Bigg Boss Telugu 10').\n"
+            "- STRICT GROUND TRUTH (FINALE WEEK / TOP 5): Active Season 10 Top 5 Finalists ONLY (5): Ramakrishna (RK / Ticket to Finale Winner), Jabardasth Naresh (2nd Finalist), Debjani Modak (దేబ్జాని), Mukesh Gowda, Thrigun (Trigun / త్రిగుణ్), plus Host Akkineni Nagarjuna.\n"
+            "- ELIMINATED CONTESTANTS: Auto Ram Prasad (Week 14, 98 days), Aman Masud (took ₹10L suitcase), Shiv, Sudheer Reddy (Sudheer), Temper Vamsi, Varshini Sounderajan, Swetha Naidu, Neethu Natraj, Rohit Patnam, Shalini Patel, Gundeboina Jhansi (Singer Jhansi), Chaithra Rai, Krishna Alluri (Krishnudu), Srishti Vyakaranam, Charan Mahadev, Mithilesh Reddy. STRICT: DO NOT feature eliminated contestants in active house tasks, immunity, captaincy, or finale voting unless the topic specifically covers their past eviction!\n"
             "- STRICT PROHIBITION: NEVER use past contestants or unrelated stars: NO Rohit Sahni, NO Anchor Jhansi, NO Ram Charan.\n"
             "- FORBIDDEN GENERIC QUERIES: NEVER output generic search queries like 'Bigg Boss Telugu drama', 'Bigg Boss emotional scene', 'Bigg Boss Telugu stage', or 'Bigg Boss housemates'."
         )
@@ -1070,15 +1223,31 @@ Output valid JSON only:
         angle = CAMERA_ANGLES[(idx - 1) % len(CAMERA_ANGLES)]
         raw_emo = str(b.get("emotion", "")).lower()
 
-        # Check if this beat is an emotional reaction / roast payoff moment for a Telugu reaction meme
-        max_script_memes = 0 if is_bb else 3
+        # Context-aware Telugu reaction meme logic:
+        # User Rule: Memes required for Bigg Boss & Roasting / Movie Review Roasts.
+        # Strictly ZERO memes for pure Movie & Entertainment news (authentic stills/posters only).
+        topic_lower = f"{topic} {content_type}".lower()
+        is_roast_or_sarcastic = is_roast or any(k in topic_lower for k in [
+            "roast", "రోస్ట్", "sarcas", "troll", "ట్రోల్", "comedy", "కామెడీ", "funny"
+        ])
+        is_movie_review_roast = any(k in topic_lower for k in ["review", "రివ్యూ"]) and is_roast_or_sarcastic
+        is_pure_movie_or_ent = any(k in topic_lower for k in [
+            "cinema", "entertainment", "movie", "ott", "box office", "సినిమా", "టోలీవుడ్", "tollywood"
+        ]) and not is_movie_review_roast and not is_roast_or_sarcastic
+
+        if is_pure_movie_or_ent:
+            max_script_memes = 0
+        elif is_bb or is_roast_or_sarcastic or is_movie_review_roast:
+            max_script_memes = 3
+        else:
+            max_script_memes = 0
+
         matched_contestants = match_entities_in_text(spoken) if is_bb else []
         is_meme_beat = (
             max_script_memes > 0
             and meme_count < max_script_memes
             and idx > 1
             and idx < total_beats
-            and not (is_bb and len(matched_contestants) >= 1 and "?" not in spoken)
             and (
                 raw_emo in ("shocked", "fake_shock", "mock", "roast", "overacting", "crying", "headache", "laughing", "confused")
                 or any(k in spoken_lower for k in [
@@ -1151,30 +1320,57 @@ Output valid JSON only:
         elif idx == total_beats and is_bb and any(k in spoken_lower for k in ["ఎవరు", "కామెంట్", "ఎలిమినేట్", "ఓటు", "బయట", "comment"]):
             explicit_entity = "Bigg Boss Telugu 10 Housemates"
         elif topic_ents:
-            explicit_entity = topic_ents[(idx - 1) % len(topic_ents)]["canonical_name"]
+            unused_topic_ents = [t for t in topic_ents if used_contestant_counts.get(t.get("canonical_name", ""), 0) == 0]
+            if unused_topic_ents:
+                explicit_entity = unused_topic_ents[(idx - 1) % len(unused_topic_ents)]["canonical_name"]
+            else:
+                explicit_entity = topic_ents[(idx - 1) % len(topic_ents)]["canonical_name"]
 
-        # Prevent any single contestant from appearing more than twice in the short
-        if explicit_entity and explicit_entity != "Akkineni Nagarjuna" and used_contestant_counts.get(explicit_entity, 0) >= 2:
-            alt_cands = [t["canonical_name"] for t in topic_ents if used_contestant_counts.get(t["canonical_name"], 0) < 2]
+        # Prevent any single contestant from dominating the short: max 1 appearance if multiple contestants exist
+        max_repeats = 1 if (len(topic_ents) >= 2 or len(b_ents) >= 1) else 2
+        if explicit_entity and explicit_entity != "Akkineni Nagarjuna" and used_contestant_counts.get(explicit_entity, 0) >= max_repeats:
+            alt_cands = [t["canonical_name"] for t in (b_ents or topic_ents) if used_contestant_counts.get(t["canonical_name"], 0) < max_repeats]
             if alt_cands:
                 explicit_entity = alt_cands[0]
             elif is_bb:
                 explicit_entity = "Bigg Boss Telugu 10 Housemates"
 
+        # Context keyword / incident extraction for dynamic B-roll variety
+        incident = "Nominations Confrontation" if any(k in spoken_lower for k in ["నామినేషన్", "నామినేట్", "nomination"]) else (
+            "Store Room Punishment Task" if any(k in spoken_lower for k in ["స్టోర్ రూమ్", "సిట్-అప్", "పన్నిష్మెంట్", "శిక్ష", "store room", "punishment"]) else (
+                "Ticket to Finale Arena Task" if any(k in spoken_lower for k in ["అరేనా", "టికెట్ టు ఫైనలే", "arena", "ఫైనలే"]) else (
+                    "Housemates Protest Confrontation" if any(k in spoken_lower for k in ["నిరసన", "ధర్నా", "గొడవ", "ఫైట్", "ఎదిరించి", "protest"]) else (
+                        "Captaincy Task" if any(k in spoken_lower for k in ["కెప్టెన్", "captain", "ఓటింగ్"]) else (
+                            "Elimination Stage" if any(k in spoken_lower for k in ["ఎలిమినేషన్", "ఎలిమినేట్"]) else (
+                                "Press Meet" if any(k in spoken_lower for k in ["ప్రెస్ మీట్", "press meet"]) else "Discussion"
+                            )
+                        )
+                    )
+                )
+            )
+        )
+
         if use_llm:
             llm_item = parsed_structured_beats[idx - 1]
             main_entity = llm_item.get("main_entity", "")
             emotion = llm_item.get("emotion", b.get("emotion", "neutral"))
-            # If LLM entity hallucinated someone outside topic and beat, enforce explicit entity
-            if explicit_entity and (not main_entity or (main_entity.lower() not in topic.lower() and not any(e['canonical_name'].split()[0].lower() in main_entity.lower() or any(a.lower() in main_entity.lower() for a in e.get('aliases', [])) for e in b_ents))):
+
+            # Enforce beat-specific entity fidelity: NEVER allow LLM to substitute when sentence names a contestant!
+            if b_ents:
+                b_canons = [e['canonical_name'].lower() for e in b_ents]
+                b_aliases = [a.lower() for e in b_ents for a in e.get('aliases', [])]
+                if not any(bc in main_entity.lower() or any(al in main_entity.lower() for al in b_aliases) for bc in b_canons):
+                    main_entity = explicit_entity
+            elif explicit_entity and (not main_entity or used_contestant_counts.get(main_entity, 0) >= max_repeats):
                 main_entity = explicit_entity
-                if is_bb:
-                    search_query = format_strict_visual_query(main_entity, season_name, event_year)
-                else:
-                    search_query = f"{main_entity} {emotion}".strip()
+
+            if is_bb:
+                strict_q = format_strict_visual_query(main_entity, season_name, event_year)
+                search_query = strict_q
+                candidate = f"{strict_q} {angle} | {main_entity} {incident} | {season_name} HD"
             else:
-                search_query = llm_item.get("search_query", "")
-            candidate = f"{search_query} | {angle} | {main_entity} HD".strip(" |")
+                search_query = llm_item.get("search_query", "") or f"{main_entity} {emotion}".strip()
+                candidate = f"{search_query} | {angle} | {main_entity} HD".strip(" |")
         else:
             # Deterministic extraction of main_entity & emotion
             emotion = b.get("emotion", "deadpan")
@@ -1208,15 +1404,6 @@ Output valid JSON only:
                     main_entity = "Dil Raju"
                 else:
                     main_entity = topic.split(":")[0].strip() or "News Headline"
-
-            # Context keyword extraction
-            incident = "Nominations Confrontation" if any(k in spoken_lower for k in ["నామినేషన్", "నామినేట్", "nomination"]) else (
-                "Captaincy Task" if any(k in spoken_lower for k in ["కెప్టెన్", "captain", "ఓటింగ్"]) else (
-                    "Elimination Stage" if any(k in spoken_lower for k in ["ఎలిమినేషన్", "ఎలిమినేట్"]) else (
-                        "Press Meet" if any(k in spoken_lower for k in ["ప్రెస్ మీట్", "press meet"]) else "Discussion"
-                    )
-                )
-            )
 
             # Build concise 2-4 word search_query (NEVER entire narration sentence)
             if is_bb:
@@ -1453,6 +1640,8 @@ def _parse_and_save_package(text, default_title=None):
     for idx, sec in enumerate(sections, start=1):
         sec["section"] = idx
         sec["visual"] = idx
+        if "narration" in sec:
+            sec["narration"] = enforce_topic_model_consistency(sec["narration"], default_title or "")
 
     # --------------------------------------------------------
     # VALIDATION
@@ -1483,6 +1672,7 @@ def _parse_and_save_package(text, default_title=None):
     script = deduplicate_script_narration(script)
     script = ensure_dynamic_outro_cta(script, topic=default_title or "", is_indic=is_indic)
     script = deduplicate_script_narration(script)
+    script = enforce_topic_model_consistency(script, default_title or "")
 
     with open(
         "output/script.txt",
@@ -1508,20 +1698,24 @@ def _parse_and_save_package(text, default_title=None):
             from tools.build_entity_library import match_entities_in_text
             matched_c = [e for e in match_entities_in_text(f"{default_title or ''} {script_full}") if e.get("id") != "bigg_boss_telugu" and e.get("id") != "nagarjuna_akkineni"]
             if matched_c:
-                c_names = " and ".join(e["canonical_name"] for e in matched_c[:2])
+                from config.settings import get_setting
+                from utils.season_guard import resolve_effective_show_context
+                show_ctx_dyn = resolve_effective_show_context(
+                    topic_or_title=default_title or "",
+                    script_text=script_full,
+                    raw_show_context=get_setting("SHOW_CONTEXT", ""),
+                ) or "Bigg Boss Telugu 10"
                 for v_i in range(len(visual_plan)):
                     v_curr = visual_plan[v_i]
                     sec_narr = sections[v_i].get("narration", "") if v_i < len(sections) else ""
                     has_host = any(h in (v_curr.lower() + " " + sec_narr.lower()) for h in ("nagarjuna", "నాగార్జున", "king nag", "host"))
                     if not has_host and any(k in v_curr.lower() for k in ("nagarjuna", "host", "title logo", "banner")):
-                        from config.settings import get_setting
-                        from utils.season_guard import resolve_effective_show_context
-                        show_ctx_dyn = resolve_effective_show_context(
-                            topic_or_title=default_title or "",
-                            script_text=script_full,
-                            raw_show_context=get_setting("SHOW_CONTEXT", ""),
-                        ) or "Bigg Boss Telugu 10"
-                        visual_plan[v_i] = f"{c_names} {show_ctx_dyn} | {c_names} reaction moment | {show_ctx_dyn}"
+                        sec_c = [e for e in match_entities_in_text(sec_narr) if e.get("id") not in ("bigg_boss_telugu", "nagarjuna_akkineni")]
+                        if sec_c:
+                            target_c = sec_c[0]["canonical_name"]
+                        else:
+                            target_c = matched_c[v_i % len(matched_c)]["canonical_name"]
+                        visual_plan[v_i] = f"{target_c} {show_ctx_dyn} | {target_c} reaction moment | {show_ctx_dyn}"
     except Exception as lock_err:
         pass
 
@@ -1618,6 +1812,7 @@ def _parse_and_save_package(text, default_title=None):
         title = first_sent
 
     if title:
+        title = enforce_topic_model_consistency(title, default_title or "")
         with open(
             "output/title.txt",
             "w",
@@ -1737,6 +1932,7 @@ def auto_calibrate_script_to_profile(
         return script
 
     clean_text = clean_script_narration(script)
+    pre_calibration_script = clean_text
     words = clean_text.split()
     word_count = len(words)
 
@@ -1749,19 +1945,27 @@ def auto_calibrate_script_to_profile(
         for char in clean_text
     )
 
-    is_extended_shorts = (profile.target_seconds > 50.0 and profile.format_type == "short")
-    if is_extended_shorts:
-        # 60-90s Shorts Profile (Target: 75s, Min: 60s, Hard max: 85-88s)
-        # Indic spoken pacing at 1.9 wps: 68s = 130w, 75s = 145w, 84s = 160w
-        effective_min_words = 130
-        effective_max_words = 160 if is_indic else max(180, int(profile.max_seconds * 2.20))
-    elif profile.format_type == "long-form":
-        # Long-Form Profile (6-9m or 2-4m): strictly enforce profile bounds (minimum 900 words for 6-9m)
-        effective_min_words = profile.min_words
-        effective_max_words = profile.max_words
+    if profile.format_type == "short":
+        if profile.target_seconds <= 44.0:
+            # Must clear the 40s minimum golden retention window even at +16% Shorts voice speed
+            effective_min_words = 92 if is_indic else 95
+            effective_max_words = 112 if is_indic else 120
+        elif profile.target_seconds <= 55.0:
+            # Standard 48-54s YouTube Shorts profile (golden retention window)
+            effective_min_words = 92 if is_indic else 105
+            effective_max_words = 112 if is_indic else 120
+        elif profile.target_seconds <= 90.0:
+            # 60-90s Extended Shorts Profile
+            effective_min_words = 115 if is_indic else 135
+            effective_max_words = 165 if is_indic else 195
+        else:
+            # Extended vertical or medium-length video (> 90s): respect profile bounds
+            effective_min_words = int(profile.min_words * 0.85) if is_indic else profile.min_words
+            effective_max_words = int(profile.max_words * 0.95) if is_indic else profile.max_words
     else:
-        effective_min_words = int(profile.min_words * 0.80) if is_indic else profile.min_words
-        effective_max_words = int(profile.max_words * 0.85) if is_indic else profile.max_words
+        # Long-Form Profile (2-4m, 6-9m, 9-15m): strictly enforce profile bounds
+        effective_min_words = int(profile.min_words * 0.85) if is_indic else profile.min_words
+        effective_max_words = profile.max_words
 
     print(f"🎯 [Pre-Execution Calibration] Script length: {word_count} words (Required: {effective_min_words}-{effective_max_words} words for {profile.target_seconds:.0f}s)...")
 
@@ -1792,6 +1996,15 @@ def auto_calibrate_script_to_profile(
         shortfall = effective_min_words - word_count
         print(f"⚠️ Script is short by ~{shortfall} words ({word_count} < {effective_min_words}). Executing Step 1 auto-expansion...")
 
+        is_entertainment_or_roast = any(
+            k in f"{topic} {content_type}".lower()
+            for k in ("bigg boss", "biggboss", "బిగ్ బాస్", "roast", "comedy", "troll", "movie", "cinema", "రచ్చ")
+        )
+        domain_instruction = (
+            "1. EXPAND using sharp sarcastic punchlines, housemate/audience reaction angles, and crisp conversational observations strictly about the existing characters and topic — NO generic motivational, romantic, or philosophical filler."
+            if is_entertainment_or_roast
+            else f"1. EXPAND the script by adding rich observational commentary, factual context, and clear explanations strictly about {topic}."
+        )
         expand_prompt = f"""You are an elite YouTube scriptwriter and engagement optimizer.
 The script below is currently only {word_count} spoken words, but MUST be strictly between {effective_min_words} and {effective_max_words} spoken words (Target: {profile.target_words} words) for a {profile.target_seconds:.0f} second video.
 
@@ -1801,10 +2014,10 @@ CURRENT SCRIPT:
 TOPIC: {topic}
 
 INSTRUCTIONS:
-1. EXPAND the script by adding rich observational commentary, deep context, scientific/factual mechanisms, and vivid explanations about {topic}.
+{domain_instruction}
 2. Keep the existing opening hook and best lines intact.
-3. If Telugu, write in natural, punchy, conversational spoken Telugu with relatable Tanglish expressions.
-4. Ensure a natural, quirky call-to-action (like & subscribe) at the end.
+3. If Telugu, write ONLY in natural, crisp conversational spoken Telugu (YouTube creator style). NEVER coin awkward literal English transliterations/calques (e.g., 'ఓపెన్ట్‌యూట్‌నెస్', 'డబుల్-ఎడ్జ్డ్', 'మైక్రో‌కాస్మిక్'), NEVER use formal 'మరియు', and end every sentence cleanly with '.', '!', or '?'.
+4. Ensure a natural, engaging call-to-action (like & subscribe) at the end without repeating it twice.
 5. STRICT REQUIREMENT: The total spoken narration MUST have at least {effective_min_words} words (target {profile.target_words} words).
 
 Return ONLY the complete expanded spoken narration:"""
@@ -1824,6 +2037,11 @@ Return ONLY the complete expanded spoken narration:"""
                 cleaned = clean_script_narration(cleaned)
 
             if len(cleaned.split()) >= effective_min_words:
+                try:
+                    from agents.roast_engine import _sanitize_awkward_loanwords
+                    cleaned = _sanitize_awkward_loanwords(cleaned)
+                except Exception:
+                    pass
                 expanded_text = cleaned
                 print(f"✅ Step 1 auto-expansion successful: Now {len(expanded_text.split())} words.")
         except Exception as exp_err:
@@ -1875,53 +2093,35 @@ Return ONLY the complete expanded spoken narration:"""
                         "These extraordinary simulations encourage thoughtful contemplation of our planet's timeless cosmic rhythm.",
                     ]
                 elif any(k in f"{topic} {content_type}".lower() for k in ("bigg boss", "biggboss", "bb10", "బిగ్ బాస్", "బిగ్‌బాస్")):
+                    topic_anchor = _safe_telugu_topic_anchor(topic, default_indic="బిగ్ బాస్ హౌస్")
                     telugu_blocks = [
-                        "హౌస్‌లో జరుగుతున్న ఈ నామినేషన్స్ మరియు టాస్క్ డ్రామా చూస్తుంటే ఎవరి గేమ్ ఏంటో స్పష్టంగా అర్థమైపోతోంది బాస్.",
-                        "వీక్ 11 లో ఉన్నాం కాబట్టి ప్రతి ఒక్కరూ తమ ఒరిజినల్ గేమ్ బయటపెట్టాల్సిందే తప్ప సేఫ్ గేమ్ ఇక కుదరదు.",
-                        "టికెట్ టు ఫినాలే రేస్ దగ్గరపడుతుండటంతో కంటెస్టెంట్స్ మధ్య కాంపిటీషన్ పీక్స్‌కి చేరింది.",
-                        "గ్రూపిజం ఆడుతూ మైండ్ గేమ్‌లు వేస్తున్న వాళ్లకి ఆడియన్స్ ఓటింగ్ ద్వారానే అసలైన సమాధానం చెబుతారు.",
-                        "కెమెరాల ముందు డ్రామాలు వేసి తప్పించుకోవాలని చూస్తే మాత్రం ఈసారి ఎలిమినేషన్ గండం తప్పదు బాస్.",
-                        "నామినేషన్లలో సేఫ్ ప్లేయర్లు బయటపడటంతో హౌస్‌లో సరికొత్త గ్రూపులు మరియు వైరి వర్గాలు తయారవుతున్నాయి.",
-                        "టాస్కుల్లో గెలవడానికి చేసే ఈ ఓవరాక్షన్ ప్లాన్స్ చూస్తుంటే ఆడియన్స్‌కి ఫుల్ ఎంటర్‌టైన్‌మెంట్ లభిస్తోంది.",
-                        "నాగ్‌గారి వీకెండ్ వార్నింగ్స్ గుర్తున్నా కూడా కొందరు హౌస్‌మేట్స్ ఇంకా తమ పాత అలవాట్లను మార్చుకోలేదు.",
-                        "ప్రతి రోజూ మారుతున్న ఓటింగ్ సమీకరణాలు టాప్ కంటెస్టెంట్లలో కూడా తీవ్ర భయాన్ని నింపుతున్నాయి.",
-                        "మిత్రులుగా ఉన్న వాళ్లే ఇప్పుడు ఓట్ల కోసం శత్రువులుగా మారి నామినేషన్లలో పాయింట్లు లాగుతున్నారు.",
-                        "ఆడియన్స్ పల్స్ చాలా క్లియర్‌గా ఉంది, ఎవరు జెన్యూన్‌గా ఆడుతున్నారో అందరికీ స్పష్టంగా తెలుస్తోంది.",
-                        "హౌస్‌లో జరిగే ప్రతి చిన్న గొడవ కూడా ఇప్పుడు బిగ్ బాస్ టైటిల్ రేస్‌పై తీవ్ర ప్రభావాన్ని చూపిస్తోంది.",
-                        "ఓటింగ్ ట్రెండ్స్ చూస్తుంటే చివరి నిమిషంలో ఎవరు సేఫ్ అవుతారో ఎవరూ ఊహించలేకపోతున్నారు.",
-                        "ఫేక్ రిలేషన్స్ మరియు డ్రామాలు పక్కన పెట్టి రియల్ గేమ్‌తో ముందుకెళ్లిన వాళ్లే ఫినాలేకి చేరుకుంటారు.",
-                        "ఈ వారం జరిగే ఎలిమినేషన్ మొత్తం సీజన్ ఫలితాన్నే తలకిందులు చేసేలా ఉంది బాస్.",
-                        "హౌస్‌మేట్స్ వేసే ప్రతి ఎత్తుగడను బిగ్ బాస్ ప్రేక్షకులు అత్యంత నిశితంగా గమనిస్తున్నారు.",
+                        f"{topic_anchor}లో జరుగుతున్న ఈ ఆసక్తికర పరిణామాలు గేమ్ గమనాన్ని సరికొత్త స్థాయికి తీసుకెళ్తున్నాయి.",
+                        f"హౌస్‌మేట్స్ మధ్య రోజురోజుకూ వ్యూహాత్మక పోటీ పెరగడంతో ప్రతి రోజూ సరికొత్త ఉత్కంఠ నెలకొంది.",
+                        f"టాస్కుల్లో గెలవడానికి కంటెస్టెంట్స్ వేస్తున్న ఎత్తుగడలు ప్రేక్షకులను ఎంతగానో ఆకట్టుకుంటున్నాయి.",
+                        f"సేఫ్ గేమ్ పక్కన పెట్టి సొంత స్ట్రాటజీతో ఆడే వాళ్లకే బిగ్ బాస్ ఆడియన్స్ నుంచి పూర్తి మద్దతు లభిస్తోంది.",
+                        f"రాబోయే ఎపిసోడ్‌లలో ఈ పరిణామాలు ఇంకెన్ని ఆసక్తికరమైన మలుపులు తిరుగుతాయో చూడటం మరింత ఉత్కంఠగా మారింది.",
+                        f"ప్రతి చిన్న వివాదం కూడా ఆట ఫలితాలపై తీవ్ర ప్రభావం చూపే అవకాశం ఉందని స్పష్టంగా కనిపిస్తోంది.",
+                        f"పరిస్థితులు ఎప్పటికప్పుడు మారుతుండటంతో ఎవరు ఎవరి వైపు ఉన్నారో గ్రహించడం కూడా కష్టంగా మారింది.",
+                        f"ఆడియన్స్ పల్స్ చాలా క్లియర్‌గా ఉంది, ఎవరు జెన్యూన్‌గా ఆడుతున్నారో అందరికీ స్పష్టంగా తెలుస్తోంది.",
+                        f"ఓటింగ్ సమీకరణాలు ఎప్పటికప్పుడు తారుమారవుతుండటంతో రాబోయే రోజుల్లో పెద్ద ట్విస్టులు ఉండబోతున్నాయి.",
+                        f"ఫేక్ డ్రామాలు పక్కన పెట్టి రియల్ గేమ్‌తో ముందుకెళ్లిన వాళ్లే ప్రేక్షకుల మనసులు గెలుచుకుంటారు.",
                     ]
                 else:
+                    topic_anchor = _safe_telugu_topic_anchor(topic, default_indic="ఈ అంశం")
                     telugu_blocks = [
-                        "ఈ విషయంపై సోషల్ మీడియాలో భారీ చర్చ నడుస్తోంది.",
-                        "ఆడియన్స్ రియాక్షన్స్ చూస్తే అసలు ఏం జరుగుతుందో స్పష్టంగా అర్థమవుతుంది.",
-                        "ఒకవైపు ఫ్యాన్స్ విపరీతంగా సపోర్ట్ చేస్తుంటే, మరోవైపు దీని వెనుక అసలు వ్యూహం ఏంటో అని పరిశీలకులు ఆసక్తిగా గమనిస్తున్నారు.",
-                        "ప్రతి రోజూ కొత్త ట్విస్టులతో కథ మరింత రసవత్తరంగా మారుతోంది.",
-                        "అసలు భవిష్యత్తులో ఏం జరగబోతుందో ఎవరూ ఊహించలేకపోతున్నారు.",
-                        "ప్రధానంగా ఇందులో గుర్తించాల్సిన మరో ముఖ్యమైన పాయింట్ ఏమిటంటే దీని ప్రభావం చాలా ఎక్కువగా ఉండబోతోంది.",
-                        "నిపుణులు సైతం ఈ పరిణామాలను అత్యంత నిశితంగా పరిశీలిస్తున్నారు.",
-                        "ప్రజాభిప్రాయం కూడా ఈ అంశంపై భిన్నంగా వ్యక్తమవుతోంది.",
-                        "త్వరలోనే మరిన్ని కీలక వివరాలు అధికారికంగా వెల్లడి కానున్నాయి.",
-                        "ఇలాంటి క్రేజీ అంశాలు ఎప్పటికప్పుడు సరికొత్త సంచలనాలు సృష్టిస్తుంటాయి.",
-                        "సమగ్ర విశ్లేషణలో ఇది ఒక మైలురాయిగా నిలుస్తుందని విశ్లేషకులు చెబుతున్నారు.",
-                        "రాబోయే రోజుల్లో ఈ అంశం ఏ మలుపు తిరుగుతుందో చూడటం చాలా ఆసక్తికరం.",
-                        "ఈ సరికొత్త పరిణామంపై ప్రస్తుతం ఇంటర్నెట్ అంతటా ఆసక్తికరమైన విశ్లేషణలు జోరుగా సాగుతున్నాయి.",
-                        "గతంలో వచ్చిన అంచనాలతో పోలిస్తే ఇది మరింత వినూత్నంగా మారిందని స్పష్టంగా కనిపిస్తోంది.",
-                        "ప్రతి ఒక్క చిన్న డీటెయిల్ కూడా యూజర్ ఎక్స్‌పీరియన్స్‌ను తదుపరి స్థాయికి తీసుకెళ్లేలా ఉంది.",
-                        "మార్కెట్ కాంపిటీషన్ దృష్టిలో పెట్టుకుని చూస్తే, ఇది సరైన సమయంలో వచ్చిన భారీ స్టెప్.",
-                        "ఒకవైపు పాజిటివ్ ఫీడ్‌బ్యాక్ వస్తున్నప్పటికీ, గ్రౌండ్ రియాలిటీ ఎలా ఉండబోతుందో చూడాలి.",
-                        "ప్రస్తుతం ఉన్న ట్రెండ్స్‌ను గమనిస్తే ఇది ఖచ్చితంగా పెద్ద మార్పు తెచ్చే అవకాశం ఉంది.",
-                        "అధికారిక ప్రకటనల కోసం ప్రపంచవ్యాప్తంగా ఉన్న అభిమానులు ఆత్రుతగా ఎదురుచూస్తున్నారు.",
-                        "టెక్ మరియు కంటెంట్ లవర్స్ అందరి దృష్టి ఇప్పుడు దీనిపైనే నిలిచింది.",
-                        "అంతర్జాతీయ స్థాయిలో కూడా ఈ అంశంపై విస్తృతమైన కవరేజ్ లభిస్తోంది.",
-                        "ప్రజల ఆకాంక్షలకు తగినట్లుగా సరికొత్త ప్రమాణాలు నెలకొల్పేలా అడుగులు పడుతున్నాయి.",
-                        "వేగంగా మారుతున్న పరిస్థితులు మరింత ఉత్కంఠను రేకెత్తిస్తున్నాయి.",
-                        "మొత్తానికి ఈ అప్‌డేట్ అందరినీ విపరీతంగా ఆకట్టుకుంటూ సరికొత్త చర్చలకు కారణమైంది.",
+                        f"{topic_anchor}పై ప్రస్తుతం సోషల్ మీడియాలో భారీ స్థాయిలో చర్చ నడుస్తోంది.",
+                        f"ఆడియన్స్ రియాక్షన్స్ చూస్తే అసలు వాస్తవాలు ఏంటో స్పష్టంగా అర్థమవుతుంది.",
+                        f"ప్రతి రోజూ కొత్త అప్‌డేట్‌లతో ఈ అంశం మరింత రసవత్తరంగా మారుతోంది.",
+                        f"ప్రధానంగా ఇందులో గుర్తించాల్సిన మరో ముఖ్యమైన పాయింట్ ఏమిటంటే దీని ప్రభావం చాలా ఎక్కువగా ఉండబోతోంది.",
+                        f"నిపుణులు సైతం ఈ పరిణామాలను అత్యంత నిశితంగా పరిశీలిస్తున్నారు.",
+                        f"ప్రజాభిప్రాయం కూడా ఈ అంశంపై భిన్నంగా వ్యక్తమవుతోంది.",
+                        f"త్వరలోనే మరిన్ని కీలక వివరాలు అధికారికంగా వెల్లడి కానున్నాయి.",
+                        f"ఇలాంటి క్రేజీ అంశాలు ఎప్పటికప్పుడు సరికొత్త సంచలనాలు సృష్టిస్తుంటాయి.",
+                        f"సమగ్ర విశ్లేషణలో ఇది ఒక మైలురాయిగా నిలుస్తుందని విశ్లేషకులు చెబుతున్నారు.",
+                        f"రాబోయే రోజుల్లో ఈ అంశం ఏ మలుపు తిరుగుతుందో చూడటం చాలా ఆసక్తికరం.",
                     ]
                 english_blocks = [
-                    "This has triggered an extensive wave of discussions across social media channels.",
+                    f"Analyzing the deeper implications of {topic} reveals remarkable nuances that reshape the entire narrative.",
                     "When analyzing community reactions and feedback, the broader picture becomes increasingly compelling.",
                     "While many followers are offering strong support, industry observers are carefully dissecting the strategic decisions at play.",
                     "New developments are emerging continuously, making this narrative exceptionally engaging to track.",
@@ -1931,38 +2131,75 @@ Return ONLY the complete expanded spoken narration:"""
                     "Public reception across forums reflects a wide spectrum of perspectives and debate.",
                     "Official clarifications are anticipated in the near future to address lingering questions.",
                     "Breakthrough moments like this demonstrate how rapidly momentum can build.",
-                    "Market observers view this transition as a defining milestone with lasting implications.",
-                    "Watching how the next phase materializes will be particularly insightful.",
-                    "Global industry analysts are evaluating what this means for current market expectations.",
-                    "Feedback from everyday audiences showcases genuine curiosity and heightened anticipation.",
-                    "Competitive dynamics will almost certainly shift as more concrete announcements emerge.",
-                    "Every technical layer and presentation detail has been scrutinized with high precision.",
-                    "The pacing of these reveals indicates a much deeper and calculated multi-stage rollout.",
-                    "Communities across the ecosystem continue sharing varied theories regarding the final outcome.",
-                    "A closer look at consumer sentiment highlights an unmistakably enthusiastic reception.",
-                    "Key stakeholders are weighing trade-offs carefully behind closed doors.",
-                    "Whatever unfolds next will set fresh benchmarks for performance and engagement.",
-                    "The sheer curiosity surrounding these developments proves how much resonance it carries.",
-                    "Subsequent updates from reliable insiders are bound to shine further light on the roadmap.",
-                    "All signs suggest this conversation will continue gaining serious momentum over coming days.",
                 ]
                 blocks = telugu_blocks if is_indic else english_blocks
-                # Check if curr_text already ends with a CTA sentence
-                sents = [s.strip() for s in re.split(r"(?<=[.!?।\n])\s+", curr_text) if s.strip()]
-                cta_sent = ""
-                if sents and any(k in sents[-1].lower() for k in ["లైక్", "సబ్‌స్క్రైబ్", "కామెంట్", "subscribe", "like", "share"]):
-                    cta_sent = sents[-1]
-                    curr_body = " ".join(sents[:-1])
-                else:
-                    curr_body = curr_text
+                # Check if curr_text already ends with CTA sentences (including space/ZWJ variants of సబ్‌స్క్రైబ్)
+                curr_body, cta_sent = _split_trailing_cta(curr_text)
+
+                # Check recent history from dialogue_ledger.json to prevent cross-video repetition
+                try:
+                    from analytics.youtube_director import get_youtube_director
+                    director = get_youtube_director()
+                    past_sents = set()
+                    for h in director._read_ledger().get("history", [])[-25:]:
+                        for s in h.get("sentences", []):
+                            past_sents.add(re.sub(r'[\s,.!?।—"\'“”‘’`]+', '', s).strip())
+                except Exception:
+                    past_sents = set()
+
+                import hashlib
+                topic_hash = int(hashlib.md5(f"{topic}_{len(curr_body)}".encode()).hexdigest(), 16)
+                rot_idx = topic_hash % max(1, len(blocks))
+                rotated_blocks = blocks[rot_idx:] + blocks[:rot_idx]
 
                 cycle = 0
                 while len((f"{curr_body} {cta_sent}").split()) < effective_min_words and cycle < 10:
                     cycle += 1
-                    for b in blocks:
+                    for b in rotated_blocks:
                         if len((f"{curr_body} {cta_sent}").split()) >= effective_min_words:
                             break
+                        b_norm = re.sub(r'[\s,.!?।—"\'“”‘’`]+', '', b).strip()
+                        # Strict cross-video ledger check: NEVER reuse sentences from recent runs of OTHER topics!
+                        if any(b_norm == p or (len(b_norm) > 15 and b_norm in p) for p in past_sents):
+                            continue
+                        if b_norm in re.sub(r'[\s,.!?।—"\'“”‘’`]+', '', curr_body):
+                            continue
                         curr_body = f"{curr_body.rstrip()} {b}"
+
+                # Dynamic generation fallback if static blocks were exhausted or filtered
+                if len((f"{curr_body} {cta_sent}").split()) < effective_min_words:
+                    from utils.season_guard import is_bigg_boss_topic as _is_bb_t
+                    _is_bb_dyn = _is_bb_t(topic or "") or "bigg boss" in str(content_type or "").lower()
+                    if is_indic and _is_bb_dyn:
+                        dyn_templates = [
+                            f"{topic_anchor}లో జరుగుతున్న పరిణామాలు చూస్తుంటే ఆడియన్స్‌కి అసలైన ఉత్కంఠ ఇప్పుడే మొదలైందనిపిస్తోంది.",
+                            "హౌస్‌మేట్స్ వేస్తున్న గేమ్ ప్లాన్స్ మరియు స్ట్రాటజీలతో రాబోయే రోజుల్లో సమీకరణాలు మరింత మారనున్నాయి.",
+                            "ఎవరి ప్రదర్శన జెన్యూన్‌గా ఉందో ప్రేక్షకులు నిశితంగా గమనిస్తూ తమ మద్దతు ప్రకటిస్తున్నారు.",
+                            "స్ట్రాంగ్ కంటెస్టెంట్స్ మధ్య పోరు హోరాహోరీగా సాగుతుండటంతో ప్రతి క్షణం రసవత్తరంగా మారింది.",
+                            "రాబోయే ఎపిసోడ్‌లలో ఎలాంటి కీలక మలుపులు చోటుచేసుకుంటాయో చూడటం ఎంతో ఆసక్తికరంగా ఉంది.",
+                        ]
+                    elif is_indic:
+                        dyn_templates = [
+                            f"{topic_anchor}కి సంబంధించిన ఈ కొత్త వివరాలు టెక్ మరియు ప్రపంచ వర్గాల్లో పెద్ద చర్చకు దారితీస్తున్నాయి.",
+                            "దీని వెనుక ఉన్న అసలు టెక్నాలజీ మరియు కారణాలను నిపుణులు లోతుగా విశ్లేషిస్తున్నారు.",
+                            "భవిష్యత్తులో దీని ప్రభావం సాధారణ ప్రజలు మరియు పరిశ్రమలపై ఎంతవరకు ఉంటుందో వేచి చూడాలి.",
+                            "ప్రస్తుతం అందుబాటులో ఉన్న ఆధారాలు, గణాంకాలు ఈ అంశం ప్రాముఖ్యతను స్పష్టంగా చూపిస్తున్నాయి.",
+                            "ఈ మార్పుల వల్ల రాబోయే నెలల్లో మరిన్ని కీలక పరిణామాలు చోటుచేసుకునే అవకాశం ఉంది.",
+                        ]
+                    else:
+                        dyn_templates = [
+                            f"The evolving narrative around {topic} continues generating significant audience engagement.",
+                            "Strategic decisions from the key participants are directly shaping upcoming developments.",
+                            "Community analysis highlights the nuanced dynamics that will influence next steps.",
+                            "Observers anticipate further dramatic turns as the competitive momentum builds.",
+                        ]
+                    for dt in dyn_templates:
+                        if len((f"{curr_body} {cta_sent}").split()) >= effective_min_words:
+                            break
+                        dt_norm = re.sub(r'[\s,.!?।—"\'“”‘’`]+', '', dt).strip()
+                        if dt_norm not in re.sub(r'[\s,.!?।—"\'“”‘’`]+', '', curr_body):
+                            curr_body = f"{curr_body.rstrip()} {dt}"
+
                 expanded_text = f"{curr_body.rstrip()} {cta_sent}".strip() if cta_sent else curr_body.strip()
                 print(f"✅ Deterministic elaboration applied: Now {len(expanded_text.split())} words.")
 
@@ -1977,60 +2214,162 @@ Return ONLY the complete expanded spoken narration:"""
     script = deduplicate_script_narration(script)
 
     # Clean awkward loanwords, honorifics, and evicted contestants
+    pre_scrub_script = script
     try:
         from agents.roast_engine import validate_and_heal_script
-        script = validate_and_heal_script(script, topic=topic)
+        healed_v = validate_and_heal_script(script, topic=topic)
+        if healed_v and len(healed_v.split()) >= max(45, int(len(pre_scrub_script.split()) * 0.70)):
+            script = healed_v
     except Exception:
         pass
 
     try:
         from analytics.youtube_director import get_youtube_director
         director = get_youtube_director()
-        script = director.sanitize_script_cliches(script)
-        director.record_script_dialogues(
-            script=script,
-            topic=topic,
-            channel="Channel 1",
-            archetype_id="tech_science_wonder" if any(k in str(topic).lower() for k in ["tech", "fact", "phone", "science"]) else "skeptical_truth_teller",
-        )
+        scrubbed_s = director.scrub_cross_video_repetitions(script, topic=topic)
+        if scrubbed_s and len(scrubbed_s.split()) >= max(45, int(len(pre_scrub_script.split()) * 0.70)):
+            script = scrubbed_s
     except Exception:
         pass
+
+    # Safety: if calibration/scrubbing ever decimated a viable original script, restore it
+    if len(script.split()) < 45 and len(pre_calibration_script.split()) >= 55:
+        print(f"⚠️ [Calibration Safety] Restoring pre-calibration script ({len(pre_calibration_script.split())} words) to prevent generic fallback.")
+        script = pre_calibration_script
+    elif len(script.split()) < 45 and topic:
+        try:
+            import json as _json
+            eval_p = Path("output/script_candidates_evaluation.json")
+            if eval_p.exists():
+                eval_d = _json.loads(eval_p.read_text(encoding="utf-8"))
+                if (eval_d.get("topic") or "").strip() == (topic or "").strip():
+                    win_idx = eval_d.get("winner_index")
+                    cands = eval_d.get("candidates") or []
+                    win_c = next((c for c in cands if c.get("index") == win_idx), cands[0] if cands else None)
+                    win_txt = (win_c or {}).get("full_text", "").strip()
+                    if len(win_txt.split()) >= 55:
+                        print(f"⚠️ [Calibration Safety] Recovered winning candidate ({len(win_txt.split())} words) from script_candidates_evaluation.json.")
+                        script = win_txt
+        except Exception:
+            pass
+
+    # Final Word Count Integrity Verification (always insert padding BEFORE CTA, never paste raw noisy titles)
+    final_words = len(script.split())
+    if final_words < effective_min_words:
+        print(f"⚠️ [Calibration Safety] Script ended up at {final_words} words (< {effective_min_words}). Applying final safety padding...")
+        body_part, trailing_cta = _split_trailing_cta(script)
+        full_norm = re.sub(r"[\u200c\u200d]+", "", script.lower())
+        has_comment_already = any(k in full_norm for k in ("కామెంట్", "comment"))
+        has_sub_already = any(k in full_norm for k in ("సబ్స్క్రైబ్", "subscribe"))
+        anchor = _clean_topic_subject_anchor(topic, is_indic=is_indic)
+        try:
+            from utils.season_guard import is_bigg_boss_topic
+            is_bb_pad = is_bigg_boss_topic(topic or script)
+        except Exception:
+            is_bb_pad = False
+
+        pad_lines = []
+        if is_indic:
+            if not has_comment_already:
+                if is_bb_pad:
+                    pad_lines.append("ఇందులో మీ సపోర్ట్ ఎవరికో కింద కామెంట్స్‌లో చెప్పండి!")
+                else:
+                    pad_lines.append(f"{anchor}పై మీ అభిప్రాయం కింద కామెంట్స్‌లో తెలియజేయండి.")
+            if is_bb_pad:
+                pad_lines.extend([
+                    "వీకెండ్ ఎపిసోడ్‌లో ఈ వివాదంపై నాగ్‌గారు ఎలా స్పందిస్తారో చూడాలి!",
+                    "హౌస్‌లో ఈ వారం ఆట మరింత ఆసక్తికరంగా మారుతోంది.",
+                ])
+            else:
+                pad_lines.extend([
+                    "దీనిపై ప్రేక్షకుల్లో భిన్నమైన అభిప్రాయాలు వినిపిస్తున్నాయి.",
+                    "మరిన్ని వివరాలు త్వరలో బయటకు వచ్చే అవకాశం ఉంది.",
+                ])
+        else:
+            if not has_comment_already:
+                pad_lines.append(f"Share your thoughts on {anchor} in the comments below.")
+            pad_lines.append("More updates are expected as this story develops.")
+
+        s_parts = [body_part] if body_part else []
+        for pl in pad_lines:
+            current_total = sum(len(p.split()) for p in s_parts) + (len(trailing_cta.split()) if trailing_cta else 0)
+            if current_total >= effective_min_words:
+                break
+            if pl not in script:
+                s_parts.append(pl)
+
+        if trailing_cta:
+            s_parts.append(trailing_cta)
+        elif not has_sub_already:
+            s_parts.append("లైక్, షేర్, సబ్‌స్క్రైబ్ చేసుకోండి!" if is_indic else "Like, share, and subscribe for more!")
+        script = " ".join(s_parts).strip()
+
+    script = enforce_topic_model_consistency(script, topic)
 
     # Save to output files gracefully
     try:
         os.makedirs("output", exist_ok=True)
         with open("output/script.txt", "w", encoding="utf-8") as f:
             f.write(script)
+        tts_clean = enforce_topic_model_consistency(clean_script_narration(script), topic)
         with open("output/tts_script.txt", "w", encoding="utf-8") as f:
-            f.write(clean_script_narration(script))
+            f.write(tts_clean)
     except (PermissionError, OSError) as write_err:
         pass
 
     return script
 
 
-def _validate_and_remedy_script(script, topic, profile, content_type, fallback_title, india_directive):
+def _validate_and_remedy_script(script, topic, profile, content_type, fallback_title, india_directive, source_context=None):
     """
-    Validates generated script against Gate A.
-    If critical defects (e.g. script too short or missing price brackets),
+    Validates generated script against Gate A and verified news grounding.
+    If critical defects (e.g. script too short, missing price brackets, or source hallucinations),
     runs a targeted remediation prompt with the LLM cascade and auto-calibrates.
     """
     if not script:
         return script
 
+    has_verified_articles = bool(isinstance(source_context, dict) and source_context.get("articles"))
+    verified_ctx_text = _format_news_sources(source_context) if has_verified_articles else ""
+
     try:
         from agents.validation_agent import ValidationAgent
         v_agent = ValidationAgent()
         res = v_agent.validate_script(script, topic, profile, content_type)
-        if not res.passed:
-            criticals = [i for i in res.issues if i.severity == "CRITICAL"]
-            if criticals:
-                print(f"⚠️ Script failed Gate A ({len(criticals)} critical defects). Running targeted LLM remediation...")
-                remedy_prompt = f"""You are revising the YouTube script below to fix critical formatting and duration defects.
+        criticals = [i for i in res.issues if i.severity == "CRITICAL"] if not res.passed else []
+
+        # Also check source-grounding accuracy BEFORE TTS when verified news articles exist
+        if has_verified_articles and not criticals:
+            try:
+                from agents.review_agent import verify_script_facts
+                fact_res = verify_script_facts(script, topic=topic, context=source_context)
+                if not fact_res.get("passed", True):
+                    for f_iss in fact_res.get("issues", []):
+                        f_str = f_iss.get("detail", str(f_iss)) if isinstance(f_iss, dict) else str(f_iss)
+                        from agents.validation_agent import ValidationIssue
+                        criticals.append(ValidationIssue(
+                            gate="Source Grounding",
+                            rule="Verified News Grounding",
+                            severity="CRITICAL",
+                            expected="All factual claims grounded in verified news sources",
+                            actual=f_str,
+                            suggested_fix="Remove fabricated or unsupported claims and stick strictly to verified source facts.",
+                        ))
+            except Exception:
+                pass
+
+        if criticals:
+            print(f"⚠️ Script failed Gate A / Grounding ({len(criticals)} critical defects). Running targeted LLM remediation...")
+            source_grounding_block = (
+                f"\nVERIFIED NEWS SOURCES (SOLE GROUND TRUTH — DO NOT INVENT OUTSIDE FACTS):\n{verified_ctx_text[:3000]}\n"
+                if verified_ctx_text
+                else ""
+            )
+            remedy_prompt = f"""You are revising the YouTube script below to fix critical formatting, duration, or factual grounding defects.
 
 EXISTING SCRIPT:
 {script}
-
+{source_grounding_block}
 TARGET FORMAT REQUIREMENTS:
 - Target Duration: {profile.target_seconds:.0f} seconds ({profile.min_seconds:.0f}s - {profile.max_seconds:.0f}s).
 - Required Word Count: Strictly between {profile.min_words} and {profile.max_words} spoken words (Current: {res.metrics.get('word_count', 0)} words).
@@ -2040,8 +2379,8 @@ CRITICAL DEFECTS TO FIX:
 """ + "\n".join([f"- {i.rule}: Expected {i.expected}, got {i.actual}. FIX: {i.suggested_fix}" for i in criticals]) + f"""
 
 INSTRUCTIONS:
-1. Keep all existing verified factual claims, core facts, and product recommendations intact.
-2. If word count is below {profile.min_words}, EXPAND narration with more technical specifics, real-world context, camera sensor details (periscope zoom, OIS, night mode, video bitrate), historical background, and deep explanations.
+1. Keep all verified factual claims from the news sources intact, and REMOVE any hallucinated/invented claims, fake numbers, or unverified events.
+2. If word count is below {profile.min_words}, EXPAND narration with verified details, background context, and clear explanations.
 3. If word count is above {profile.max_words}, CONDENSE narration to be punchy, focused on ONE core idea, and under {profile.max_words} words while keeping the opening hook and closing payoff intact.
 4. Make sure the total spoken word count reaches strictly between {profile.min_words} and {profile.max_words} words.
 
@@ -2051,7 +2390,7 @@ TITLE:
 {fallback_title or "Engaging Video Title"}
 
 SCRIPT:
-<Write the complete revised and expanded spoken narration here. It MUST contain between {profile.min_words} and {profile.max_words} spoken words.>
+<Write the complete revised spoken narration here. It MUST contain between {profile.min_words} and {profile.max_words} spoken words.>
 
 VISUAL_PLAN:
 1. <Visual 1 scene description>
@@ -2065,37 +2404,43 @@ NARRATION: <narration for section 1>
 SECTION 2 | VISUAL 2
 NARRATION: <narration for section 2>
 """
-                try:
-                    from providers.llm import generate_text_cascade
-                    remedy_raw = generate_text_cascade(remedy_prompt, step_name="script_remediation")
-                    remedy_clean = clean_response(remedy_raw)
-                    if len(remedy_clean) >= 300:
-                        remedy_script = _parse_and_save_package(remedy_clean, default_title=fallback_title)
-                        if remedy_script:
-                            print("✅ Targeted script remediation applied successfully!")
-                            return remedy_script
+            try:
+                from providers.llm import generate_text_cascade
+                is_lf = getattr(profile, "format_type", "short") == "long-form"
+                remedy_raw = generate_text_cascade(
+                    remedy_prompt,
+                    step_name="script_remediation",
+                    per_provider_timeout=70.0 if is_lf else 35.0,
+                    max_tokens=6500 if is_lf else 3000,
+                )
+                remedy_clean = clean_response(remedy_raw)
+                if len(remedy_clean) >= 300:
+                    remedy_script = _parse_and_save_package(remedy_clean, default_title=fallback_title)
+                    if remedy_script:
+                        print("✅ Targeted script remediation applied successfully!")
+                        return remedy_script
 
-                        # Robust fallback: extract script directly if VISUAL_PLAN or SECTIONS tags were missing
-                        extracted_script = ""
-                        s_match = re.search(r"SCRIPT:\s*(.*?)(?:\n\s*(?:VISUAL_PLAN|SECTIONS):|\Z)", remedy_clean, re.IGNORECASE | re.DOTALL)
-                        if s_match:
-                            extracted_script = clean_script_narration(s_match.group(1).strip())
-                        elif len(remedy_clean.split()) >= profile.min_words:
-                            # Strip any markdown title if present
-                            clean_txt = re.sub(r"^#+\s*.*?\n", "", remedy_clean).strip()
-                            clean_txt = re.sub(r"^TITLE:\s*.*?\n", "", clean_txt, flags=re.IGNORECASE).strip()
-                            extracted_script = clean_script_narration(clean_txt)
+                    # Robust fallback: extract script directly if VISUAL_PLAN or SECTIONS tags were missing
+                    extracted_script = ""
+                    s_match = re.search(r"SCRIPT:\s*(.*?)(?:\n\s*(?:VISUAL_PLAN|SECTIONS):|\Z)", remedy_clean, re.IGNORECASE | re.DOTALL)
+                    if s_match:
+                        extracted_script = clean_script_narration(s_match.group(1).strip())
+                    elif len(remedy_clean.split()) >= profile.min_words:
+                        # Strip any markdown title if present
+                        clean_txt = re.sub(r"^#+\s*.*?\n", "", remedy_clean).strip()
+                        clean_txt = re.sub(r"^TITLE:\s*.*?\n", "", clean_txt, flags=re.IGNORECASE).strip()
+                        extracted_script = clean_script_narration(clean_txt)
 
-                        if extracted_script and len(extracted_script.split()) >= profile.min_words:
-                            os.makedirs("output", exist_ok=True)
-                            with open("output/script.txt", "w", encoding="utf-8") as f:
-                                f.write(extracted_script)
-                            with open("output/tts_script.txt", "w", encoding="utf-8") as f:
-                                f.write(extracted_script)
-                            print(f"✅ Fallback script remediation saved ({len(extracted_script.split())} words)!")
-                            return extracted_script
-                except Exception as cascade_err:
-                    print(f"Targeted cascade remediation notice: {cascade_err}")
+                    if extracted_script and len(extracted_script.split()) >= profile.min_words:
+                        os.makedirs("output", exist_ok=True)
+                        with open("output/script.txt", "w", encoding="utf-8") as f:
+                            f.write(extracted_script)
+                        with open("output/tts_script.txt", "w", encoding="utf-8") as f:
+                            f.write(extracted_script)
+                        print(f"✅ Fallback script remediation saved ({len(extracted_script.split())} words)!")
+                        return extracted_script
+            except Exception as cascade_err:
+                print(f"Targeted cascade remediation notice: {cascade_err}")
     except Exception as rem_err:
         print(f"⚠️ Script remediation error: {rem_err}")
 
@@ -2117,15 +2462,15 @@ SCRIPT_PERSONAS = [
             "PERSONA: SARCASTIC ROAST (సార్కాస్టిక్ రోస్ట్)\n"
             "- Tone: Savage, high-energy sarcasm, mock praise, brutal comedic reality checks, and sharp punchlines.\n"
             "- Spoken Telugu Style: Use authentic, creator-grade conversational Telugu (e.g. సీన్ లేదు బాస్, ఓవర్ యాక్షన్ పీక్స్, మైండ్ బ్లాంక్, డ్రామా లెవెల్స్ వేరే, తీవ్ర దుమారం, గట్టి కౌంటర్, షాకింగ్ ట్విస్ట్). STRICTLY AVOID excessive, low-brow street slang like 'రంబోలా' (రచ్చ రంబోలా) or 'తుస్సు'/'తుస్సుమంది' to maintain high professional creator appeal.\n"
-            "- FORMAT & FLOW: Write a continuous, flowing spoken monologue (ఒకే ప్రవాహంలా సాగే ప్యూర్ తెలుగు సంభాషణ). DO NOT write line-by-line fragments or bullet points. Tell ONE cohesive story from start to finish (120-150 words).\n"
+            "- FORMAT & FLOW: Write a continuous, flowing spoken monologue (ఒకే ప్రవాహంలా సాగే ప్యూర్ తెలుగు సంభాషణ). DO NOT write line-by-line fragments or bullet points. Tell ONE cohesive story from start to finish strictly within 95 to 110 Telugu words (yielding 48s–53s voiceover). DO NOT exceed 110 words or fall below 85 words.\n"
             "- Catchphrase Variety: STRICTLY DO NOT repeat the same slang word or catchphrase across multiple beats. Vary the burns and punchlines in every beat!\n"
             "- STRICT ANTI-HALLUCINATION & FACTUAL INTEGRITY:\n"
-            "  * CONTESTANT ROLES RULE: Contestants like Mukesh Gowda, Aman Masud, Thrigun, Potti Naresh, Varshini, Debjani are regular housemates/contestants (కంటెస్టెంట్లు). NEVER refer to Mukesh Gowda or any housemate as 'సంచాలక్' (Sanchalak/Judge) or 'హోస్ట్' unless explicitly stated in the news context!\n"
+            "  * CONTESTANT ROLES RULE: Season 10 Top 5 Finalists ONLY are Ramakrishna (RK), Jabardasth Naresh, Debjani Modak (దేబ్జాని), Mukesh Gowda, and Thrigun. Auto Ram Prasad and Aman Masud have ALREADY exited the house. NEVER refer to any finalist as 'సంచాలక్' (Sanchalak/Judge) or 'హోస్ట్' unless explicitly stated in the news context!\n"
             "  * SUBTITLE & CTA ACCURACY: NEVER write broken transliterations like 'రోస్ట్ల' or 'రోస్ట్‌ల కోసం'. In Telugu, use 'మరిన్ని ఇంట్రెస్టింగ్ అప్‌డేట్స్ కోసం' (for more updates) or 'మరిన్ని రివ్యూల కోసం' (for more reviews).\n"
             "  * ZERO FABRICATED NUMBERS: DO NOT invent fake voting numbers, percentages, arbitrary tallies (e.g. NEVER write '5-4', '12 to 38', '30 to 15'), fake margins, or unverified dates.\n"
             "  * ZERO INVENTED GIBBERISH: NEVER invent literal word-by-word machine translations of English idioms (STRICTLY FORBID: 'షాపింగ్ లిస్ట్', 'క్లబ్‌బింగ్ చేస్తూ', 'హాస్యం చోటు చేసుకుంది', 'ఇక్కడా భారతదేశమేనా', 'క్షేత్రం', 'నోరు మళ్ళించాడు', 'హోమ్‌వర్క్ హెడ్‌ఫోన్లు', 'హ్యూమన్ స్నూ', 'ఐబర్ప్పింగ్', 'సెగాబ్రేక్', 'స్పష్టీకరణ కెమ్', 'హేయాజము'). Write 100% fluent, natural spoken Telugu.\n"
             "  * HOST NAGARJUNA HONORIFIC RULE: ALWAYS refer to Host Akkineni Nagarjuna with respectful plural honorifics: 'నాగ్‌గారు అన్నారు', 'నాగ్‌గారు కౌంటర్ వేశారు', 'నాగ్‌గారు క్లాస్ పీకారు' (NEVER singular 'ఇచ్చాడు', 'జోక్ చేశాడు').\n"
-            "  * CONTESTANT NAMES RULE: Use clean, authentic names: 'త్రిగుణ్' (NEVER 'ట్రైగన్' or 'ఎస్వరన్'), 'ముకేష్ గౌడ', 'సుధీర్ రెడ్డి', 'అమన్', 'టెంపర్ వంశీ', 'పొట్టి నరేష్' (Week 11 Captain).\n"
+            "  * CONTESTANT NAMES RULE: Use clean, authentic names: 'త్రిగుణ్' (NEVER 'ట్రైగన్' or 'ఎస్వరన్'), 'ముకేష్ గౌడ', 'రామకృష్ణ', 'దేబ్జాని', 'నరేష్' (Respectful: NEVER say 'పొట్టి నరేష్'). Do NOT treat evicted Auto Ram Prasad / Aman Masud / Sudheer Reddy / Temper Vamsi / Varshini as active.\n"
             "  * If official voting stats are NOT in the verified news context, DO NOT fabricate numbers! Focus purely on contestant behavior, clashes, nominations, body language, facial reactions, alliance betrayals, and public buzz without fabricating numerical statistics.\n"
             "  * NO BIZARRE / IMPOSSIBLE CLAIMS: Ground all statements in reality show dynamics. Do NOT invent supernatural claims (e.g. 'Ladoo has power').\n"
             "  * NO SELF-CONTRADICTIONS: Keep logic consistent throughout."
@@ -2138,13 +2483,13 @@ SCRIPT_PERSONAS = [
             "PERSONA: DRAMATIC NARRATOR (డ్రమాటిక్ నరేటర్)\n"
             "- Tone: High-stakes theatrical tension, intense suspense, dramatic pauses, escalating stakes, cinematic reveals.\n"
             "- Telugu Slang & Expressions: Use intense dramatic Telugu expressions (e.g. ఊహించని మలుపు, అసలు రంజు మొదలైంది, ఊపిరి బిగబట్టే క్షణాలు, షాకింగ్ ట్విస్ట్, తెరవెనుక అసలు కథ, ప్రకంపనలు సృష్టిస్తోంది).\n"
-            "- FORMAT & FLOW: Write a continuous, flowing spoken monologue (ఒకే ప్రవాహంలా సాగే ప్యూర్ తెలుగు సంభాషణ). DO NOT write line-by-line fragments or bullet points. Tell ONE cohesive story from start to finish (120-150 words).\n"
+            "- FORMAT & FLOW: Write a continuous, flowing spoken monologue (ఒకే ప్రవాహంలా సాగే ప్యూర్ తెలుగు సంభాషణ). DO NOT write line-by-line fragments or bullet points. Tell ONE cohesive story from start to finish strictly within 95 to 110 Telugu words (yielding 48s–53s voiceover). DO NOT exceed 110 words or fall below 85 words.\n"
             "- Catchphrase Variety: STRICTLY DO NOT repeat the same dramatic phrase across multiple beats. Build narrative momentum with fresh vocabulary in each beat!\n"
             "- STRICT ANTI-HALLUCINATION & FACTUAL INTEGRITY:\n"
             "  * ZERO FABRICATED NUMBERS: DO NOT invent fake voting numbers, percentages, arbitrary tallies (e.g. NEVER write '5-4', '12 to 38', '30 to 15'), fake margins, or unverified dates.\n"
             "  * ZERO INVENTED GIBBERISH: NEVER invent literal word-by-word machine translations of English idioms (STRICTLY FORBID: 'షాపింగ్ లిస్ట్', 'క్లబ్‌బింగ్ చేస్తూ', 'హాస్యం చోటు చేసుకుంది', 'ఇక్కడా భారతదేశమేనా', 'క్షేత్రం', 'నోరు మళ్ళించాడు', 'హోమ్‌వర్క్ హెడ్‌ఫోన్లు', 'హ్యూమన్ స్నూ', 'ఐబర్ప్పింగ్', 'సెగాబ్రేక్', 'స్పష్టీకరణ కెమ్', 'హేయాజము'). Write 100% fluent, natural spoken Telugu.\n"
             "  * HOST NAGARJUNA HONORIFIC RULE: ALWAYS refer to Host Akkineni Nagarjuna with respectful plural honorifics: 'నాగ్‌గారు అన్నారు', 'నాగ్‌గారు కౌంటర్ వేశారు', 'నాగ్‌గారు క్లాస్ పీకారు' (NEVER singular 'ఇచ్చాడు', 'జోక్ చేశాడు').\n"
-            "  * CONTESTANT NAMES RULE: Use clean, authentic names: 'త్రిగుణ్' (NEVER 'ట్రైగన్' or 'ఎస్వరన్'), 'ముకేష్ గౌడ', 'సుధీర్ రెడ్డి', 'అమన్', 'టెంపర్ వంశీ', 'పొట్టి నరేష్' (Week 11 Captain).\n"
+            "  * CONTESTANT NAMES RULE: Use clean, authentic names: 'త్రిగుణ్' (NEVER 'ట్రైగన్' or 'ఎస్వరన్'), 'ముకేష్ గౌడ', 'రామకృష్ణ', 'దేబ్జాని', 'నరేష్' (Respectful: NEVER say 'పొట్టి నరేష్'). Do NOT treat evicted Auto Ram Prasad / Aman Masud / Sudheer Reddy / Temper Vamsi / Varshini as active.\n"
             "  * If official voting stats are NOT in the verified news context, DO NOT fabricate numbers! Focus purely on contestant behavior, clashes, nominations, body language, facial reactions, alliance betrayals, and public buzz without fabricating numerical statistics.\n"
             "  * NO BIZARRE / IMPOSSIBLE CLAIMS: Ground all statements in reality show dynamics. Do NOT invent supernatural claims (e.g. 'Ladoo has power').\n"
             "  * NO SELF-CONTRADICTIONS: Keep logic consistent throughout."
@@ -2157,13 +2502,13 @@ SCRIPT_PERSONAS = [
             "PERSONA: WITTY FRIEND-STYLE (ఫన్నీ ఫ్రెండ్ స్టైల్)\n"
             "- Tone: Conversational chai-time hangout with your best buddy, witty banter, relatable everyday humor, funny reality checks.\n"
             "- Telugu Slang & Expressions: Use casual, conversational Telugu/Tanglish (e.g. ఏంటి గురూ ఇది, అసలు మ్యాటర్ ఏంటంటే, నవ్వులాట కాదు బాస్, ఫుల్ ఫన్, మనోడు వేసిన స్కెచ్, లైట్ తీస్కో, కథ వేరే ఉంది).\n"
-            "- FORMAT & FLOW: Write a continuous, flowing spoken monologue (ఒకే ప్రవాహంలా సాగే ప్యూర్ తెలుగు సంభాషణ). DO NOT write line-by-line fragments or bullet points. Tell ONE cohesive story from start to finish (120-150 words).\n"
+            "- FORMAT & FLOW: Write a continuous, flowing spoken monologue (ఒకే ప్రవాహంలా సాగే ప్యూర్ తెలుగు సంభాషణ). DO NOT write line-by-line fragments or bullet points. Tell ONE cohesive story from start to finish strictly within 95 to 110 Telugu words (yielding 48s–53s voiceover). DO NOT exceed 110 words or fall below 85 words.\n"
             "- Catchphrase Variety: STRICTLY DO NOT repeat the same phrase across multiple beats. Keep the dialogue fresh and natural throughout!\n"
             "- STRICT ANTI-HALLUCINATION & FACTUAL INTEGRITY:\n"
             "  * ZERO FABRICATED NUMBERS: DO NOT invent fake voting numbers, percentages, arbitrary tallies (e.g. NEVER write '5-4', '12 to 38', '30 to 15'), fake margins, or unverified dates.\n"
             "  * ZERO INVENTED GIBBERISH: NEVER invent literal word-by-word machine translations of English idioms (STRICTLY FORBID: 'షాపింగ్ లిస్ట్', 'క్లబ్‌బింగ్ చేస్తూ', 'హాస్యం చోటు చేసుకుంది', 'ఇక్కడా భారతదేశమేనా', 'క్షేత్రం', 'నోరు మళ్ళించాడు', 'హోమ్‌వర్క్ హెడ్‌ఫోన్లు', 'హ్యూమన్ స్నూ', 'ఐబర్ప్పింగ్', 'సెగాబ్రేక్', 'స్పష్టీకరణ కెమ్', 'హేయాజము'). Write 100% fluent, natural spoken Telugu.\n"
             "  * HOST NAGARJUNA HONORIFIC RULE: ALWAYS refer to Host Akkineni Nagarjuna with respectful plural honorifics: 'నాగ్‌గారు అన్నారు', 'నాగ్‌గారు కౌంటర్ వేశారు', 'నాగ్‌గారు క్లాస్ పీకారు' (NEVER singular 'ఇచ్చాడు', 'జోక్ చేశాడు').\n"
-            "  * CONTESTANT NAMES RULE: Use clean, authentic names: 'త్రిగుణ్' (NEVER 'ట్రైగన్' or 'ఎస్వరన్'), 'ముకేష్ గౌడ', 'సుధీర్ రెడ్డి', 'అమన్', 'టెంపర్ వంశీ', 'పొట్టి నరేష్' (Week 11 Captain).\n"
+            "  * CONTESTANT NAMES RULE: Use clean, authentic names: 'త్రిగుణ్' (NEVER 'ట్రైగన్' or 'ఎస్వరన్'), 'ముకేష్ గౌడ', 'రామకృష్ణ', 'దేబ్జాని', 'నరేష్' (Respectful: NEVER say 'పొట్టి నరేష్'). Do NOT treat evicted Auto Ram Prasad / Aman Masud / Sudheer Reddy / Temper Vamsi / Varshini as active.\n"
             "  * If official voting stats are NOT in the verified news context, DO NOT fabricate numbers! Focus purely on contestant behavior, clashes, nominations, body language, facial reactions, alliance betrayals, and public buzz without fabricating numerical statistics.\n"
             "  * NO BIZARRE / IMPOSSIBLE CLAIMS: Ground all statements in reality show dynamics. Do NOT invent supernatural claims (e.g. 'Ladoo has power').\n"
             "  * NO SELF-CONTRADICTIONS: Keep logic consistent throughout."
@@ -2434,16 +2779,22 @@ def generate_script(
     elif not isinstance(source_context, dict):
         source_context = {}
 
+    revision_feedback = str(source_context.get("revision_feedback", "") or "")
+    previous_revision_script = str(source_context.get("previous_script", "") or "")
+    if not revision_feedback and "CUMULATIVE AI REVIEW FEEDBACK" in str(source_context.get("summary", "")):
+        revision_feedback = str(source_context.get("summary", ""))
+
     # --------------------------------------------------------
     # AUTOMATIC NEWS VERIFICATION
     # --------------------------------------------------------
 
-    if (
-        content_type.lower() == "news"
-        and not source_context.get("articles")
+    should_auto_verify = (
+        not source_context.get("articles")
         and len(topic.strip()) < 250
         and "\n" not in topic.strip()
-    ):
+        and content_type != "Custom Topic / Deep Dive"
+    )
+    if should_auto_verify:
 
         print()
         print("=" * 60)
@@ -2460,7 +2811,11 @@ def generate_script(
 
             if verified.get("status") == "SOURCES_FOUND":
 
-                source_context = verified
+                source_context = dict(verified)
+                if revision_feedback:
+                    source_context["revision_feedback"] = revision_feedback
+                if previous_revision_script:
+                    source_context["previous_script"] = previous_revision_script
 
                 print(
                     f"Verified sources: "
@@ -2478,6 +2833,8 @@ def generate_script(
                 source_context = {
                     "status": "UNVERIFIED",
                     "articles": [],
+                    "revision_feedback": revision_feedback,
+                    "previous_script": previous_revision_script,
                 }
 
         except Exception as error:
@@ -2490,7 +2847,30 @@ def generate_script(
             source_context = {
                 "status": "UNVERIFIED",
                 "articles": [],
+                "revision_feedback": revision_feedback,
+                "previous_script": previous_revision_script,
             }
+
+    # --------------------------------------------------------
+    # YOUTUBE + GOOGLE RESEARCH FOR NON-BIGG-BOSS TOPICS
+    # --------------------------------------------------------
+    try:
+        from utils.season_guard import is_bigg_boss_topic
+        if not is_bigg_boss_topic(topic) and len(topic.strip()) < 250 and "\n" not in topic.strip():
+            from tools.youtube_research_harvester import fetch_youtube_topic_research
+            yt_res = fetch_youtube_topic_research(topic.strip(), max_videos=3, timeout_sec=18)
+            r_sum = str(yt_res.get("research_summary") or "").strip()
+            if r_sum:
+                existing_sum = str(source_context.get("summary") or "").strip()
+                anti_copy_note = (
+                    "YOUTUBE + GOOGLE RESEARCH FACTS (REWRITE 100% IN OUR OWN ORIGINAL TELUGU CREATOR STYLE — "
+                    "NEVER COPY OR TRANSLATE SENTENCES VERBATIM):\n"
+                )
+                source_context["youtube_google_research"] = r_sum
+                source_context["summary"] = f"{existing_sum}\n\n{anti_copy_note}{r_sum}".strip()
+                print(f"📺 [YouTube + Google Research] Enriched non-BB topic with {len(yt_res.get('videos', []))} YT sources + web context.")
+    except Exception as yt_err:
+        print(f"⚠️ YouTube/Google research note: {yt_err}")
 
     # --------------------------------------------------------
     # DISPLAY SOURCE CONTEXT
@@ -2512,6 +2892,13 @@ def generate_script(
     formatted_source_context = _format_news_sources(
         source_context
     )
+    if formatted_source_context == "No verified news sources supplied.":
+        formatted_source_context = (
+            "No external news articles were matched for this topic.\n"
+            "STRICT UNVERIFIED RESTRAINT RULE: Stick ONLY to what is explicitly stated in the user's topic "
+            "and established general background. DO NOT invent fake announcements, fake dates, fake quotes, "
+            "fake arrests, fake box-office numbers, or fabricated statistics!"
+        )
 
     lang_str = str(language_style).lower()
     voice_str = str(voice or "").lower()
@@ -2564,6 +2951,8 @@ def generate_script(
     is_longform = (
         "6-9" in dur_str
         or "6–9" in dur_str
+        or "9-15" in dur_str
+        or "9–15" in dur_str
         or "2-4" in dur_str
         or "long" in dur_str
         or "explainer" in dur_str
@@ -2596,6 +2985,7 @@ def generate_script(
                 topic=topic,
                 source_context=source_context,
                 target_duration_sec=dur_sec,
+                revision_feedback=revision_feedback,
             )
             script_text = roast_pkg["script"]
             delivery_plan = roast_pkg["delivery_plan"]
@@ -2605,7 +2995,7 @@ def generate_script(
             Path("output/delivery_plan.json").write_text(json.dumps(delivery_plan, indent=2, ensure_ascii=False), encoding="utf-8")
 
             # Generate entity-aware, non-repeating visual plan and section map
-            visual_lines = synthesize_beat_visual_plan(delivery_plan, topic=topic)
+            visual_lines = synthesize_beat_visual_plan(delivery_plan, topic=topic, content_type=content_type)
             sections = []
             for b in delivery_plan:
                 b_id = b["beat_id"]
@@ -2654,7 +3044,7 @@ Roast the subject hilariously with punchy Telugu comedic timing, witty insults, 
   * Middle beats MUST use vivid comedic hyperbole (e.g. "లగ్జరీ బడ్జెట్ పోయేసరికి అమన్ బాబు గార్డెన్ ఏరియాలో ఏకంగా ఆస్కార్ రేంజ్ ఓవర్ యాక్షన్ తో వీధి నాటకం స్టార్ట్ చేశాడు!")."""
             cta_instruction = """- SAVAGE ROAST CTA & POLARIZING DEBATE (Final beat):
   * End with a provocative, polarizing debate question that forces viewers to type a response in the comments!
-    Example: "ఈ వారం బిగ్ బాస్ హౌస్‌లో అసలైన కవర్ డ్రైవర్ ఎవరు? మీ అభిప్రాయం ఏమిటో కింద కామెంట్ చేయండి! మరిన్ని సాలిడ్ రోస్ట్‌ల కోసం లైక్, షేర్, సబ్‌స్క్రైబ్ చేసుకోండి!" """
+    Example: "ఈ వారం నామినేషన్లలో మీ సపోర్ట్ ఎవరికి? ఎవరు ఎలిమినేట్ అవుతారో కింద కామెంట్ చేయండి! మరిన్ని సాలిడ్ రోస్ట్‌ల కోసం లైక్, షేర్, సబ్‌స్క్రైబ్ చేసుకోండి!" """
         elif is_sarcastic:
             role_desc = """🚨 CRITICAL MANDATORY LANGUAGE DIRECTIVE:
 You are an expert Telugu satirical creator (deadpan sarcasm, biting irony, mock praise, and cynical Telugu wit).
@@ -2757,6 +3147,7 @@ TRANSLATE AND ADAPT ALL NEWS/TOPIC FACTS DIRECTLY INTO ENGAGING TELUGU SPOKEN CR
   * Models: "గెలాక్సీ ఎస్ ట్వంటీ సెవెన్" (Galaxy S27), "ఐఫోన్ ఎయిటీన్ ప్రో" (iPhone 18 Pro), "ఎస్ ట్వంటీ సిక్స్" (S26). NEVER write formal Telugu numbers like "గెలాక్సీ ఇరవై ఏడు" or "పద్దెనిమిది".
   * Specs: "యూఎఫ్ఎస్ ఫైవ్ పాయింట్ వన్" (UFS 5.1), "టూ ఫిఫ్టీ సిక్స్ జీబీ" (256GB), "ట్వెల్వ్ జీబీ ర్యామ్" (12GB RAM), "సిక్స్ థౌసండ్ ఎంఏహెచ్ బ్యాటరీ" (6000mAh), "వన్ ట్వంటీ హెర్ట్జ్ డిస్‌ప్లే" (120Hz).
   * Dynamic Key Spec Tagging: Wrap standout specs in double asterisks (e.g. **6000mAh**, **120Hz**, **UFS 5.1**, **₹19,999**).
+  * STRICT PRODUCT MODEL NUMBER PRESERVATION: Always preserve the EXACT model number specified in the TOPIC! If the topic is about "iPhone 20 Pro", you MUST refer to it as "ఐఫోన్ 20 ప్రో" or "ఐఫోన్ ట్వంటీ ప్రో" throughout. NEVER confuse or downgrade the main subject to past models (e.g. NEVER write "ఐఫోన్ టెన్ ప్రో" / "iPhone 10 Pro" or "ఐఫోన్ 10" when the topic is iPhone 20 Pro).
 
 - MANDATORY PRASAD TECH SMARTPHONE SPECIFICATIONS BREAKDOWN (PURE TECH FOCUS):
   When discussing smartphones, gadgets, processors, or tech news:
@@ -2844,7 +3235,7 @@ TRANSLATE AND ADAPT ALL NEWS/TOPIC FACTS DIRECTLY INTO ENGAGING TELUGU SPOKEN CR
     ct_str = str(content_type).lower()
     is_history = "history" in ct_str or "historical" in ct_str
     is_facts = "fact" in ct_str or "curiosity" in ct_str
-    is_longform_intent = is_history or is_facts or "6-9" in dur_str or "6–9" in dur_str or "long-form" in dur_str or "2-4" in dur_str or "explainer" in dur_str
+    is_longform_intent = is_history or is_facts or "6-9" in dur_str or "6–9" in dur_str or "9-15" in dur_str or "9–15" in dur_str or "long-form" in dur_str or "2-4" in dur_str or "explainer" in dur_str
 
     try:
         profile = get_format_profile(
@@ -2870,11 +3261,14 @@ TRANSLATE AND ADAPT ALL NEWS/TOPIC FACTS DIRECTLY INTO ENGAGING TELUGU SPOKEN CR
 - TARGET LENGTH: {profile.target_seconds/60:.1f} minutes ({profile.min_seconds:.0f}s to {profile.max_seconds:.0f}s).
 - WORD COUNT: Strictly between {profile.min_words} and {profile.max_words} spoken words total across the whole script. MINIMUM {profile.min_words} SPOKEN WORDS IS STRICTLY REQUIRED! (Target: {profile.target_words} words). DO NOT write a quick summary; write full, comprehensive, detailed narrative paragraphs with rich explanations.
 - SCENE / BEAT COUNT: Exactly {max(25, profile.recommended_clips - 5)} to {profile.recommended_clips + 5} dynamic beats (each beat {profile.min_clip_duration:.1f} to {profile.max_clip_duration:.1f}s / {profile.max_words_per_sentence} words max per sentence).
-- INSTANT CURIOSITY HOOK: In the first 3-15 seconds (Beat 1), hook the viewer with an unsolved mystery, shocking truth, or curiosity gap. Zero pleasantries or channel intros.
+- INSTANT CURIOSITY HOOK & OPEN LOOP: In the first 3-15 seconds (Beat 1), hook the viewer with an unsolved mystery, shocking truth, or curiosity gap, and plant a clear OPEN LOOP question whose answer is revealed only in the final chapter. Zero pleasantries or channel intros.
 - CLEAR CHAPTER STRUCTURE: Organize the narrative into 5 to 7 logical chapters/story acts (Act 1: Hook & Context, Act 2: Deep Dive & Clashing Evidence, Act 3: Climax & Resolution).
+- 60-SECOND PATTERN-INTERRUPT RE-HOOKS: Every 60-90 seconds (when transitioning into a new chapter or major reveal), open with a sharp curiosity bridge or mini-cliffhanger (e.g., "కానీ అసలు ట్విస్ట్ ఇక్కడే మొదలవుతుంది...", "ఇక్కడి వరకు ఒక ఎత్తు, నెక్స్ట్ పాయింట్ వింటే ఆశ్చర్యం కలుగుతుంది...") to reset viewer attention and eliminate mid-video drop-offs.
+- CONCRETE NUMERIC & FACT ANCHORS: Include specific numbers, years, percentages, or verified milestones inside each chapter so the video engine can render crisp 16:9 stat callouts and broadcast lower-thirds.
 - CHAPTER MARKERS IN SECTIONS: Prefix the first section of each chapter with '[CHAPTER N: Chapter Title]' (e.g., '[CHAPTER 1: The Untold Beginning]', '[CHAPTER 2: The Core Evidence]') so that chapter bumper cards and YouTube chapters are automatically generated.
 - 1 NEW FACT / STORY BEAT PER MINUTE: Deliver a compelling new breakthrough, twist, or verified fact roughly every minute to maintain audience retention.
-- CLOSING TEASER / QUESTION: Conclude with a thought-provoking philosophical question, historical enigma, or curiosity teaser.
+- STRICT SCRIPT-MATCHED VISUAL BEATS: Every beat in VISUAL_PLAN MUST describe a concrete real-world visual matching the spoken sentence using clear tags: '[PHOTO: exact place/person/product]', '[B-ROLL: 16:9 action]', '[STAT_CARD: exact number + Telugu label]', or '[VS_CARD: Item A vs Item B]'. Never use abstract metaphors or generic filler images.
+- CLOSING PAYOFF & TEASER: Resolve the opening loop in the final chapter and conclude with a thought-provoking question or curiosity teaser.
 - CHAPTER TIMESTAMPS: In the metadata and section structure, clearly delineate chapters (e.g. 00:00 The Forgotten Truth, 01:15 The Discovery, 02:45 The Turning Point)."""
         visual_count_text = f"- {profile.min_seconds/60:.0f}–{profile.max_seconds/60:.0f} minute scripts (Long-Form): {profile.recommended_clips - 5}–{profile.recommended_clips + 5} dynamic visuals (each {profile.min_clip_duration:.1f} to {profile.max_clip_duration:.1f}s)"
     else:
@@ -2920,7 +3314,7 @@ TRANSLATE AND ADAPT ALL NEWS/TOPIC FACTS DIRECTLY INTO ENGAGING TELUGU SPOKEN CR
 """
 
     winning_hook_info = None
-    is_shorts = (profile.format_type == "short")
+    is_shorts = (profile.format_type == "short") or (getattr(profile, "target_seconds", 0) <= 150) or (aspect_ratio == "9:16")
     hook_injection_text = ""
     if is_shorts:
         try:
@@ -2964,6 +3358,7 @@ CRITICAL VIRALITY RULES:
 - Even though the NEWS SOURCE CONTEXT or Topic title may be written in English, YOU MUST TRANSLATE AND ADAPT ALL INFORMATION DIRECTLY INTO ENGAGING SPOKEN TELUGU!
 - English sentences in the SCRIPT narration are STRICTLY FORBIDDEN!
 - Use Teluglish creator style for tech words & models (e.g. గెలాక్సీ ఎస్ ట్వంటీ సెవెన్, 5200mAh బ్యాటరీ, డిస్‌ప్లే, ప్రాసెసర్).
+- EXACT MODEL CONSISTENCY: Strictly preserve the exact product generation and model numbers given in the topic (e.g. if topic is iPhone 20 Pro, consistently use ఐఫోన్ 20 ప్రో / ఐఫోన్ ట్వంటీ ప్రో, NEVER confuse with previous models like iPhone 10 / ఐఫోన్ టెన్).
 - Stock visual descriptions in the VISUAL PLAN must remain in concise English for stock footage search.
 ============================================================
 """
@@ -2980,10 +3375,10 @@ CRITICAL VIRALITY RULES:
 {get_active_contestants_prompt_context()}
 
 STRICT ACCURACY RULES:
-1. ONLY write active in-house scenes, captaincy, task battles, nominations, and immunity for ACTIVE housemates! Current Week 11 Captain is Potti Naresh (పొట్టి నరేష్). Temper Vamsi is NOT captain.
-2. NEVER describe eliminated contestants (Rohit Patnam, Shalini Patel, Jhansi, Chaithra, Krishnudu, Srishti, Charan) as staying in the house, competing in tasks, or receiving immunity!
+1. ONLY write active in-house scenes, captaincy, task battles, nominations, and immunity for ACTIVE Week 13 housemates ONLY! Current Week 13 Final Captain is Debjani Modak (దేబ్జాని). Respectful Naming: NEVER say 'పొట్టి నరేష్'.
+2. NEVER describe eliminated contestants (Temper Vamsi, Varshini Sounderajan, Swetha Naidu, Neethu Natraj, Rohit Patnam, Shalini Patel, Jhansi, Chaithra, Krishnudu, Srishti, Charan) as staying in the house, competing in tasks, or receiving immunity!
 3. NEVER mention or write scenes for Sudigali Sudheer (use Sudheer Reddy / Sudheer Talks), Rohit Sahni, Anchor Jhansi (use Singer Gundeboina Jhansi), or Mega Power Star Ram Charan (use Charan Mahadev).
-4. In VISUAL_PLAN: ALWAYS include the contestant's full name and context (e.g. 'Aman Masud bigg boss telugu 10 | Aman Masud actor still', 'Temper Vamsi bigg boss 10 | Temper Vamsi photo').
+4. In VISUAL_PLAN: ALWAYS include the contestant's full name and context (e.g. 'Aman Masud bigg boss telugu 10 | Aman Masud actor still', 'Debjani Modak bigg boss 10 | Debjani Modak photo').
 ============================================================
 """
     except Exception:
@@ -3009,6 +3404,19 @@ NEWS SOURCE CONTEXT:
 {formatted_source_context}
 
 SOURCE GROUNDING RULES:
+
+CRITICAL ZERO-HALLUCINATION & SOURCE GROUNDING MANDATE (ఉన్నది ఉన్నట్టుగా చెప్పాలి):
+- When verified sources are supplied in NEWS SOURCE CONTEXT (for News, Cinema, Tech, Roasting, Bigg Boss, or Movie Reviews), TREAT THEM AS THE SOLE GROUND TRUTH.
+- Report what is in the articles TRUTHFULLY AND ACCURATELY without inventing fake facts, made-up collection numbers, fictitious controversies, or imaginary plot twists ("online lo unnadi unnatu ga cheppali").
+- PRESERVE REAL ENTITY NAMES & NUMBERS: Keep all movie titles, celebrity names, directors, release dates, OTT streaming platforms (Netflix, Prime Video, Aha, Disney+ Hotstar, etc.), box office crore numbers, gadget model numbers, and contestant actions exactly as verified in the sources.
+- Adapt the structure, pacing, and tone to fit the chosen video format (Shorts vs Long-form) in natural spoken Telugu without distorting the underlying facts!
+- CONCRETE ENTITY-TIED VISUAL PLAN:
+  Extract concrete, specific entities from the verified source context for the VISUAL_PLAN:
+  * Cinema/Entertainment: Exact movie poster, lead actor/actress still, director, trailer frame (e.g. 'Daaku Maharaaj movie official poster', 'Nandamuri Balakrishna Daaku Maharaaj teaser').
+  * OTT Releases: Exact movie name + streaming platform banner (e.g. 'Devara Netflix release banner', 'Pushpa 2 Aha OTT banner').
+  * Tech News: Exact gadget model name + official launch photo/render (e.g. 'Samsung Galaxy S27 Ultra official render', 'iPhone 17 Pro camera module').
+  * Bigg Boss / Reality: Exact contestant name + episode action (e.g. 'Sudheer Reddy Bigg Boss 10', 'Debjani Modak captaincy task').
+  * STRICT BAN: NEVER output generic stock phrases like 'happy man watching TV', 'generic phone screen', or 'cinema popcorn' when specific entities exist!
 
 CONTENT-TYPE BEHAVIOR:
 
@@ -3273,7 +3681,7 @@ NARRATION: <narration strictly discussing this visual>
                     # Apply deterministic formatting & dynamic outro CTA without consuming extra LLM calls
                     is_indic = bool(re.search(r"[\u0C00-\u0C7F]", cascade_script))
                     cascade_script = ensure_dynamic_outro_cta(cascade_script, topic=topic, is_indic=is_indic)
-                    return _validate_and_remedy_script(cascade_script, topic, profile, content_type, fallback_title, india_directive)
+                    return _validate_and_remedy_script(cascade_script, topic, profile, content_type, fallback_title, india_directive, source_context=source_context)
         except Exception as multi_err:
             print(f"Multi-candidate script generation notice: {multi_err}. Falling back to standard model loop...")
 
@@ -3282,7 +3690,12 @@ NARRATION: <narration strictly discussing this visual>
     if configured_order.startswith("groq") or configured_order.startswith("openai"):
         try:
             from providers.llm import generate_text_cascade
-            c_raw = generate_text_cascade(prompt, step_name="script_agent_primary", per_provider_timeout=35.0)
+            c_raw = generate_text_cascade(
+                prompt,
+                step_name="script_agent_primary",
+                per_provider_timeout=75.0 if is_longform else 35.0,
+                max_tokens=6500 if is_longform else 3000,
+            )
             c_clean = clean_response(c_raw)
             if len(c_clean) >= 300:
                 c_script = _parse_and_save_package(c_clean, default_title=fallback_title)
@@ -3294,7 +3707,7 @@ NARRATION: <narration strictly discussing this visual>
                     print()
                     is_indic = bool(re.search(r"[\u0C00-\u0C7F]", c_script))
                     c_script = ensure_dynamic_outro_cta(c_script, topic=topic, is_indic=is_indic)
-                    return _validate_and_remedy_script(c_script, topic, profile, content_type, fallback_title, india_directive)
+                    return _validate_and_remedy_script(c_script, topic, profile, content_type, fallback_title, india_directive, source_context=source_context)
         except Exception as primary_cascade_err:
             print(f"Primary cascade notice: {primary_cascade_err}. Continuing with standard model loop...")
 
@@ -3309,6 +3722,7 @@ NARRATION: <narration strictly discussing this visual>
             response = _call_gemini_with_retry(
                 contents=prompt,
                 model=model,
+                timeout_sec=50.0 if is_longform else 20.0,
             )
 
             resp_text = getattr(response, "text", "")
@@ -3350,7 +3764,7 @@ NARRATION: <narration strictly discussing this visual>
             print("=" * 60)
             print()
 
-            return _validate_and_remedy_script(script, topic, profile, content_type, fallback_title, india_directive)
+            return _validate_and_remedy_script(script, topic, profile, content_type, fallback_title, india_directive, source_context=source_context)
 
         except Exception as error:
 
@@ -3364,7 +3778,12 @@ NARRATION: <narration strictly discussing this visual>
     print("🔄 [LLM Fallback Cascade] Primary Gemini models exhausted. Trying prioritized multi-provider cascade (Groq / Ollama / Pollinations / OpenRouter)...")
     try:
         from providers.llm import generate_text_cascade
-        cascade_raw = generate_text_cascade(prompt, step_name="script_agent_fallback", per_provider_timeout=45.0)
+        cascade_raw = generate_text_cascade(
+            prompt,
+            step_name="script_agent_fallback",
+            per_provider_timeout=75.0 if is_longform else 45.0,
+            max_tokens=6500 if is_longform else 3000,
+        )
         cascade_clean = clean_response(cascade_raw)
         if len(cascade_clean) >= 300:
             cascade_script = _parse_and_save_package(cascade_clean, default_title=fallback_title)
@@ -3374,7 +3793,7 @@ NARRATION: <narration strictly discussing this visual>
                 print("LLM MULTI-PROVIDER CASCADE GENERATION SUCCESSFUL")
                 print("=" * 60)
                 print()
-                return _validate_and_remedy_script(cascade_script, topic, profile, content_type, fallback_title, india_directive)
+                return _validate_and_remedy_script(cascade_script, topic, profile, content_type, fallback_title, india_directive, source_context=source_context)
     except Exception as cascade_err:
         print(f"⚠️ Multi-provider fallback cascade notice: {cascade_err}")
         model_errors.append(f"cascade: {cascade_err}")
@@ -3887,6 +4306,7 @@ def ensure_script_artifacts(
     topic: str = "",
     default_title: Optional[str] = None,
     force_refresh: bool = False,
+    content_type: str = "",
 ) -> Dict[str, Any]:
     """
     Guarantees all required script artifacts exist and are synchronized:
@@ -3907,6 +4327,7 @@ def ensure_script_artifacts(
     clean_text = script_text.strip()
     if not clean_text:
         raise ValueError("Cannot ensure script artifacts for empty script.")
+    clean_text = enforce_topic_model_consistency(clean_text, topic or default_title or "")
 
     # 1. Save script.txt
     script_file = out_dir / "script.txt"
@@ -3920,7 +4341,8 @@ def ensure_script_artifacts(
             if "bigg boss" in topic.lower()
             else (topic or "Trending Buzz")
         )
-        title_file.write_text(final_title.strip(), encoding="utf-8")
+        final_title = enforce_topic_model_consistency(final_title.strip(), topic or "")
+        title_file.write_text(final_title, encoding="utf-8")
 
     vp_file = out_dir / "visual_plan.txt"
     sm_file = out_dir / "section_map.txt"
@@ -3954,13 +4376,25 @@ def ensure_script_artifacts(
             pause_ms = 0
         elif idx == len(scenes):
             emo = "smug"
-            pause_ms = 450
+            pause_ms = 400 if is_roast and len(scenes) <= 4 else 150
         elif idx == len(scenes) - 1 or "?" in sc:
             emo = "dramatic_question"
-            pause_ms = 400
+            pause_ms = 120
         else:
             emo = emotions_cycle[idx % len(emotions_cycle)]
-            pause_ms = 450 if emo in ("hype", "smug") else (350 if emo == "mock" else 300)
+            # Comedic punchline pause (400ms) before primary punchline beats
+            if is_roast and (idx == 4 or (idx == 2 and len(scenes) <= 5)):
+                emo = "hype"
+                pause_ms = 400
+            else:
+                pause_ms = 450 if emo in ("hype", "smug") else (120 if emo == "mock" else 100)
+
+        # Sanitize disrespectful contestant naming in spoken text
+        sc = re.sub(r"పొట్టి\s*నరేష్\s*గారి[కితోనే]*", "నరేష్ గారి", sc)
+        sc = re.sub(r"పొట్టి\s*నరేష్\s*గారు", "నరేష్ గారు", sc)
+        sc = re.sub(r"పొట్టి\s*నరేష్[నుతోకి]*", "నరేష్", sc)
+        sc = re.sub(r"పొట్టి\s*నరేష్", "నరేష్", sc)
+        sc = re.sub(r"\bPotti\s+Naresh\b", "Naresh", sc)
 
         delivery_plan.append({
             "beat_id": idx,
@@ -3987,7 +4421,7 @@ def ensure_script_artifacts(
 
     # 4. Synthesize beat visual plan lines
     try:
-        visual_lines = synthesize_beat_visual_plan(delivery_plan, topic=topic)
+        visual_lines = synthesize_beat_visual_plan(delivery_plan, topic=topic, content_type=content_type)
     except Exception as e:
         print(f"Notice during synthesize_beat_visual_plan: {e}")
         visual_lines = [f"Scene illustrating: {' '.join(s.split()[:6])}" for s in scenes]

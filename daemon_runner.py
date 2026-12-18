@@ -546,7 +546,7 @@ def cmd_stop():
     free_port_if_in_use(port)
 
     try:
-        subprocess.run(["pkill", "-f", "streamlit run.*(app|dashboard)\.py"], capture_output=True)
+        subprocess.run(["pkill", "-f", r"streamlit run.*(app|dashboard)\.py"], capture_output=True)
         subprocess.run(["pkill", "-f", "tunnel_runner.py"], capture_output=True)
         subprocess.run(["pkill", "-f", "ngrok http"], capture_output=True)
         subprocess.run(["pkill", "-f", "cloudflared tunnel"], capture_output=True)

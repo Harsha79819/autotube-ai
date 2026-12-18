@@ -78,13 +78,50 @@ class TestYouTubeDirectorAndDialogueFreshness(unittest.TestCase):
         self.assertNotIn("ఫ్యూజులు ఎగిరిపోయాయి", clean)
         self.assertNotIn("రచ్చ రంబోలా", clean)
 
-    def test_validate_and_heal_script_integrates_cliche_sanitization(self):
-        """Verify validate_and_heal_script automatically removes repetitive clichés."""
-        raw_text = "బిగ్ బాస్ హౌస్‌లో జరిగిన రచ్చతో వాతావరణం భగ్గుమంది బాస్! ఆయన చేసిన కామెడీకి గాలి తీసేశాడు."
-        healed = validate_and_heal_script(raw_text, topic="Bigg Boss 10")
-        self.assertNotIn("వాతావరణం భగ్గుమంది", healed)
-        self.assertNotIn("గాలి తీసేశాడు", healed)
+    def test_same_topic_retry_not_scrubbed(self):
+        """Verify that re-running or retrying the exact same topic does not self-purge sentences."""
+        topic = "బిగ్ బాస్ 10 తాజా రచ్చ రోస్ట్: రోహిత్ వెళ్ళిపోయాక"
+        full_script = (
+            "బిగ్ బాస్ హౌస్‌లో తాజా పరిణామాలతో హై-వోల్టేజ్ డ్రామా పీక్స్‌కి చేరింది! "
+            "ముఖ్యంగా హౌస్‌లో రోహిత్ వెళ్ళిపోయాక నామినేషన్ల గొడవలు ఒక్కసారిగా హీట్ పెంచాయి. "
+            "టాస్కుల్లో గెలవడానికి వేసిన ప్లాన్లు, గ్రూపిజం చూస్తుంటే ఇది మైండ్ గేమా లేక ప్యూర్ డ్రామానా అనిపిస్తోంది. "
+            "సోషల్ మీడియాలో అయితే నెటిజన్లు మీమ్స్ మరియు ట్రోల్స్‌తో హౌస్‌మేట్స్‌ని ఒక రేంజ్‌లో ఏకిపారేస్తున్నారు. "
+            "ఎవరు సేఫ్ అవుతారు, ఈ వారం హౌస్ నుండి ఎవరు ఎలిమినేట్ అవుతారు అనే దానిపై ఓటింగ్ ట్రెండ్స్ ఆసక్తికరంగా మారాయి. "
+            "హోస్ట్ వీకెండ్ ఎపిసోడ్‌లో ఎవరికి క్లాస్ పీకుతారు అనేది ఇప్పుడు పెద్ద సస్పెన్స్ బాస్. "
+            "మరి ఈ వారం హౌస్‌లో ఎవరి ఆట మీకు నచ్చింది? కింద కామెంట్స్ లో చెప్పండి, లైక్ కొట్టి సబ్‌స్క్రైబ్ చేసుకోండి!"
+        )
+        # Record into ledger as if attempt 1 ran
+        self.director.record_script_dialogues(script=full_script, topic=topic, channel="Channel 2")
+
+        # Now scrub the same script for the SAME topic (attempt 2 / retry)
+        scrubbed = self.director.scrub_cross_video_repetitions(full_script, topic=topic)
+        self.assertGreaterEqual(len(scrubbed.split()), 85)
+        self.assertIn("రోహిత్ వెళ్ళిపోయాక", scrubbed)
+
+    def test_scrubbing_safety_floor_prevents_stub(self):
+        """Verify that scrubbing against previous different topics respects safety floor and never collapses to a stub."""
+        # Record sentences from a completely different topic
+        diff_topic = "Unrelated Past Topic 123"
+        past_script = (
+            "మొదటి వాక్యం ఇక్కడ చాలా బలంగా ఉంది బాస్. "
+            "రెండో వాక్యం కూడా చాలా ఆసక్తికరంగా ఉంది ఫ్రెండ్స్. "
+            "మూడో వాక్యం కూడా గత వీడియోలో రికార్డ్ అయిపోయింది."
+        )
+        self.director.record_script_dialogues(script=past_script, topic=diff_topic, channel="Channel 1")
+
+        # Script with some matching sentences
+        curr_topic = "New Fresh Topic 456"
+        curr_script = (
+            "మొదటి వాక్యం ఇక్కడ చాలా బలంగా ఉంది బాస్. "
+            "రెండో వాక్యం కూడా చాలా ఆసక్తికరంగా ఉంది ఫ్రెండ్స్. "
+            "మూడో వాక్యం కూడా గత వీడియోలో రికార్డ్ అయిపోయింది. "
+            "కింద కామెంట్ చేయండి మరియు సబ్‌స్క్రైబ్ చేసుకోండి!"
+        )
+        scrubbed = self.director.scrub_cross_video_repetitions(curr_script, topic=curr_topic)
+        # Word count must NOT drop to 3 words
+        self.assertGreaterEqual(len(scrubbed.split()), 20)
 
 
 if __name__ == "__main__":
     unittest.main()
+

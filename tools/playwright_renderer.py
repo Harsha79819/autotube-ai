@@ -13,10 +13,13 @@ visual proof cards, and thumbnails using modern HTML5, CSS3, Flexbox, and Web Fo
 import os
 import sys
 import base64
+import threading
 import urllib.parse
 from pathlib import Path
 from typing import Optional, Dict, Any
 from PIL import Image
+
+_PLAYWRIGHT_LOCK = threading.Lock()
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -52,27 +55,35 @@ def render_html_to_image(
     try:
         from playwright.sync_api import sync_playwright
 
-        with sync_playwright() as p:
-            browser = p.chromium.launch(
-                headless=True,
-                args=["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--disable-gpu"],
-            )
-            context = browser.new_context(
-                viewport={"width": width, "height": height},
-                device_scale_factor=device_scale_factor,
-            )
-            page = context.new_page()
-            try:
-                page.set_content(html_content, wait_until="load", timeout=8000)
-            except Exception:
-                page.set_content(html_content, wait_until="domcontentloaded", timeout=5000)
-            page.wait_for_timeout(250)
-            page.screenshot(
-                path=str(out_file),
-                omit_background=transparent,
-                type="png",
-            )
-            browser.close()
+        with _PLAYWRIGHT_LOCK:
+            with sync_playwright() as p:
+                browser = p.chromium.launch(
+                    headless=True,
+                    timeout=15000,
+                    args=["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage", "--disable-gpu"],
+                )
+                context = browser.new_context(
+                    viewport={"width": width, "height": height},
+                    device_scale_factor=device_scale_factor,
+                )
+                page = context.new_page()
+                page.set_default_timeout(12000)
+                # Abort external font CDN calls so headless Chromium never hangs on slow/offline font requests
+                page.route(
+                    "**/*",
+                    lambda route: route.abort()
+                    if any(dom in route.request.url for dom in ("fonts.googleapis.com", "fonts.gstatic.com"))
+                    else route.continue_(),
+                )
+                page.set_content(html_content, wait_until="domcontentloaded", timeout=6000)
+                page.wait_for_timeout(200)
+                page.screenshot(
+                    path=str(out_file),
+                    omit_background=transparent,
+                    type="png",
+                    timeout=15000,
+                )
+                browser.close()
 
         if out_file.exists() and out_file.stat().st_size > 1000:
             print(f"🎨 [Playwright Renderer] Successfully exported: {out_file.name} ({width}x{height}px)")
@@ -366,8 +377,16 @@ def generate_prasad_tech_html(
         else:
             hook_chip = "⚡ లైవ్ అప్‌డేట్"
 
-    # Theme colors & glow
-    if "red" in bg_theme or "danger" in bg_theme or "bb10" in bg_theme:
+    # Theme colors & glow (5 distinct rotating palettes)
+    if "gold" in bg_theme:
+        bg_css = "radial-gradient(circle at 70% 35%, #4a3505 0%, #1c1302 65%, #090600 100%)"
+        glow_color = "rgba(251, 191, 36, 0.88)"
+        accent_color = "#FBBF24"
+    elif "ocean" in bg_theme or "cyan" in bg_theme:
+        bg_css = "radial-gradient(circle at 70% 35%, #083344 0%, #041822 65%, #01090e 100%)"
+        glow_color = "rgba(34, 211, 238, 0.88)"
+        accent_color = "#22D3EE"
+    elif "red" in bg_theme or "danger" in bg_theme or "bb10" in bg_theme:
         bg_css = "radial-gradient(circle at 70% 35%, #420a14 0%, #170407 65%, #080102 100%)"
         glow_color = "rgba(255, 45, 65, 0.85)"
         accent_color = "#FF2D41"
@@ -377,8 +396,8 @@ def generate_prasad_tech_html(
         accent_color = "#00F0B4"
     else:  # tech_purple
         bg_css = "radial-gradient(circle at 70% 35%, #2a1458 0%, #0e071e 65%, #05020c 100%)"
-        glow_color = "rgba(255, 215, 0, 0.85)"
-        accent_color = "#00F0FF"
+        glow_color = "rgba(192, 132, 252, 0.88)"
+        accent_color = "#C084FC"
 
     # Background photo layer
     bg_tag = f'<img src="{bg_src}" class="bg-photo" />' if bg_src else ""
@@ -780,34 +799,109 @@ def build_prasad_tech_thumbnail_params(title: str, channel: str = "Channel 1", t
 
     # 1. CHANNEL 2: BIGG BOSS 10 ONLY
     if is_bb:
-        c_names = []
-        for c in ["nagarjuna", "vamsi", "aman", "thrigun", "sudheer", "mukesh", "jhansi", "apoorva"]:
-            if c in full_text:
-                c_names.append(c.capitalize())
-        name_str = c_names[0] if c_names else "నాగార్జున"
+        CONTESTANT_NAME_MAP = [
+            ("అమన్", "aman", "అమన్"),
+            ("నరేష్", "naresh", "నరేష్"),
+            ("ముకేష్", "mukesh", "ముకేష్"),
+            ("త్రిగుణ్", "thrigun", "త్రిగుణ్"),
+            ("సుధీర్", "sudheer", "సుధీర్"),
+            ("నాగార్జున", "nagarjuna", "నాగార్జున"),
+            ("వర్షిణి", "varshini", "వర్షిణి"),
+            ("దేబ్జాని", "debjani", "దేబ్జాని"),
+            ("సంజన", "sanjana", "సంజన"),
+            ("ప్రియా", "priya", "ప్రియా"),
+            ("అపూర్వ", "apoorva", "అపూర్వ"),
+            ("ఝాన్సీ", "jhansi", "ఝాన్సీ"),
+            ("రోహిత్", "rohit", "రోహిత్"),
+            ("వంశీ", "vamsi", "వంశీ"),
+            ("దివ్య", "divya", "దివ్య"),
+            ("కిరణ్", "kiran", "కిరణ్"),
+        ]
+        found_contestants = []
+        for c_tel_key, c_eng, c_disp in CONTESTANT_NAME_MAP:
+            if c_tel_key.lower() in full_text or c_eng.lower() in full_text:
+                if c_disp not in found_contestants:
+                    found_contestants.append(c_disp)
 
-        left_y = "బిగ్‌బాస్ 10" if name_str == "బిగ్‌బాస్ 10" else name_str
-        left_w = "షాక్!" if "shock" in full_text or "twist" in full_text else "రచ్చ!"
-        right_w = "ఎలిమినేషన్" if "elimination" in full_text else "ఓటింగ్ లీక్!"
-        right_y = "క్యాన్సిల్?!" if "cancel" in full_text or "no elimination" in full_text else "ట్విస్ట్!"
+        primary_c = found_contestants[0] if found_contestants else "బిగ్‌బాస్ 10"
+        secondary_c = found_contestants[1] if len(found_contestants) > 1 else ""
 
-        if "elimination" in full_text or "evict" in full_text:
-            hy = f"{name_str} ఎలిమినేషన్ షాక్?!"
-            hw = "ఈ వారం ఎవరు అవుట్? 😱"
-            hchip = "⚡ ఓటింగ్ రిజల్ట్స్ లీక్"
-        elif "family" in full_text or "week" in full_text:
-            hy = f"{name_str} ఫ్యామిలీ వీక్ ట్విస్ట్! 🔥"
-            hw = "హౌస్‌లో తీవ్ర దుమారం! 😱"
-            hchip = "🔴 ఫినాలేకి చేరేది ఎవరు?!"
-        elif "warning" in full_text or "serious" in full_text or "fire" in full_text:
-            hy = "నాగార్జున సీరియస్ వార్నింగ్!"
-            hw = "హౌస్‌లో రచ్చ రచ్చ! 🔥"
+        # Dynamic contextual headlines based on actual topic keywords
+        has_captain = any(k in full_text for k in ("కెప్టెన్", "captain", "కెప్టెన్సీ"))
+        has_butter = any(k in full_text for k in ("బటర్", "butter", "వెన్న"))
+        has_nomination = any(k in full_text for k in ("నామినేషన్", "nomination", "డేంజర్ జోన్", "danger zone"))
+        has_elimination = any(k in full_text for k in ("ఎలిమినేషన్", "ఎలిమినేట్", "elimination", "evict", "విడుదల", "బయటకు"))
+        has_warning = any(k in full_text for k in ("క్లాస్", "class", "వార్నింగ్", "warning", "సీరియస్", "serious", "fire"))
+        has_task_fight = any(k in full_text for k in ("పక్షపాతం", "టాస్క్", "task", "గొడవ", "రచ్చ", "fight", "మాటల యుద్ధం"))
+
+        if has_captain and has_butter:
+            hy = f"{primary_c} కెప్టెన్.. {secondary_c or 'నరేష్'} బటర్ గేమ్?!"
+            hw = f"{secondary_c or 'నరేష్'} అసలు రంగు బయటపడింది! 😱"
+            hchip = "⚡ కెప్టెన్సీ & బటర్ గేమ్ లీక్"
+            left_y = primary_c
+            left_w = "కెప్టెన్ రచ్చ! 🔥"
+            right_w = "బటర్ గేమ్!"
+            right_y = "లీక్?! 😱"
+        elif has_captain:
+            hy = f"{primary_c} కొత్త కెప్టెన్ రచ్చ! 🔥"
+            hw = "హౌస్‌లో తీవ్ర దుమారం.. పచ్చి ముఖాలు! 😱"
+            hchip = "⚡ కెప్టెన్సీ టాస్క్ రిజల్ట్"
+            left_y = primary_c
+            left_w = "కెప్టెన్ రచ్చ!"
+            right_w = "హౌస్‌లో మంటలు"
+            right_y = "ట్విస్ట్!"
+        elif has_butter:
+            hy = f"{primary_c} బటర్ గేమ్ బట్టబయలు! 🔥"
+            hw = "హౌస్‌మేట్స్ గుసగుసలు.. డబుల్ గేమ్ లీక్! 😱"
+            hchip = "🚨 బటర్ గేమ్ ఎక్స్‌పోజ్డ్"
+            left_y = primary_c
+            left_w = "డబుల్ గేమ్!"
+            right_w = "బటర్ రచ్చ"
+            right_y = "ఎక్స్‌పోజ్డ్!"
+        elif has_nomination:
+            hy = f"{primary_c} నామినేషన్స్ షాక్! 😱"
+            hw = f"డేంజర్ జోన్‌లో {secondary_c or 'కంటెస్టెంట్స్'}.. హౌస్ హీటెక్కింది! 🔥"
+            hchip = "⚡ నామినేషన్ల లిస్ట్ లీక్"
+            left_y = primary_c
+            left_w = "నామినేషన్!"
+            right_w = "డేంజర్ జోన్"
+            right_y = "షాక్! 😱"
+        elif has_elimination:
+            hy = f"{primary_c} ఎలిమినేషన్ షాక్?! 🚨"
+            hw = "ఈ వారం ఎవరు అవుట్? ఓటింగ్ రిజల్ట్స్ లీక్! 😱"
+            hchip = "🔴 అఫీషియల్ ఓటింగ్ లీక్"
+            left_y = primary_c
+            left_w = "ఎలిమినేషన్!"
+            right_w = "ఓటింగ్ లీక్"
+            right_y = "అవుట్?!"
+        elif has_warning:
+            hy = "నాగార్జున సీరియస్ క్లాస్! 🔥"
+            hw = f"{primary_c}కి గట్టి వార్నింగ్.. హౌస్‌లో వణుకు! 😱"
             hchip = "🚨 అసలు నిజం బయటపడింది"
+            left_y = "నాగార్జున"
+            left_w = "సీరియస్ వార్నింగ్!"
+            right_w = "హౌస్‌లో రచ్చ"
+            right_y = "ఫైర్! 🔥"
+        elif has_task_fight:
+            hy = f"{primary_c} పక్షపాతంపై తీవ్ర రచ్చ! 🔥"
+            hw = "టాస్క్‌లో బరితెగింపు.. హౌస్‌లో మంటలు! 😱"
+            hchip = "⚡ టాస్క్ రిజల్ట్స్ వివాదం"
+            left_y = primary_c
+            left_w = "టాస్క్ రచ్చ!"
+            right_w = "మాటల యుద్ధం"
+            right_y = "మంటలు! 🔥"
         else:
-            hy = f"{name_str} షాకింగ్ ట్విస్ట్! 🔥"
-            hw = "హౌస్‌లో తీవ్ర దుమారం! 😱"
-            hchip = "⚡ సీక్రెట్ రూమ్ లీక్?!"
+            hy = f"{primary_c} బిగ్ బాస్ షాకింగ్ ట్విస్ట్! 🔥"
+            hw = "హౌస్‌లో తీవ్ర దుమారం.. అసలేం జరిగింది?! 😱"
+            hchip = "⚡ లేటెస్ట్ ఎపిసోడ్ బజ్"
+            left_y = primary_c
+            left_w = "షాక్!"
+            right_w = "హౌస్ అప్‌డేట్"
+            right_y = "ట్విస్ట్!"
 
+        import hashlib as _hl_th
+        _bb_themes = ["danger_red", "gold_finale", "tech_purple", "ocean_cyan", "emerald"]
+        _bb_theme = _bb_themes[int(_hl_th.md5(f"{title}_{topic}".encode()).hexdigest(), 16) % len(_bb_themes)]
         return {
             "header_left_yellow": left_y,
             "header_left_white": left_w,
@@ -815,13 +909,13 @@ def build_prasad_tech_thumbnail_params(title: str, channel: str = "Channel 1", t
             "header_right_white": right_w,
             "header_right_yellow": right_y,
             "header_right_emoji": "🔥",
-            "evidence_left_text": "DRAMA / VOTING",
+            "evidence_left_text": "DRAMA / LIVE",
             "evidence_left_badge": "LIVE FEED 📹",
-            "evidence_right_text": "SECRET LEAK",
+            "evidence_right_text": "EPISODE LEAK",
             "evidence_right_badge": "HOUSE BUZZ ⚡",
             "episode_pill_text": "BB10 TODAY",
             "brand_logos": ["BB10", "HOT", "STAR"],
-            "bg_theme": "danger_red",
+            "bg_theme": _bb_theme,
             "category_badge": "🔴 BIGG BOSS 10 LIVE",
             "headline_yellow": hy,
             "headline_white": hw,

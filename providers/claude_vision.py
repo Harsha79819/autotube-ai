@@ -190,7 +190,7 @@ def call_claude_vision_gemini_fallback(
         except Exception:
             pass
 
-    for m in ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-2.0-flash-lite"]:
+    for m in ["gemini-2.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.0-flash-lite"]:
         try:
             resp = client.models.generate_content(
                 model=m,
@@ -229,15 +229,17 @@ def verify_candidates_with_claude_vision(
     if not image_paths:
         return {"choice": "none", "reason": "No candidate images provided.", "model_used": "none"}
 
+    # Use Gemini Flash-Lite Vision by default to save Anthropic/Claude credits;
+    # only call Anthropic if FORCE_ANTHROPIC_VISION=1 is explicitly enabled.
     anthropic_key = os.getenv("ANTHROPIC_API_KEY") or os.getenv("CLAUDE_API_KEY", "")
-    if anthropic_key and anthropic_key.strip():
+    if os.getenv("FORCE_ANTHROPIC_VISION", "0") == "1" and anthropic_key and anthropic_key.strip():
         try:
             print(f"👁️ [Claude Vision] Verifying {len(image_paths)} images via Claude API for entity '{entity}'...")
             return call_claude_vision_anthropic(
                 image_paths, script_line, entity, event, api_key=anthropic_key, candidates_meta=candidates_meta
             )
         except Exception as err:
-            print(f"⚠️ Claude Vision API notice: {err}. Falling back to Vision gateway...")
+            print(f"⚠️ Claude Vision API notice: {err}. Falling back to Gemini Flash-Lite Vision...")
 
     # Fallback to Gemini Vision if Anthropic key is not present or failed
     try:

@@ -32,6 +32,18 @@ import subprocess
 import concurrent.futures
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+import socket
+
+# Force IPv4 preference for aiohttp / asyncio to prevent IPv6 TLS handshake hangs on macOS / cloud networks
+try:
+    _orig_getaddrinfo = socket.getaddrinfo
+    def _ipv4_preferred_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
+        target_family = socket.AF_INET if isinstance(host, str) and ("bing.com" in host or "microsoft.com" in host or "azure" in host or "google" in host) else family
+        return _orig_getaddrinfo(host, port, target_family, type, proto, flags)
+    socket.getaddrinfo = _ipv4_preferred_getaddrinfo
+except Exception:
+    pass
+
 try:
     import certifi
     os.environ.setdefault("SSL_CERT_FILE", certifi.where())
@@ -74,8 +86,8 @@ def prepare_script_for_tts(raw_text: str) -> str:
         (r"\bOTT\b|\bott\b", "ఓటీటీ"),
         (r"\bBGM\b|\bbgm\b", "బీజీఎం"),
         (r"\bTRP\s*ratings\b|\bTRP\b|\btrp\b", "టీఆర్పీ రేటింగ్స్"),
-        (r"\bBigg\s*Boss\b|\bBiggboss\b", "బిగ్ బాస్"),
-        (r"\bBB10\b|\bBB 10\b", "బిగ్ బాస్ 10"),
+        (r"\bBigg\s*Boss\b|\bBiggboss\b", "Bigg Boss"),
+        (r"\bBB10\b|\bBB 10\b", "Bigg Boss 10"),
         (r"\bMind\s*blank\b|\bmindblank\b", "మైండ్ బ్లాంక్"),
         (r"\bScene\s*cut\b|\bscenecut\b", "సీన్ కట్"),
         (r"\bSelective\s*grilling\b", "సెలెక్టివ్ గ్రిల్లింగ్"),
@@ -147,6 +159,18 @@ def prepare_script_for_tts(raw_text: str) -> str:
     except Exception as norm_err:
         print(f"[edge_tts] Phonetic normalization note: {norm_err}")
 
+    # Typo autocorrection for Telugu scripts before TTS
+    text = re.sub(r"నాగార్గన\s*(గారు)?", r"నాగార్జున\1", text)
+    text = re.sub(r"నాగార్గన్", "నాగార్జున", text)
+
+    # Phonetic fix for "Bigg Boss" and "Boss":
+    # In Edge-TTS Telugu neural voices, "బాస్" with Telugu vowel దీర్ఘం is mispronounced as "Baas / Bass".
+    # Converting to Latin "Bigg Boss" and "Boss" activates native neural English phoneme /bɔːs/, pronouncing Boss correctly.
+    # Also "Bigg Boss 10" is converted to "Bigg Boss Ten" so it is NEVER pronounced as formal "Bigg Boss Padi".
+    text = re.sub(r"(?i)\b(?:Bigg\s*Boss|బిగ్[‌\s]*బాస్)\s*10\b", "Bigg Boss Ten", text)
+    text = re.sub(r"బిగ్[‌\s]*బాస్", "Bigg Boss", text)
+    text = re.sub(r"(?<!Bigg\s)బాస్", "Boss", text)
+
     # Remove quotes, hashtags, asterisks, brackets that cause awkward robotic pauses in neural TTS
     text = re.sub(r'["\'“”‘’`*_#~\[\]\(\)]', '', text)
 
@@ -158,13 +182,21 @@ def prepare_script_for_tts(raw_text: str) -> str:
     text = re.sub(r"([,;!?])(?=\S)", r"\1 ", text)
     text = re.sub(r"(?<!\.)\.(?!\.)(?=\S)", ". ", text)
 
-    # Format dashes and ellipsis for natural TTS cadence & inflection
-    text = re.sub(r"\s*—\s*", " — ", text)
-    text = re.sub(r"\s*--\s*", " — ", text)
-    text = re.sub(r"(?:\s*\.\s*){3,}", " ... ", text)
+    # Format dashes and eliminate robotic ellipsis pauses for crisp, rapid creator flow
+    text = re.sub(r"\s*—\s*", ", ", text)
+    text = re.sub(r"\s*--\s*", ", ", text)
+    # Replace multiple dots/ellipses with a single comma so Edge-TTS flows fast without unnatural silence hangs
+    text = re.sub(r"(?:\s*\.\s*){2,}", ", ", text)
+    text = re.sub(r",\s*,+", ", ", text)
+    text = re.sub(r",\s*([.!?])", r"\1", text)
     text = re.sub(r"\s+", " ", text).strip()
 
-    # Deduplicate repeated consecutive words or 2-word phrases (e.g. 'నరేష్ నరేష్' -> 'నరేష్', 'పొట్టి నరేష్ పొట్టి నరేష్' -> 'పొట్టి నరేష్')
+    # Deduplicate unintended consecutive word glitches while preserving valid Telugu reduplications
+    # (e.g. 'రచ్చ రచ్చ!', 'చిన్న చిన్న', 'పెద్ద పెద్ద', 'మంచి మంచి') and terminal punctuation.
+    ALLOWED_TELUGU_REDUPLICATIONS = {
+        "రచ్చ", "చిన్న", "పెద్ద", "మంచి", "కొత్త", "వేరు", "వేరే", "సరికొత్త",
+        "చాలా", "ఒక్కో", "ఒక్క", "అలా", "ఇలా", "వేగంగా", "మెల్లగా",
+    }
     words = text.split()
     deduped_words = []
     w_idx = 0
@@ -172,12 +204,20 @@ def prepare_script_for_tts(raw_text: str) -> str:
         w = words[w_idx]
         clean_w = re.sub(r"[,;!?.—–-]", "", w)
         if deduped_words and clean_w and clean_w == re.sub(r"[,;!?.—–-]", "", deduped_words[-1]):
-            w_idx += 1
-            continue
+            if clean_w not in ALLOWED_TELUGU_REDUPLICATIONS:
+                # Preserve any trailing punctuation onto the kept previous word so beat boundaries aren't swallowed.
+                trailing_punct_m = re.search(r"([,;!?।.]+)$", w)
+                if trailing_punct_m and not re.search(r"[,;!?।.]$", deduped_words[-1]):
+                    deduped_words[-1] += trailing_punct_m.group(1)
+                w_idx += 1
+                continue
         if w_idx + 1 < len(words) and len(deduped_words) >= 2:
             p1 = re.sub(r"[,;!?.—–-]", "", deduped_words[-2]) + " " + re.sub(r"[,;!?.—–-]", "", deduped_words[-1])
             p2 = clean_w + " " + re.sub(r"[,;!?.—–-]", "", words[w_idx + 1])
             if p1 == p2:
+                trailing_punct_m = re.search(r"([,;!?।.]+)$", words[w_idx + 1])
+                if trailing_punct_m and not re.search(r"[,;!?।.]$", deduped_words[-1]):
+                    deduped_words[-1] += trailing_punct_m.group(1)
                 w_idx += 2
                 continue
         deduped_words.append(w)
@@ -191,23 +231,35 @@ async def generate_telugu_speech(
     text: str,
     output_path: str,
     voice: str = "te-IN-MohanNeural",
-    rate: str = "+4%",
+    rate: str = "+18%",
     pitch: str = "+0Hz",
 ) -> str:
-    """Generate natural-sounding Telugu speech via Edge-TTS.
+    """Generate energetic, crisp Telugu speech via Edge-TTS.
 
-    rate: fluent creator delivery (+4% optimal for crisp engagement without rushing)
+    rate: energetic creator delivery (+18% optimal for dynamic YouTube Shorts & fast engagement)
     pitch: neutral +0Hz preserves natural baritone richness and authentic human timbre
     """
     safe_text = prepare_script_for_tts(text)
 
-    communicate = edge_tts.Communicate(
-        text=safe_text,
-        voice=voice,
-        rate=rate or "+4%",
-        pitch=pitch or "+0Hz",
-    )
-    await communicate.save(output_path)
+    for attempt in range(1, 4):
+        try:
+            communicate = edge_tts.Communicate(
+                text=safe_text,
+                voice=voice,
+                rate=rate or "+4%",
+                pitch=pitch or "+0Hz",
+            )
+            await asyncio.wait_for(communicate.save(output_path), timeout=25.0)
+            if os.path.exists(output_path) and os.path.getsize(output_path) > 1000:
+                return output_path
+        except Exception as e:
+            if attempt < 3:
+                await asyncio.sleep(1.2 * attempt)
+            else:
+                print(f"⚠️ [Edge-TTS generate_telugu_speech Notice] Failed after 3 attempts ({e}). Falling back to gTTS...")
+                lang = "te" if any(k in str(voice or "").lower() for k in ("te-", "telugu", "mohan", "shruti")) else "en"
+                out, _, _ = generate_gtts_speech_sync(safe_text, output_path, lang=lang)
+                return out
     return output_path
 
 
@@ -255,18 +307,16 @@ def generate_gtts_speech_sync(text: str, output_path: str, lang: str = "te") -> 
         return str(output_path), word_timings, dur
     except Exception as g_err:
         print(f"⚠️ [gTTS Fallback Error] {g_err}")
-        subprocess.run([
-            "ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono",
-            "-t", "5.0", "-codec:a", "libmp3lame", "-q:a", "2", str(output_path)
-        ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
-        return str(output_path), [], 5.0
+        if out_p.exists():
+            out_p.unlink(missing_ok=True)
+        raise RuntimeError(f"Both Edge-TTS and gTTS failed (network/API unavailable): {g_err}") from g_err
 
 
 async def generate_with_word_boundaries(
     text: str,
     output_path: str,
     voice: str = "te-IN-MohanNeural",
-    rate: str = "+4%",
+    rate: str = "+18%",
     pitch: str = "+0Hz",
     timeout: float = 20.0,
 ):
@@ -279,7 +329,7 @@ async def generate_with_word_boundaries(
         communicate = edge_tts.Communicate(
             text=safe_text,
             voice=voice,
-            rate=rate or "+4%",
+            rate=rate or "+18%",
             pitch=pitch or "+0Hz",
         )
 
@@ -390,13 +440,13 @@ def classify_sentence_delivery(sentence: str, idx: int, total_sentences: int, vo
     is_shruti = "shruti" in voice.lower()
 
     if is_punchline and idx > 1:
-        rate = "-2%" if is_shruti else "-4%"
-        pitch = "-1Hz" if is_shruti else "-2Hz"
-        pause_ms = 400
+        rate = "+14%" if is_shruti else "+12%"
+        pitch = "-1Hz" if is_shruti else "-1Hz"
+        pause_ms = 120
     else:
-        rate = "+8%"
+        rate = "+20%" if is_shruti else "+18%"
         pitch = "+0Hz"
-        pause_ms = 120 if idx > 1 else 0
+        pause_ms = 40 if idx > 1 else 0
 
     return {
         "rate": rate,
@@ -543,8 +593,8 @@ async def synthesize_chunk_to_file(text: str, voice: str, rate: str, pitch: str,
 async def generate_beat_chunked_speech(
     beats_text_list: List[str],
     output_path: str = "output/voice.mp3",
-    voice: str = "te-IN-ShrutiNeural",
-    rate: str = "+4%",
+    voice: str = "te-IN-MohanNeural",
+    rate: str = "+18%",
     pitch: str = "+0Hz",
     max_workers: int = 4,
 ) -> Tuple[str, List[Dict[str, Any]]]:
@@ -646,12 +696,37 @@ async def generate_beat_chunked_speech(
     return str(out_p), all_word_timings
 
 
+def beats_match_script(beats_text: List[str], script_text: str) -> bool:
+    """Return True only when beat texts actually correspond to script_text (prevents stale delivery_plan/section_map reuse)."""
+    joined_beats = " ".join(str(b or "").strip() for b in beats_text if str(b or "").strip())
+    clean_script = re.sub(r"\s+", " ", str(script_text or "")).strip()
+    clean_beats = re.sub(r"\s+", " ", joined_beats).strip()
+    if not clean_beats or not clean_script:
+        return False
+
+    # Check Telugu script ratio consistency (e.g. stale English delivery_plan vs Telugu script)
+    te_script = len(re.findall(r"[\u0C00-\u0C7F]", clean_script))
+    te_beats = len(re.findall(r"[\u0C00-\u0C7F]", clean_beats))
+    script_te_ratio = te_script / max(1, len(clean_script))
+    beats_te_ratio = te_beats / max(1, len(clean_beats))
+    if abs(script_te_ratio - beats_te_ratio) > 0.25:
+        return False
+
+    # Check word count & token overlap
+    script_tokens = set(re.findall(r"[\w\u0C00-\u0C7F]+", clean_script.lower()))
+    beats_tokens = set(re.findall(r"[\w\u0C00-\u0C7F]+", clean_beats.lower()))
+    if not script_tokens or not beats_tokens:
+        return False
+    overlap = len(script_tokens & beats_tokens) / max(1, len(script_tokens | beats_tokens))
+    return overlap >= 0.45
+
+
 async def generate_modulated_telugu_speech(
     script_text: str,
     output_path: str = "output/voice.mp3",
     voice: str = "te-IN-MohanNeural",
     max_workers: int = 4,
-    rate: str = "+4%",
+    rate: str = "+16%",
     pitch: str = "+0Hz",
 ) -> Tuple[str, List[Dict[str, Any]]]:
     """
@@ -666,7 +741,7 @@ async def generate_modulated_telugu_speech(
 
     safe_text = prepare_script_for_tts(script_text)
     clean_voice = voice or "te-IN-MohanNeural"
-    clean_rate = rate or "+4%"
+    clean_rate = rate or "+16%"
     clean_pitch = pitch or "+0Hz"
 
     print(f"🎙️ [Fluent Telugu TTS] Synthesizing narration with {clean_voice} (rate={clean_rate}, pitch={clean_pitch})...")
@@ -695,31 +770,40 @@ async def generate_modulated_telugu_speech(
             shutil.copy2(out_wav, out_dir / "voice_raw.wav")
         return str(out_p), c_words
 
-    # 2. Extract beats from delivery_plan.json or section_map.txt if present
+    # 2. Extract beats from delivery_plan.json or section_map.txt ONLY if they match safe_text
     beats_text = []
     dp_file = out_dir / "delivery_plan.json"
     sm_file = out_dir / "section_map.txt"
     if dp_file.exists():
         try:
             dp_data = json.loads(dp_file.read_text(encoding="utf-8"))
-            beats_text = [b.get("spoken_text", "").strip() for b in dp_data if b.get("spoken_text", "").strip()]
+            cand_beats = [b.get("spoken_text", "").strip() for b in dp_data if b.get("spoken_text", "").strip()]
+            if cand_beats and beats_match_script(cand_beats, safe_text):
+                beats_text = cand_beats
+            elif cand_beats:
+                print("⚠️ [Fluent Telugu TTS] Ignoring stale delivery_plan.json (does not match current script_text).")
         except Exception:
             pass
     if not beats_text and sm_file.exists():
         try:
             sm_raw = sm_file.read_text(encoding="utf-8")
             parts = re.split(r"SECTION \d+ \| VISUAL \d+\n?", sm_raw)
+            cand_beats = []
             for p in parts:
                 clean_p = re.sub(r"(?i)^\s*NARRATION:\s*", "", p).strip()
                 clean_p = re.sub(r"[*_#`~]", "", clean_p)
                 if clean_p:
-                    beats_text.append(clean_p)
+                    cand_beats.append(clean_p)
+            if cand_beats and beats_match_script(cand_beats, safe_text):
+                beats_text = cand_beats
+            elif cand_beats:
+                print("⚠️ [Fluent Telugu TTS] Ignoring stale section_map.txt (does not match current script_text).")
         except Exception:
             pass
 
     if not beats_text:
         # Segment by sentence boundaries
-        sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", safe_text) if s.strip()]
+        sentences = [s.strip() for s in re.split(r"(?<=[.!?।])\s+", safe_text) if s.strip()]
         beats_text = sentences if len(sentences) >= 2 else [safe_text]
 
     # If script contains multiple beats, stream with chunking and clean WAV caching
@@ -766,14 +850,14 @@ async def generate_modulated_telugu_speech(
 
 
 EMOTION_PRESETS = {
-    "deadpan": {"rate": "+4%", "pitch": "+0Hz", "volume": "+0%"},
-    "fake_shock": {"rate": "+6%", "pitch": "+0Hz", "volume": "+0%"},
-    "smug": {"rate": "+4%", "pitch": "+0Hz", "volume": "+0%"},
-    "mock": {"rate": "+6%", "pitch": "+0Hz", "volume": "+0%"},
-    "hype": {"rate": "+8%", "pitch": "+0Hz", "volume": "+0%"},
-    "neutral": {"rate": "+6%", "pitch": "+0Hz", "volume": "+0%"},
-    "neutral setup": {"rate": "+6%", "pitch": "+0Hz", "volume": "+0%"},
-    "dramatic_question": {"rate": "+2%", "pitch": "+0Hz", "volume": "+0%"},  # Deliberate cadence for punchline impact
+    "deadpan": {"rate": "+13%", "pitch": "-1Hz", "volume": "+0%"},
+    "fake_shock": {"rate": "+17%", "pitch": "+2Hz", "volume": "+0%"},
+    "smug": {"rate": "+14%", "pitch": "+0Hz", "volume": "+0%"},
+    "mock": {"rate": "+16%", "pitch": "+1Hz", "volume": "+0%"},
+    "hype": {"rate": "+18%", "pitch": "+2Hz", "volume": "+0%"},
+    "neutral": {"rate": "+15%", "pitch": "+0Hz", "volume": "+0%"},
+    "neutral setup": {"rate": "+15%", "pitch": "+0Hz", "volume": "+0%"},
+    "dramatic_question": {"rate": "+12%", "pitch": "+1Hz", "volume": "+0%"},
 }
 
 
@@ -786,7 +870,7 @@ async def generate_roast_speech_with_emotions(
     """
     Synthesize multi-emotion chunked roast narration:
     1. Synthesizes each beat chunk with its emotion preset (rate, pitch, volume)
-    2. Inserts intentional comedic pauses (350-450ms before punchline)
+    2. Inserts crisp comedic pauses (120-200ms before punchline)
     3. Mixes up to 3 comedic CC0 SFX hits (~100ms after punchlines)
     4. Produces unified voice.mp3 and continuous word timings for subtitles
     """
@@ -829,9 +913,9 @@ async def generate_roast_speech_with_emotions(
             if idx == 1:
                 pause_ms = 0
 
-            # 1. Comedic pauses (350-450ms) for punchline delivery
+            # 1. Crisp conversational pauses by default, preserving explicit 400ms punchline beats
             if pause_ms > 0:
-                pause_sec = min(0.45, max(0.10, pause_ms / 1000.0))
+                pause_sec = min(0.42, max(0.05, pause_ms / 1000.0))
                 silence_wav = temp_dir / f"pause_{idx}.wav"
                 cmd_sil = [
                     "ffmpeg", "-y",

@@ -87,6 +87,20 @@ def split_script_into_scenes(script_text: str) -> List[str]:
     Strictly ensures 8-14 rapid visual cuts for 45-70s Shorts (never frozen static visuals).
     Syncs 1-to-1 with section_map.txt when available.
     """
+    try:
+        from agents.video_agent import get_section_map
+        sec_map = get_section_map()
+        if sec_map and len(sec_map) >= 4:
+            sec_full = " ".join(s.get("narration", "") for s in sec_map)
+            clean_s = re.sub(r"\s+", " ", script_text).strip()
+            clean_sec = re.sub(r"\s+", " ", sec_full).strip()
+            if clean_s == clean_sec:
+                sec_texts = [s.get("narration", "").strip() for s in sec_map if s.get("narration", "").strip()]
+                if len(sec_texts) == len(sec_map):
+                    return sec_texts
+    except Exception:
+        pass
+
     clean_lines = []
     for line in script_text.splitlines():
         line = line.strip()
@@ -138,22 +152,25 @@ def split_script_into_scenes(script_text: str) -> List[str]:
         else:
             finer_chunks.append(chunk)
 
-    # Consolidate finer chunks into balanced beats of 8-15 words
-    scenes = []
-    buf = ""
-    for s in finer_chunks:
-        s = s.strip()
-        if not s:
-            continue
-        buf = f"{buf} {s}".strip() if buf else s
-        if len(buf.split()) >= 8:
-            scenes.append(buf)
-            buf = ""
-    if buf:
-        if scenes and len(buf.split()) < 5:
-            scenes[-1] = f"{scenes[-1]} {buf}"
-        else:
-            scenes.append(buf)
+    # Consolidate finer chunks into balanced beats
+    if len(finer_chunks) >= 10:
+        scenes = [c for c in finer_chunks if len(c.split()) >= 3]
+    else:
+        scenes = []
+        buf = ""
+        for s in finer_chunks:
+            s = s.strip()
+            if not s:
+                continue
+            buf = f"{buf} {s}".strip() if buf else s
+            if len(buf.split()) >= 6:
+                scenes.append(buf)
+                buf = ""
+        if buf:
+            if scenes and len(buf.split()) < 4:
+                scenes[-1] = f"{scenes[-1]} {buf}"
+            else:
+                scenes.append(buf)
 
     # For Shorts: guarantee 8 to 14 scenes (1 cut every 4-6 seconds)
     total_words = len(full_text.split())
@@ -477,7 +494,7 @@ CRITICAL SCHEMA REQUIREMENTS:
                         used_scene_persons.add(det_person)
                     elif any(w in scenes[i] for w in ["వీళ్ల", "వీరు", "వీళ్లిద్దరు", "వీరి"]):
                         # Contextual pronoun reference: pick another active contestant from current context
-                        remaining_contestants = [cp for cp in ["Temper Vamsi", "Aman Masud", "Thrigun Eswaran", "Sudheer Reddy", "Auto Ram Prasad"] if cp not in used_scene_persons]
+                        remaining_contestants = [cp for cp in ["Ramakrishna", "Jabardasth Naresh", "Debjani Modak", "Mukesh Gowda", "Thrigun"] if cp not in used_scene_persons]
                         if remaining_contestants:
                             item["person_name"] = remaining_contestants[0]
                             item["main_entity"] = remaining_contestants[0]
@@ -898,49 +915,23 @@ def fetch_candidates_for_selection_step(
         full_name = contestant_prof.get("full_name", entity_name)
         clean_nick = nickname.replace(" ", "")
 
-        # A. Search by contestant handle & tagged posts
-        if handle:
-            raw_candidates.extend(fetch_social_candidates_for_scene(
-                entity=f'"{handle}" "{show_name_exact}" {collision_negs}'.strip(),
-                hashtags=[show_tag, f"#BBTelugu{season_val}"],
-                query_keywords=f"{event_keyword} HD".strip(),
-                target_count=20,
-                is_bb_context=is_bb,
-                disallow_terms=active_disallow,
-            ))
-            raw_candidates.extend(fetch_social_candidates_for_scene(
-                entity=f'"{handle}" tagged {collision_negs}'.strip(),
-                hashtags=[show_tag],
-                query_keywords="photo",
-                target_count=15,
-                is_bb_context=is_bb,
-                disallow_terms=active_disallow,
-            ))
+        # A. Targeted Search: Contestant with Show and Event
+        search_query = f'"{handle or full_name}" "{show_name_exact}" {collision_negs}'.strip() if handle else strict_quoted_entity
+        raw_candidates.extend(fetch_social_candidates_for_scene(
+            entity=search_query,
+            hashtags=[show_tag, f"#BBTelugu{season_val}"],
+            query_keywords=f"{event_keyword} HD".strip(),
+            target_count=10,
+            is_bb_context=is_bb,
+            disallow_terms=active_disallow,
+        ))
 
-        # B. Search by show's official accounts (Star Maa & Disney+ Hotstar)
+        # B. Official Broadcaster or Hashtags
         raw_candidates.extend(fetch_social_candidates_for_scene(
             entity=f'StarMaa "{target_person}" "{show_name_exact}" {collision_negs}'.strip(),
-            hashtags=[show_tag, f"#BBTelugu{season_val}"],
-            query_keywords=f"official promo {event_keyword}".strip(),
-            target_count=20,
-            is_bb_context=is_bb,
-            disallow_terms=active_disallow,
-        ))
-        raw_candidates.extend(fetch_social_candidates_for_scene(
-            entity=f'DisneyPlusHS "{target_person}" "{show_name_exact}" {collision_negs}'.strip(),
-            hashtags=[show_tag, f"#BBTelugu{season_val}"],
-            query_keywords=event_keyword or "promo",
-            target_count=15,
-            is_bb_context=is_bb,
-            disallow_terms=active_disallow,
-        ))
-
-        # C. Hashtag search requiring entity name AND show hashtag (#BiggBossTelugu10 / #BBTelugu10)
-        raw_candidates.extend(fetch_social_candidates_for_scene(
-            entity=strict_quoted_entity,
-            hashtags=[f"#{clean_nick}", show_tag, f"#BBTelugu{season_val}"],
-            query_keywords=f"{event_keyword} stills photo".strip(),
-            target_count=35,
+            hashtags=[f"#{clean_nick}", show_tag],
+            query_keywords=f"stills photo {event_keyword}".strip(),
+            target_count=10,
             is_bb_context=is_bb,
             disallow_terms=active_disallow,
         ))
@@ -961,19 +952,10 @@ def fetch_candidates_for_selection_step(
             entity=strict_target,
             hashtags=clean_tags[:3],
             query_keywords=f"{event_keyword} stills photo".strip(),
-            target_count=35,
+            target_count=12,
             is_bb_context=is_bb,
             disallow_terms=active_disallow,
         ))
-        if is_bb:
-            raw_candidates.extend(fetch_social_candidates_for_scene(
-                entity=f'StarMaa "{target_name}" "{show_name_exact}" {collision_negs}'.strip(),
-                hashtags=[show_tag, f"#BBTelugu{season_val}"],
-                query_keywords=event_keyword or "promo still",
-                target_count=15,
-                is_bb_context=True,
-                disallow_terms=active_disallow,
-            ))
 
     # Deduplicate raw candidates by image_url
     seen_urls = set()
@@ -1278,8 +1260,8 @@ def select_image_for_scene(
 
     import concurrent.futures
     downloaded = []
-    # Download top 15 survivors for CLIP evaluation
-    to_dl = filtered_candidates[:15]
+    # Download top 6 survivors for CLIP evaluation (optimized for high speed)
+    to_dl = filtered_candidates[:6]
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
         for res in ex.map(_dl_cand, to_dl):
             if res and res[1].exists():
@@ -1430,34 +1412,96 @@ def select_image_for_scene(
             fallback_query = "Bigg Boss Telugu stage set" if is_bb else (show_name or "breaking news")
 
         downloaded_ok = False
-        # If in reality show or specific news context, disable loose web/stock queries to prevent unrelated concert/machinery leakage
         if is_bb:
-            print(f"🚫 [Reality Show Lock] Skipping loose web/stock fallback search for Scene {scene_idx} to prevent unrelated image leakage.")
-            # Check curated entity/contestant photo from assets/fallback or assets/entities
-            for fallback_name in [person_name, entity_name, "bigg_boss", "starmaa", "nagarjuna"]:
-                if not fallback_name:
-                    continue
-                cand_path = find_curated_asset_path(fallback_name)
-                if cand_path and cand_path.exists() and cand_path.stat().st_size > 1000:
-                    try:
-                        shutil.copy2(cand_path, destination_jpg)
-                        clean_and_crop_image(destination_jpg, aspect_ratio=aspect_ratio)
-                        downloaded_ok = True
-                        final_action = "selected_image"
-                        chosen_cand_obj = {
-                            "candidate": {
-                                "image_url": str(cand_path),
-                                "post_url": "",
-                                "username": "autotube_library",
-                                "platform": "entity_library",
+            # 1. FIRST PRIORITY: Fresh Star Maa official promo keyframes (Live tasks, house drama, host stage)
+            try:
+                from tools.promo_video_harvester import harvest_promo_visuals
+                target_p_q = f"Star Maa Bigg Boss Telugu 10 {person_name or entity_name or ''}".strip()
+                p_stills = harvest_promo_visuals(target_p_q, max_results=4)
+                for ps in p_stills:
+                    if ps and ps.exists() and ps.stat().st_size > 5000:
+                        ps_str = str(ps)
+                        if ps_str not in used_urls:
+                            shutil.copy2(ps, destination_jpg)
+                            clean_and_crop_image(destination_jpg, aspect_ratio=aspect_ratio)
+                            downloaded_ok = True
+                            final_action = "selected_image"
+                            chosen_cand_obj = {
+                                "candidate": {
+                                    "image_url": ps_str,
+                                    "post_url": "",
+                                    "username": "star_maa_promos",
+                                    "platform": "youtube_promos",
+                                }
                             }
-                        }
-                        print(f"✅ Scene {scene_idx} -> Loaded curated library asset for '{fallback_name}' ({cand_path.name})")
+                            if state_lock:
+                                with state_lock:
+                                    used_urls.add(ps_str)
+                            else:
+                                used_urls.add(ps_str)
+                            print(f"🎬 Scene {scene_idx} -> Loaded fresh Star Maa promo frame ({ps.name})")
+                            break
+            except Exception as p_err:
+                print(f"Promo harvester fallback notice for scene {scene_idx}: {p_err}")
+
+            # 2. SECOND PRIORITY: Fresh Telugu news episode photos & web stills
+            if not downloaded_ok:
+                try:
+                    from tools.news_media_harvester import harvest_news_images
+                    n_query = f"Bigg Boss Telugu 10 {person_name or entity_name or ''} {event_keyword or ''}".strip()
+                    n_photos = harvest_news_images(n_query, max_images=4, is_bb=True, entity_hint=person_name or entity_name)
+                    for np in n_photos:
+                        if np and np.exists() and np.stat().st_size > 5000:
+                            np_str = str(np)
+                            if np_str not in used_urls:
+                                shutil.copy2(np, destination_jpg)
+                                clean_and_crop_image(destination_jpg, aspect_ratio=aspect_ratio)
+                                downloaded_ok = True
+                                final_action = "selected_image"
+                                chosen_cand_obj = {
+                                    "candidate": {
+                                        "image_url": np_str,
+                                        "post_url": "",
+                                        "username": "telugu_news",
+                                        "platform": "news_episodes",
+                                    }
+                                }
+                                if state_lock:
+                                    with state_lock:
+                                        used_urls.add(np_str)
+                                else:
+                                    used_urls.add(np_str)
+                                print(f"📰 Scene {scene_idx} -> Loaded fresh Telugu news episode photo ({np.name})")
+                                break
+                except Exception as n_err:
+                    print(f"News harvester fallback notice for scene {scene_idx}: {n_err}")
+
+            # 3. THIRD PRIORITY: Curated entity/contestant photo as guaranteed offline fallback
+            if not downloaded_ok:
+                for fallback_name in [person_name, entity_name, "bigg_boss", "starmaa", "nagarjuna"]:
+                    if not fallback_name:
+                        continue
+                    cand_path = find_curated_asset_path(fallback_name)
+                    if cand_path and cand_path.exists() and cand_path.stat().st_size > 1000:
+                        try:
+                            shutil.copy2(cand_path, destination_jpg)
+                            clean_and_crop_image(destination_jpg, aspect_ratio=aspect_ratio)
+                            downloaded_ok = True
+                            final_action = "selected_image"
+                            chosen_cand_obj = {
+                                "candidate": {
+                                    "image_url": str(cand_path),
+                                    "post_url": "",
+                                    "username": "autotube_library",
+                                    "platform": "entity_library",
+                                }
+                            }
+                            print(f"✅ Scene {scene_idx} -> Loaded curated library asset for '{fallback_name}' ({cand_path.name})")
+                            break
+                        except Exception:
+                            pass
+                    if downloaded_ok:
                         break
-                    except Exception:
-                        pass
-                if downloaded_ok:
-                    break
             from providers.google_images import search_show_verified_images, search_duckduckgo_images
             from agents.visual_ladder import download_url_to_file as download_image_file
 

@@ -10,15 +10,107 @@ Phase 1 Upgrades:
      first ~2.0 seconds (t=0.0s to t=2.0s) so viewers immediately see the visual hook.
 """
 
+import datetime
+import json
 import os
 import re
 import shutil
 import subprocess
 import time
 from pathlib import Path
+from typing import Optional
 from supervisor import autonomous_recover
+from utils.hardware_encoder import get_best_h264_encoder_args
 
 OUTPUT_DIR = Path("output")
+
+
+def _resolve_video_ref_id(target_dir: Optional[Path] = None) -> str:
+    """Return compact per-run Video ID (e.g. '1202-144510') linked 1-to-1 with run_dir and YouTube ID."""
+    cand_dirs = [d for d in (target_dir, OUTPUT_DIR) if d is not None]
+    for d in cand_dirs:
+        ref_file = Path(d) / "video_ref_id.txt"
+        if ref_file.exists():
+            val = ref_file.read_text(encoding="utf-8").strip()
+            if val:
+                return val
+        info_file = Path(d) / "run_info.json"
+        if info_file.exists():
+            try:
+                info = json.loads(info_file.read_text(encoding="utf-8"))
+                if info.get("video_ref_id"):
+                    return str(info["video_ref_id"]).strip()
+                rid = str(info.get("run_id", ""))
+                m = re.search(r"run_\d{4}(\d{4})_(\d{6})", rid)
+                if m:
+                    return f"{m.group(1)}-{m.group(2)}"
+            except Exception:
+                pass
+    ref_val = datetime.datetime.now().strftime("%m%d-%H%M%S")
+    try:
+        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        (OUTPUT_DIR / "video_ref_id.txt").write_text(ref_val, encoding="utf-8")
+    except Exception:
+        pass
+    return ref_val
+
+
+def _build_video_id_stamp_overlay(video_ref_id: str, output_path: str, width: int = 1080, height: int = 1920) -> Optional[str]:
+    """Generate a subtle rounded 'Video ID: <ref>' corner pill PNG for the final 1.5s of the video."""
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+
+        canvas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(canvas)
+        label = f"Video ID: {video_ref_id}"
+
+        font_size = 24 if width <= 1080 else 22
+        font = None
+        for f_cand in (
+            "/System/Library/Fonts/Helvetica.ttc",
+            "/System/Library/Fonts/SFNSMono.ttf",
+            "/Library/Fonts/Arial.ttf",
+            "fonts/NotoSansTelugu-Bold.ttf",
+        ):
+            if os.path.exists(f_cand):
+                try:
+                    font = ImageFont.truetype(f_cand, font_size)
+                    break
+                except Exception:
+                    pass
+        if font is None:
+            font = ImageFont.load_default()
+
+        bbox = draw.textbbox((0, 0), label, font=font)
+        tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+        pad_x, pad_y = 18, 10
+        pill_w, pill_h = tw + pad_x * 2, th + pad_y * 2
+
+        margin_x = 28
+        margin_y = 40 if height >= width else 24
+        x0 = max(10, width - pill_w - margin_x)
+        y0 = margin_y
+
+        draw.rounded_rectangle(
+            [x0, y0, x0 + pill_w, y0 + pill_h],
+            radius=12,
+            fill=(15, 23, 42, 185),
+            outline=(148, 163, 184, 150),
+            width=2,
+        )
+        draw.text(
+            (x0 + pad_x - bbox[0], y0 + pad_y - bbox[1]),
+            label,
+            font=font,
+            fill=(241, 245, 249, 245),
+        )
+        out_p = Path(output_path)
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        canvas.save(out_p, "PNG")
+        return str(out_p)
+    except Exception as e:
+        print(f"⚠️ Video ID stamp generation notice: {e}")
+        return None
 
 
 @autonomous_recover("final_video_agent")
@@ -74,24 +166,61 @@ def create_final_video(
     hook_overlay_path = str(Path(output_video).parent / "hook_overlay.png")
     has_hook_overlay = False
     if is_shorts and add_captions:
-        if not os.path.exists(hook_overlay_path):
+        should_rebuild_hook = (not os.path.exists(hook_overlay_path)) or os.path.exists("output/script.txt") or os.path.exists("output/topic.txt")
+        if should_rebuild_hook:
             hook_txt = ""
+            # Prefer matching hook.json only if it shares keywords with current script/topic
+            script_plus_topic = ""
+            for p_chk in ("output/script.txt", "output/topic.txt", "output/title.txt"):
+                if os.path.exists(p_chk):
+                    try:
+                        script_plus_topic += " " + Path(p_chk).read_text(encoding="utf-8")
+                    except Exception:
+                        pass
             if os.path.exists("output/hook.json"):
                 try:
                     import json
                     h_data = json.loads(Path("output/hook.json").read_text(encoding="utf-8"))
-                    hook_txt = h_data.get("chosen_hook", "")
+                    cand_h = str(h_data.get("chosen_hook", "") or "").strip()
+                    cand_words = [w for w in cand_h.split() if len(w) >= 3]
+                    if cand_h and (not script_plus_topic.strip() or any(w.lower() in script_plus_topic.lower() for w in cand_words[:3])):
+                        hook_txt = cand_h
+                except Exception:
+                    pass
+            from agents.hook_card import sanitize_hook_text
+            if not hook_txt and os.path.exists("output/title.txt"):
+                try:
+                    t_title = Path("output/title.txt").read_text(encoding="utf-8").strip()
+                    t_title = re.sub(r"#\w+", "", t_title).strip()
+                    if ":" in t_title:
+                        t_title = t_title.split(":", 1)[1].strip()
+                    if t_title:
+                        words = t_title.split()[:7]
+                        hook_txt = sanitize_hook_text(" ".join(words))
                 except Exception:
                     pass
             if not hook_txt and os.path.exists("output/script.txt"):
                 try:
-                    s_lines = [
-                        l.strip()
-                        for l in Path("output/script.txt").read_text(encoding="utf-8").splitlines()
-                        if l.strip() and not l.startswith("#")
-                    ]
-                    if s_lines:
-                        hook_txt = s_lines[0]
+                    s_raw = Path("output/script.txt").read_text(encoding="utf-8").strip()
+                    first_clause = re.split(r"[.!?\n|]", s_raw)[0].strip()
+                    words = first_clause.split()
+                    if len(words) > 7:
+                        words = words[:7]
+                    hook_txt = sanitize_hook_text(" ".join(words))
+                except Exception:
+                    pass
+            if not hook_txt and os.path.exists("output/topic.txt"):
+                try:
+                    t_cand = Path("output/topic.txt").read_text(encoding="utf-8").strip()
+                    if ":" in t_cand:
+                        t_cand = t_cand.split(":", 1)[1].strip()
+                    if t_cand:
+                        clean_t = re.sub(r'#\w+', '', t_cand).strip()
+                        first_clause = re.split(r"[.!?\n|]", clean_t)[0].strip()
+                        words = first_clause.split()
+                        if len(words) > 6:
+                            words = words[:6]
+                        hook_txt = sanitize_hook_text(" ".join(words))
                 except Exception:
                     pass
             if not hook_txt:
@@ -127,24 +256,59 @@ def create_final_video(
     audio_source = "output/mixed_audio.wav" if os.path.exists("output/mixed_audio.wav") else "output/voice.mp3"
 
     target_dir = Path(output_video).parent
-    cand_poster = target_dir / "thumbnail_916_poster.png"
-    if not cand_poster.exists():
-        cand_poster = Path(input_video).parent / "thumbnail_916_poster.png"
-    if not cand_poster.exists() and (target_dir.resolve() == OUTPUT_DIR.resolve() or target_dir == Path(".")):
-        cand_poster = OUTPUT_DIR / "thumbnail_916_poster.png"
+    poster_fname = "thumbnail_916_poster.png" if aspect_ratio == "9:16" else ("thumbnail_1_1_poster.png" if aspect_ratio == "1:1" else "")
+    cand_poster = (target_dir / poster_fname) if poster_fname else Path("__none__")
+    if poster_fname and not cand_poster.exists():
+        cand_poster = Path(input_video).parent / poster_fname
+    if poster_fname and not cand_poster.exists() and (target_dir.resolve() == OUTPUT_DIR.resolve() or target_dir == Path(".")):
+        cand_poster = OUTPUT_DIR / poster_fname
     poster_overlay_path = str(cand_poster)
     has_poster_overlay = bool(
-        is_shorts and cand_poster.exists() and cand_poster.stat().st_size > 1000
+        aspect_ratio in ("9:16", "1:1") and poster_fname and cand_poster.exists() and cand_poster.stat().st_size > 1000
     )
 
-    # Fast copy optimization ONLY when NO captions, NO hook overlay, and NO poster overlay are needed
-    if not add_captions and not has_hook_overlay and not has_poster_overlay and video_has_audio:
+    # Probe duration for accurate last-1.5s Video ID corner stamp placement
+    in_vid_dur = 0.0
+    try:
+        d_res = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", input_video],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=5
+        )
+        in_vid_dur = float(d_res.stdout.strip() or 0.0)
+    except Exception:
+        in_vid_dur = 0.0
+
+    audio_cap_dur = 0.0
+    if is_shorts and os.path.exists(audio_source):
+        try:
+            a_probe = subprocess.run(
+                ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", audio_source],
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=5
+            )
+            audio_cap_dur = float(a_probe.stdout.strip() or 0.0)
+        except Exception:
+            audio_cap_dur = 0.0
+
+    effective_end_dur = in_vid_dur
+    if is_shorts and audio_cap_dur > 0:
+        effective_end_dur = min(in_vid_dur, audio_cap_dur + 0.20) if in_vid_dur > 0 else (audio_cap_dur + 0.20)
+
+    video_ref_id = _resolve_video_ref_id(target_dir=target_dir)
+    vid_id_overlay_path = str(target_dir / "video_id_overlay.png")
+    has_video_id_stamp = False
+    if effective_end_dur >= 2.0:
+        built_stamp = _build_video_id_stamp_overlay(video_ref_id, vid_id_overlay_path, width=target_w, height=target_h)
+        has_video_id_stamp = bool(built_stamp and os.path.exists(vid_id_overlay_path) and os.path.getsize(vid_id_overlay_path) > 300)
+
+    # Fast copy optimization ONLY when NO captions, NO hook overlay, NO poster overlay, and NO video ID stamp are needed
+    if not add_captions and not has_hook_overlay and not has_poster_overlay and not has_video_id_stamp and video_has_audio:
         if aspect_ratio == "9:16":
             print("⏩ 9:16 Vertical Export: Re-encoding stream for Instagram Reels compliance (+faststart, 44.1kHz)...")
             try:
                 subprocess.run([
                     "ffmpeg", "-y", "-i", input_video,
-                    "-c:v", "libx264", "-preset", "fast", "-crf", "18", "-pix_fmt", "yuv420p",
+                    "-threads", "2",
+                    *get_best_h264_encoder_args(bitrate="6000k", preset="fast", crf="18"),
                     "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2",
                     "-shortest", "-movflags", "+faststart",
                     output_video
@@ -174,6 +338,7 @@ def create_final_video(
     cmd = ["ffmpeg", "-y", "-i", input_video]
     overlay_input_idx = -1
     poster_input_idx = -1
+    vid_id_input_idx = -1
     audio_input_idx = -1
 
     current_input_idx = 1
@@ -185,6 +350,11 @@ def create_final_video(
     if has_hook_overlay:
         cmd.extend(["-i", hook_overlay_path])
         overlay_input_idx = current_input_idx
+        current_input_idx += 1
+
+    if has_video_id_stamp:
+        cmd.extend(["-i", vid_id_overlay_path])
+        vid_id_input_idx = current_input_idx
         current_input_idx += 1
 
     if not video_has_audio and os.path.exists(audio_source):
@@ -207,10 +377,11 @@ def create_final_video(
         )
         last_v = "v_poster"
 
-    # 2. Hook overlay banner on Frame 0 for first 2.0s
+    # 2. Hook overlay banner on Frame 0 (start AFTER 0.35s poster if poster overlay exists so top headlines never overlap)
     if has_hook_overlay:
+        hook_enable = "between(t,0.35,2.35)" if has_poster_overlay else "between(t,0,2.0)"
         filter_steps.append(
-            f"[{last_v}][{overlay_input_idx}:v]overlay=0:0:enable='between(t,0,2.0)'[v_hook]"
+            f"[{last_v}][{overlay_input_idx}:v]overlay=0:0:enable='{hook_enable}'[v_hook]"
         )
         last_v = "v_hook"
 
@@ -258,6 +429,16 @@ def create_final_video(
             last_v = "v_out"
             print("Subtitle file: output/subtitles.srt (Standard)")
 
+    # 4. Subtle Video ID stamp during final 1.5s for instant identification when reviewing posted videos
+    if has_video_id_stamp:
+        stamp_start = max(0.0, effective_end_dur - 1.50)
+        stamp_end = max(stamp_start + 0.5, effective_end_dur)
+        filter_steps.append(
+            f"[{last_v}][{vid_id_input_idx}:v]overlay=0:0:enable='between(t,{stamp_start:.2f},{stamp_end:.2f})'[v_id]"
+        )
+        last_v = "v_id"
+        print(f"🆔 [Video Ref ID] Stamped 'Video ID: {video_ref_id}' on last 1.5s ({stamp_start:.2f}s -> {stamp_end:.2f}s)")
+
     filter_complex_str = ";".join(filter_steps)
     cmd.extend(["-filter_complex", filter_complex_str])
     cmd.extend(["-map", f"[{last_v}]"])
@@ -288,10 +469,8 @@ def create_final_video(
         "-color_primaries", "bt709",
         "-color_trc", "bt709",
         "-color_range", "tv",
-        "-c:v", "libx264",
-        "-preset", "veryfast",
-        "-crf", "19",
-        "-pix_fmt", "yuv420p",
+        "-threads", "2",
+        *get_best_h264_encoder_args(bitrate="8000k", preset="veryfast", crf="19"),
         "-c:a", "aac",
         "-b:a", "192k",
         "-ar", audio_sample_rate,

@@ -14,7 +14,10 @@ import re
 POLITICAL_BLACKLIST: List[str] = [
     "jagan", "ysr", "ysrcp", "chandrababu", "naidu", "tdp", "pawan kalyan",
     "janasena", "revanth", "kcr", "brs", "modi", "rahul gandhi", "court",
-    "arrest", "assembly", "amaravati", "parliament", "mla", "mp", "minister", "police"
+    "arrest", "assembly", "amaravati", "parliament", "mla", "mp", "minister", "police",
+    "bandla ganesh", "bandla", "బండ్ల గణేష్", "బండ్ల",
+    "పవన్ కళ్యాణ్", "పవన్", "జగన్", "వైఎస్సార్", "చంద్రబాబు", "నాయుడు",
+    "రేవంత్", "కేసీఆర్", "మోదీ", "రాజకీయ", "రాజకీయాలు", "ప్రెస్ మీట్", "press meet"
 ]
 
 POLITICAL_URL_SEGMENTS: List[str] = [
@@ -26,7 +29,8 @@ NON_BB_CELEBS: List[str] = [
     "allu arjun", "allu_arjun", "prabhas", "kalki", "devara", "ram charan",
     "ram_charan", "game changer", "game_changer", "mahesh babu", "mahesh_babu",
     "mahesh", "pawan kalyan", "pawan_kalyan", "chiranjeevi", "balakrishna",
-    "sukumar", "dil raju", "rajamouli", "ss rajamouli", "రాజమౌళి", "మహేష్ బాబు"
+    "sukumar", "dil raju", "rajamouli", "ss rajamouli", "రాజమౌళి", "మహేష్ బాబు",
+    "anasuya", "anasuya bharadwaj", "అనసూయ", "sri reddy", "శ్రీరెడ్డి", "posani"
 ]
 
 PRIOR_SEASON_REGEXES: List[str] = [
@@ -72,6 +76,8 @@ CONTESTANTS_BB10: Dict[str, Dict] = {
         "full_name": "Temper Vamsi",
         "aliases": ["temper vamsi", "vamsi", "టెంపర్ వంశీ", "వంశీ"],
         "negative_tokens": ["chiranjeevi", "balakrishna"],
+        "status": "eliminated",
+        "is_active": False,
         "is_captain": False,
     },
     "charan": {
@@ -84,7 +90,7 @@ CONTESTANTS_BB10: Dict[str, Dict] = {
     "sudheer": {
         "full_name": "Sudheer Reddy",
         "aliases": ["sudheer", "sudheer reddy", "sudheer talks", "సుధీర్", "సుధీర్ రెడ్డి"],
-        "negative_tokens": ["rashmi", "sudigali", "kannada", "serial"],
+        "negative_tokens": ["rashmi", "sudigali", "kannada", "serial", "sudhir chaudhary", "zee news", "daily news", "dna"],
     },
     "nagarjuna": {
         "full_name": "Akkineni Nagarjuna",
@@ -110,6 +116,7 @@ CONTESTANTS_BB10: Dict[str, Dict] = {
         "aliases": ["debjani", "debjani modak", "దేబ్జాని", "దేవజాని"],
         "negative_tokens": [],
         "is_active": True,
+        "is_captain": True,
     },
     "ram prasad": {
         "full_name": "Auto Ram Prasad",
@@ -124,11 +131,11 @@ CONTESTANTS_BB10: Dict[str, Dict] = {
         "is_active": True,
     },
     "naresh": {
-        "full_name": "Potti Naresh",
+        "full_name": "Jabardasth Naresh",
         "aliases": ["naresh", "potti naresh", "jabardasth naresh", "నరేష్", "పొట్టి నరేష్"],
         "negative_tokens": ["allari naresh", "senior naresh", "vk naresh", "pavitra lokesh", "actor naresh", "mahesh babu"],
         "is_active": True,
-        "is_captain": True,
+        "is_captain": False,
     },
     "mukesh": {
         "full_name": "Mukesh Gowda",
@@ -140,7 +147,8 @@ CONTESTANTS_BB10: Dict[str, Dict] = {
         "full_name": "Varshini Sounderajan",
         "aliases": ["varshini", "varshini sounderajan", "వర్షిణి", "వర్షిణి సౌందరరాజన్"],
         "negative_tokens": [],
-        "is_active": True,
+        "status": "eliminated",
+        "is_active": False,
     },
     "rama krishna": {
         "full_name": "Rama Krishna",
@@ -152,27 +160,30 @@ CONTESTANTS_BB10: Dict[str, Dict] = {
         "full_name": "Swetha Naidu",
         "aliases": ["swetha", "sweatha", "swetha naidu", "swethanaidu", "శ్వేత", "శ్వేత నాయుడు"],
         "negative_tokens": [],
-        "is_active": True,
+        "status": "eliminated",
+        "is_active": False,
     },
     "neethu": {
         "full_name": "Neethu Natraj",
         "aliases": ["neethu", "neethu natraj", "నీతు", "నీతు నటరాజ్"],
         "negative_tokens": [],
-        "is_active": True,
+        "status": "eliminated",
+        "is_active": False,
     },
 }
 
 # Ground Truth Realities for Current Timeline:
 CURRENT_SEASON = 10
-CURRENT_WEEK = 11
-CURRENT_DAY = 75
+CURRENT_WEEK = 13
+CURRENT_DAY = 86
 THIS_WEEK_NO_ELIMINATION = False
-CURRENT_CAPTAIN = "Potti Naresh"
-CURRENT_CAPTAIN_TELUGU = "పొట్టి నరేష్"
-ACTIVE_CONTESTANTS_SUMMARY = "Debjani Modak, Auto Ram Prasad, Shiv, Potti Naresh (Current Captain), Mukesh Gowda, Varshini Sounderajan, Aman Masud, Thrigun, Rama Krishna, Swetha, Neethu Natraj, Temper Vamsi, Sudheer Reddy"
+CURRENT_CAPTAIN = "Debjani Modak"
+CURRENT_CAPTAIN_TELUGU = "దేబ్జాని"
+ACTIVE_CONTESTANTS_SUMMARY = "Debjani Modak (Final Captain), Auto Ram Prasad, Shiv, Jabardasth Naresh, Mukesh Gowda, Aman Masud, Thrigun, Rama Krishna, Sudheer Reddy"
 
 PAST_SEASONS_KNOWN_NAMES: List[str] = [
     # Season 8 & 9
+    "nikhil", "nikhil maliyakkal", "నిఖిల్", "నిఖిల్ మలియక్కల్",
     "nabeel", "nabeel afridi", "yashmi", "yashmi gowda", "prerana", "prerana kambam",
     "vishnupriya", "vishnu priya", "nainika", "manikanta", "prithviraj", "sonia akula",
     "aditya om", "seetha", "shekhar basha", "bebakka", "hariteja", "gangavva",
@@ -249,9 +260,13 @@ def check_political_blacklist(text: str, url: str = "") -> Tuple[bool, Optional[
         return False, None
     t_lower = str(text).lower()
     for token in POLITICAL_BLACKLIST:
-        pattern = r"\b" + re.escape(token) + r"\b"
-        if re.search(pattern, t_lower):
-            return True, token
+        if any(ord(c) > 127 for c in token):
+            if token in t_lower:
+                return True, token
+        else:
+            pattern = r"\b" + re.escape(token) + r"\b"
+            if re.search(pattern, t_lower):
+                return True, token
     return False, None
 
 
@@ -265,9 +280,14 @@ def check_prior_seasons(text: str) -> Tuple[bool, Optional[str]]:
         if m:
             return True, m.group(0)
     for name in PAST_SEASONS_KNOWN_NAMES:
-        pattern = r"\b" + r"\s+".join(re.escape(part) for part in name.split()) + r"\b"
-        if re.search(pattern, t_lower):
-            return True, f"past season personality '{name}'"
+        if any(ord(c) > 127 for c in name):
+            # Non-ASCII (Telugu / Indic) names: direct substring check
+            if name in t_lower:
+                return True, f"past season personality '{name}'"
+        else:
+            pattern = r"\b" + r"\s+".join(re.escape(part) for part in name.split()) + r"\b"
+            if re.search(pattern, t_lower):
+                return True, f"past season personality '{name}'"
     # Prior years in BB context (2017 to 2025 are Seasons 1-9)
     if is_bigg_boss_context(t_lower):
         m_year = re.search(r"\b(201[7-9]|202[0-5])\b", t_lower)
@@ -384,42 +404,84 @@ def get_current_captain() -> Dict[str, str]:
     return {"english": CURRENT_CAPTAIN, "telugu": CURRENT_CAPTAIN_TELUGU}
 
 
+_BB10_NAME_SPELLING_RULES = [
+    # Debjani Modak ('దెబ్జాని' - fix pun/transliteration garbles like 'దెబ్బజాని', 'దేవజాని')
+    (r"దెబ్బా?\s*జాని|దెబ్బ\s*జాని|దేబ్బా?\s*జాని|దేవజాని|దెబజాని|దెబ్జానీ", "దెబ్జాని"),
+    (r"\b(?:Debbajani|Debajani|Devjani)\b", "Debjani"),
+    # Thrigun ('త్రిగుణ్')
+    (r"ట్రైగన్|ట్రిగన్|థ్రిగుణ్|థ్రిగున్|త్రైగన్|త్రిగున్", "త్రిగుణ్"),
+    # Temper Vamsi ('వంశీ')
+    (r"(?<![\u0C00-\u0C7F])వాంశీ(?![\u0C00-\u0C7F])", "వంశీ"),
+    # Sudheer Reddy ('సుధీర్' / fix 'సుధీర్ రేడీ' or 'సుదీర్')
+    (r"(?:సుదీర్|సుధీర్)\s*(?:రేడి|రేడీ|రెడి)", "సుధీర్ రెడ్డి"),
+    (r"(?<![\u0C00-\u0C7F])సుదీర్(?![\u0C00-\u0C7F])", "సుధీర్"),
+    # Varshini ('వర్షిణి')
+    (r"వర్షిని|వర్షినీ", "వర్షిణి"),
+    # Mukesh ('ముకేష్' / 'ముఖేష్' - fix broken vowel signs only)
+    (r"ముకెష్|మూకేష్|ముకేశ్", "ముకేష్"),
+    (r"ముఖెష్|ముఖేశ్", "ముఖేష్"),
+    # Jabardasth Naresh respectful naming & spelling
+    (r"పొట్టి\s*నరేష్\s*గారి[కితోనే]*", "నరేష్ గారి"),
+    (r"పొట్టి\s*నరేష్\s*గారు", "నరేష్ గారు"),
+    (r"పొట్టి\s*నరేష్[నుతోకి]*|పొట్టి\s*నరేష్", "నరేష్"),
+    (r"నరేశ్(?![\u0C00-\u0C7F])", "నరేష్"),
+    (r"\bPotti\s+Naresh\b", lambda m: "Naresh" if m.group(0)[0].isupper() else "naresh"),
+    # Aman ('అమన్')
+    (r"ఆమన్|అమాన్(?=\s*(?:మసూద్|బ్యాచ్|మధ్య|తో|కు|కి|ని|పై|గారు|హౌస్))", "అమన్"),
+    # Auto Ram Prasad & Rama Krishna
+    (r"రాంప్రసాద్|రాం\s+ప్రసాద్", "రామ్ ప్రసాద్"),
+    (r"రామక్రిష్ణ|రామ\s+క్రిష్ణ", "రామకృష్ణ"),
+    # Host Akkineni Nagarjuna
+    (r"నాగార్జున్(?![\u0C00-\u0C7F])", "నాగార్జున"),
+    (r"నాగ\s*గారు|నాగ్[\u200c\u200d]?\s*గారు", "నాగార్జున గారు"),
+    (r"నాగ\s*గారి|నాగ్[\u200c\u200d]?\s*గారి", "నాగార్జున గారి"),
+]
+
+
+def normalize_bb10_telugu_names(text: str) -> str:
+    """Fixes common LLM transliteration/pun misspellings of BB10 Telugu contestant names."""
+    if not text:
+        return text or ""
+    result = text
+    for pattern, replacement in _BB10_NAME_SPELLING_RULES:
+        result = re.sub(pattern, replacement, result, flags=re.IGNORECASE)
+    return result
+
+
 def get_active_contestants_prompt_context() -> str:
-    """Returns grounded prompt instructions for BB10 Week 11 (Day 75+)."""
+    """Returns grounded prompt instructions for BB10 Finale Week (Top 5 Finalists)."""
     active = [
-        "Temper Vamsi (టెంపర్ వంశీ)",
-        "Thrigun (త్రిగుణ్)",
-        "Aman Masud (అమన్)",
-        "Sudheer Reddy (సుధీర్ రెడ్డి)",
-        "Auto Ram Prasad (ఆటో రామ్ ప్రసాద్)",
-        "Potti Naresh (పొట్టి నరేష్ - CURRENT WEEK 11 CAPTAIN)",
-        "Debjani Modak (దేబ్జాని)",
-        "Shiv (శివ్)",
-        "Mukesh Gowda (ముకేష్ గౌడ)",
-        "Varshini Sounderajan (వర్షిణి)",
-        "Rama Krishna (రామకృష్ణ)",
-        "Swetha Naidu (శ్వేత)",
-        "Neethu Natraj (నీతు)"
+        "Rama Krishna (రామకృష్ణ - Top 5 Finalist / Ticket to Finale)",
+        "Jabardasth Naresh (జబర్దస్త్ నరేష్ - Top 5 Finalist)",
+        "Debjani Modak (దేబ్జాని - Top 5 Finalist)",
+        "Mukesh Gowda (ముఖేష్ గౌడ - Top 5 Finalist)",
+        "Thrigun (త్రిగుణ్ - Top 5 Finalist)",
     ]
     eliminated = [
-        "Gundeboina Jhansi (సింగర్ ఝాన్సీ)",
-        "Rohit Patnam (రోహిత్)",
-        "Shalini Patel (శాలిని)",
-        "Charan Mahadev (చరణ్)",
-        "Chaithra Rai (చైత్ర)",
-        "Krishna Alluri (కృష్ణుడు)",
-        "Srishti Vyakaranam (సృష్టి)",
-        "Mithilesh Reddy (మిథిలేష్)"
+        "Auto Ram Prasad (ఆటో రామ్ ప్రసాద్ - EVICTED Week 14)",
+        "Aman Masud (అమన్ - EVICTED)",
+        "Sudheer Reddy (సుధీర్ రెడ్డి - EVICTED)",
+        "Shiv (శివ్ - EVICTED)",
+        "Temper Vamsi (టెంపర్ వంశీ - EVICTED Week 12)",
+        "Varshini Sounderajan (వర్షిణి - EVICTED Week 12)",
+        "Swetha Naidu (శ్వేత - EVICTED)",
+        "Neethu Natraj (నీతు - EVICTED)",
+        "Gundeboina Jhansi (సింగర్ ఝాన్సీ - EVICTED)",
+        "Rohit Patnam (రోహిత్ - EVICTED)",
+        "Shalini Patel (శాలిని - EVICTED)",
+        "Charan Mahadev (చరణ్ - EVICTED)",
+        "Chaithra Rai (చైత్ర - EVICTED)",
+        "Krishna Alluri (కృష్ణుడు - EVICTED)",
+        "Srishti Vyakaranam (సృష్టి - EVICTED)",
+        "Mithilesh Reddy (మిథిలేష్ - WALKED OUT)",
     ]
     return (
-        f"CURRENT REALITY (Bigg Boss Telugu 10 - Day 75-76 / Week 11):\n"
-        f"- Current Captain (Week 11): Potti Naresh (పొట్టి నరేష్). CRITICAL: Potti Naresh is the sole current Captain of the house. Temper Vamsi is NOT the captain. NEVER describe Temper Vamsi as captain!\n"
-        f"- Active Housemates ONLY: {', '.join(active)}\n"
-        f"- Host: Akkineni Nagarjuna (గౌరవంగా 'నాగ్‌గారు' అని సంబోధించాలి)\n"
-        f"- Strictly Eliminated (DO NOT use as active housemates): {', '.join(eliminated)}\n"
-        f"- Real Timeline & Ongoing Drama (Day 75-76 / Week 11 Weekdays, Nov 20-21, 2026):\n"
-        f"  1. Ticket to Finale Arena Clash: Thrigun's team dominated the tasks with Aman Masud giving an explosive performance. Sanchalak Mukesh Gowda made biased, confusing decisions causing massive arguments in the house.\n"
-        f"  2. Upcoming Weekend Episode Expectations: The weekend episode has NOT aired yet. Frame Host Nagarjuna's grilling as UPCOMING ANTICIPATION ('ఈ వీకెండ్‌లో నాగార్జునగారు ముకేష్‌కి ఎలాంటి క్లాస్ పీకబోతున్నారో చూడాలి!', 'నాగ్‌గారి చేతిలో ముకేష్‌కి వార్నింగ్ తప్పేలా లేదు'). NEVER claim in past tense that Nagarjuna already grilled Mukesh this week!\n"
-        f"  3. House Satires: Swetha Naidu got store room sit-ups punishment, while Captain Potti Naresh issued hilarious warnings waving a toy dagger prop.\n"
-        f"  4. Elimination Stakes: Varshini Sounderajan and Debjani Modak facing intense tension in the Week 11 nomination danger zone."
+        f"CURRENT REALITY (Bigg Boss Telugu 10 - Finale Week Top 5):\n"
+        f"- Active Top 5 Finalists ONLY: {', '.join(active)}\n"
+        f"- Host: Akkineni Nagarjuna (గౌరవంగా 'నాగార్జున గారు' అని సంబోధించాలి)\n"
+        f"- Strictly Eliminated (NEVER write as active inside the house): {', '.join(eliminated)}\n"
+        f"- STRICT TOPIC FOCUS RULE:\n"
+        f"  1. Focus 100% on the SPECIFIC EVENT / TASK / CONTESTANT named in the user's topic or news context.\n"
+        f"  2. NEVER drag in unrelated old episodes or evicted contestants as if they are still inside the house.\n"
+        f"  3. Frame weekend host commentary as upcoming anticipation unless the topic explicitly covers a weekend episode."
     )

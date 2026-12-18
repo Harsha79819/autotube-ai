@@ -1,5 +1,6 @@
 {
   "is_running": false,
+  "status": "IDLE",
   "stage": "Studio Ready",
   "step_number": 0,
   "total_steps": 7,
@@ -8,9 +9,9 @@
   "next_task": "Script generation with Groq AI",
   "details": "Ready to compose 4K high-retention video with natural voice.",
   "elapsed_sec": 0,
-  "updated_at": 1795422038.925659,
-  "last_run_result": "Video generated successfully: Email warns of 26/11-type attacks in Hyd",
-  "last_topic": "Email warns of 26/11-type attacks in Hyderabad",
-  "topic": "Email warns of 26/11-type attacks in Hyderabad",
+  "updated_at": 1797612763.519409,
+  "last_run_result": "Video generated successfully: AI Agents 2026: Google Autonomous Browse",
+  "last_topic": "AI Agents 2026: Google Autonomous Browser Rules, EY Guardrails & Open Source AI | Full Video Teaser",
+  "topic": "AI Agents 2026: Google Autonomous Browser Rules, EY Guardrails & Open Source AI | Full Video Teaser",
   "video_file": "/Users/v.v.k/Documents/lazy_line_Auto_tube/output/final_video.mp4"
 }

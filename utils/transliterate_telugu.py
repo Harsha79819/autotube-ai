@@ -16,14 +16,19 @@ from typing import Optional
 # Common Romanized Telugu markers indicating Tanglish in Latin characters
 ROMANIZED_TELUGU_WORDS = {
     "chustunte", "chudandi", "cheppandi", "cheppalante", "chesaru", "chestaru",
-    "cheyandi", "undi", "undadu", "unnaru", "unnattu", "unnam", "kadu", "kadha",
-    "ante", "enti", "entante", "ani", "anipistadi", "anipistondi", "anukuntunnaru",
-    "kuda", "mari", "valla", "vallaki", "veellaki", "manaki", "maku", "miku",
-    "lekapothe", "chala", "telustondi", "telustundi", "jarigindi", "jarugutondi",
-    "edo", "ela", "evaru", "ippudu", "appudu", "eppudu", "ekkada", "akkada",
-    "ikada", "enduku", "anduku", "asalu", "edaithe", "kattinattu", "pillodi",
-    "edupu", "pagilipoddi", "gola", "aavesham", "motham", "kottandi", "ventane",
-    "subskraib", "pettandi", "ivvakapothe", "odipoyaru", "nacchithe", "nachithe"
+    "cheyandi", "undi", "undhi", "undadu", "unnaru", "unnattu", "unnam", "undali",
+    "kadu", "kadha", "ante", "enti", "entante", "ani", "anipistadi", "anipistondi",
+    "anukuntunnaru", "kuda", "kooda", "mari", "valla", "vallaki", "veellaki",
+    "manaki", "mana", "maku", "miku", "lekapothe", "chala", "telustondi",
+    "telustundi", "jarigindi", "jarugutondi", "edo", "ela", "evaru", "ippudu",
+    "appudu", "eppudu", "ekkada", "akkada", "ikada", "ikkada", "enduku", "anduku",
+    "asalu", "edaithe", "kattinattu", "pillodi", "edupu", "pagilipoddi", "gola",
+    "aavesham", "motham", "kottandi", "ventane", "subskraib", "pettandi",
+    "ivvakapothe", "odipoyaru", "nacchithe", "nachithe", "ivala", "eroju", "manchi",
+    "teesukokudadhu", "theesukokudadhu", "teesukokudadu", "tisukokudadhu",
+    "vachindhi", "vachindi", "vachindani", "kani", "kaani", "cheyyali", "cheyali",
+    "matrame", "mathrame", "avvakudadhu", "avvakudadu", "ayyaka", "ayyindhi",
+    "ayyindi", "migilindhi", "migilindi", "anedhi", "anedi", "entha"
 }
 
 
@@ -169,33 +174,159 @@ def sanitize_telugu_text(text: str) -> str:
     return cleaned.strip()
 
 
+# ============================================================
+# DETERMINISTIC TANGLISH PHONETIC CODE-SWITCHING ENGINE
+# Instant, zero-latency transliteration of Romanized Telugu
+# preserving English loanwords & numbers with natural pauses
+# ============================================================
+
+TANGLISH_PHONETIC_PHRASES = [
+    # Multi-word idioms & finance/creator combinations
+    (r"\bmain\s*point\b", "మెయిన్ పాయింట్"),
+    (r"\bstop\s*loss\b|\bstoploss\b", "స్టాప్ లాస్"),
+    (r"\bstock\s*price\b", "స్టాక్ ప్రైస్"),
+    (r"\btwenty\s*rupees\b", "ట్వంటీ రూపీస్"),
+    (r"\bunnecessary\s*risk\b", "అన్నెసెసరీ రిస్క్"),
+    (r"\bactual\s*profit\b", "యాక్చువల్ ప్రాఫిట్"),
+    (r"\benti\s*ante\b", "ఏంటి అంటే..."),
+    (r"\bsafe\s*ga\s*undali\b", "సేఫ్ గా ఉండాలి,"),
+    (r"\bcharges\s*deduct\b", "ఛార్జెస్ డిడెక్ట్"),
+    (r"\bdeduct\s*ayyaka\b", "డిడెక్ట్ అయ్యాక"),
+    (r"\bentha\s*amount\b", "ఎంత అమౌంట్"),
+    (r"\bmigilindhi\s*anedhi\b|\bmigilindi\s*anedi\b", "మిగిలింది అనేది"),
+    (r"\bprofit\s*vachindani\b|\bprofit\s*vachindhani\b", "ప్రాఫిట్ వచ్చిందని"),
+    (r"\bnext\s*step\b", "నెక్స్ట్ స్టెప్"),
+    (r"\bnet\s*profit\b", "నెట్ ప్రాఫిట్"),
+    (r"\bprofit\s*booked\b", "ప్రాఫిట్ బుక్డ్"),
+    (r"\bcall\s*option\b", "కాల్ ఆప్షన్"),
+    (r"\bput\s*option\b", "పుట్ ఆప్షన్"),
+    (r"\btake\s*profit\b", "టేక్ ప్రాఫిట్"),
+    (r"\btarget\s*profit\b", "టార్గెట్ ప్రాఫిట్"),
+    (r"\bbank\s*nifty\b", "బ్యాంక్ నిఫ్టీ"),
+]
+
+TANGLISH_PHONETIC_VOCAB = {
+    # Pronouns & People
+    "boss": "బాస్", "nenu": "నేను", "nuvvu": "నువ్వు", "meeru": "మీరు",
+    "mana": "మన", "manam": "మనం", "ma": "మా", "mee": "మీ", "me": "మీ",
+    "athadu": "అతడు", "aame": "ఆమె", "vallu": "వాళ్ళు", "veellu": "వీళ్ళు",
+    "idi": "ఇది", "adi": "అది", "ivi": "ఇవి", "avi": "అవి",
+    "garu": "గారు", "harsha": "హర్ష", "friend": "ఫ్రెండ్",
+
+    # Common Roman Telugu Markers & Postpositions
+    "lo": "లో", "ki": "కి", "ku": "కు", "tho": "తో", "valla": "వల్ల",
+    "nunchi": "నుంచి", "kosam": "కోసం", "varaku": "వరకు", "daggara": "దగ్గర",
+    "la": "లా", "ga": "గా", "ni": "ని", "nu": "ను",
+
+    # Interrogatives & Demonstratives
+    "enti": "ఏంటి", "enduku": "ఎందుకు", "ela": "ఎలా", "ekkada": "ఎక్కడ",
+    "eppudu": "ఎప్పుడు", "evaru": "ఎవరు", "edhi": "ఏది", "edi": "ఏది",
+    "entha": "ఎంత", "enni": "ఎన్ని", "ikkada": "ఇక్కడ", "akkada": "అక్కడ",
+    "ippudu": "ఇప్పుడు", "appudu": "అప్పుడు", "intha": "ఇంత", "antha": "అంత",
+
+    # Verbs & Conjugations
+    "undhi": "ఉంది", "undi": "ఉంది", "unnayi": "ఉన్నాయి", "undali": "ఉండాలి",
+    "undadu": "ఉండదు", "ledu": "లేదు", "levu": "లేవు", "kadu": "కాదు",
+    "cheyyali": "చెయ్యాలి", "cheyali": "చెయ్యాలి", "cheyoddu": "చేయొద్దు",
+    "cheyandi": "చేయండి", "chestaru": "చేస్తారు", "chesaru": "చేశారు",
+    "vachindhi": "వచ్చింది", "vachindi": "వచ్చింది", "vachayi": "వచ్చాయి",
+    "ravali": "రావాలి", "ayyindhi": "అయ్యింది", "ayyindi": "అయ్యింది",
+    "ayyaka": "అయ్యాక", "ayithe": "అయితే", "aithe": "అయితే",
+    "chusthe": "చూస్తే", "chuste": "చూస్తే", "chudandi": "చూడండి",
+    "teesukokudadhu": "తీసుకోకూడదు", "theesukokudadhu": "తీసుకోకూడదు",
+    "teesukokudadu": "తీసుకోకూడదు", "tisukokudadhu": "తీసుకోకూడదు",
+    "avvakudadhu": "అవ్వకూడదు", "avvakudadu": "అవ్వకూడదు",
+    "migilindhi": "మిగిలింది", "migilindi": "మిగిలింది",
+    "anedhi": "అనేది", "anedi": "అనేది", "pettali": "పెట్టాలి",
+    "ammali": "అమ్మాలి", "konali": "కొనాలి",
+
+    # Conjunctions, Time & Adverbs
+    "ante": "అంటే", "kani": "కానీ", "kaani": "కానీ", "kuda": "కూడా",
+    "kooda": "కూడా", "mari": "మరి", "matrame": "మాత్రమే", "mathrame": "మాత్రమే",
+    "asalu": "అసలు", "motham": "మొత్తం", "chala": "చాలా", "manchi": "మంచి",
+    "ivala": "ఇవాళ", "eroju": "ఈ రోజు", "repu": "రేపు", "ninna": "నిన్న",
+
+    # Finance, Trading, & Technical Terms
+    "market": "మార్కెట్", "profit": "ప్రాఫిట్", "loss": "లాస్",
+    "target": "టార్గెట్", "entry": "ఎంట్రీ", "exit": "ఎగ్జిట్",
+    "trade": "ట్రేడ్", "trading": "ట్రేడింగ్", "order": "ఆర్డర్",
+    "shares": "షేర్లు", "stock": "స్టాక్", "stocks": "స్టాక్స్",
+    "price": "ప్రైస్", "movement": "మూవ్‌మెంట్", "risk": "రిస్క్",
+    "capital": "క్యాపిటల్", "investment": "ఇన్వెస్ట్‌మెంట్",
+    "brokerage": "బ్రోకరేజ్", "taxes": "టాక్సెస్", "tax": "టాక్స్",
+    "deduct": "డిడెక్ట్", "charges": "ఛార్జెస్", "amount": "అమౌంట్",
+    "update": "అప్‌డేట్", "safe": "సేఫ్", "unnecessary": "అన్నెసెసరీ",
+    "actual": "యాక్చువల్", "important": "ఇంపార్టెంట్", "happy": "హ్యాపీ",
+    "call": "కాల్", "put": "పుట్", "option": "ఆప్షన్", "options": "ఆప్షన్స్",
+    "lot": "లాట్", "margin": "మార్జిన్", "increase": "ఇంక్రీజ్",
+    "decrease": "డిక్రీజ్", "step": "స్టెప్", "next": "నెక్స్ట్",
+    "and": "అండ్", "itc": "ఐటీసీ", "nifty": "నిఫ్టీ", "sensex": "సెన్సెక్స్",
+    "twenty": "ట్వంటీ", "rupees": "రూపీస్", "hundred": "హండ్రెడ్",
+    "thousand": "థౌసండ్", "point": "పాయింట్", "points": "పాయింట్లు",
+    "percent": "పర్సెంట్", "percentage": "పర్సెంట్", "portfolio": "పోర్ట్‌ఫోలియో",
+    "balance": "బ్యాలెన్స్", "alert": "అలర్ట్", "alerts": "అలర్ట్స్",
+    "hello": "హలో", "hi": "హాయ్", "present": "ప్రెసెంట్",
+}
+
+
+def normalize_tanglish_to_telugu_speech(text: str) -> str:
+    """
+    Deterministically transforms Romanized Telugu (Tanglish) into authentic spoken Telugu phonetics
+    with preserved English loanwords and natural cadence pauses.
+    """
+    if not text:
+        return ""
+    res = text
+    # 1. Multi-word phrases and idioms
+    for pat, rep in TANGLISH_PHONETIC_PHRASES:
+        res = re.sub(pat, rep, res, flags=re.IGNORECASE)
+    # 2. Individual words
+    def repl_word(m):
+        w = m.group(0)
+        return TANGLISH_PHONETIC_VOCAB.get(w.lower(), w)
+    res = re.sub(r"\b[A-Za-z]+\b", repl_word, res)
+    # 3. Clean up punctuation & cadence pauses
+    res = re.sub(r",\s*,+", ",", res)
+    res = re.sub(r"\.\s*\.+", "...", res)
+    res = re.sub(r"\s+", " ", res).strip()
+    return res
+
+
 def ensure_telugu_script(text: str) -> str:
     """
     Universal safeguard:
-    1. Replaces English loan words with their exact spoken Telugu phonetic equivalents
-       (e.g. 'Mind blank' -> 'మైండ్ బ్లాంక్', 'Scene cut' -> 'సీన్ కట్', 'Selective grilling' -> 'సెలెక్టివ్ గ్రిల్లింగ్').
-    2. If text is detected as Romanized Tanglish, automatically transliterates to pure Telugu script.
-    3. Strictly sanitizes text to strip any rogue CJK or non-Telugu characters.
-    Guarantees TTS engines maintain a natural flow without switching to an American accent.
+    1. Deterministically normalizes Roman Tanglish words into native spoken Telugu phonetics.
+    2. Replaces English loan words with their exact spoken Telugu phonetic equivalents.
+    3. If extensive Roman text remains, optionally transliterates via LLM fallback.
+    4. Strictly sanitizes text to strip any rogue CJK or non-Telugu characters.
+    Guarantees TTS engines deliver natural human prosody with zero robotic distortion.
     """
     if not text:
         return ""
 
     out = sanitize_telugu_text(str(text))
 
-    # 1. Phonetic replacement of common creator loanwords
+    # Step 1: Fast deterministic Tanglish code-switching
+    out = normalize_tanglish_to_telugu_speech(out)
+
+    # Step 2: Phonetic replacement of common creator loanwords
     for pat, rep in COMMON_TELUGU_PHONETIC_LOANWORDS:
         out = re.sub(pat, rep, out, flags=re.IGNORECASE)
 
-    # 2. Tanglish transliteration if needed
+    # Step 3: Tanglish LLM transliteration if significant un-transliterated text remains
     if is_romanized_telugu(out):
-        print("⚠️ [Script Check] Detected Romanized Tanglish (English letters). Transliterating to native Telugu script (తెలుగు లిపి) for natural human TTS...")
-        out = transliterate_tanglish_to_telugu(out)
-        for pat, rep in COMMON_TELUGU_PHONETIC_LOANWORDS:
-            out = re.sub(pat, rep, out, flags=re.IGNORECASE)
+        try:
+            print("⚠️ [Script Check] Detected remaining Romanized Tanglish. Running transliteration fallback...")
+            out = transliterate_tanglish_to_telugu(out)
+            out = normalize_tanglish_to_telugu_speech(out)
+            for pat, rep in COMMON_TELUGU_PHONETIC_LOANWORDS:
+                out = re.sub(pat, rep, out, flags=re.IGNORECASE)
+        except Exception:
+            pass
 
-    # 3. Final sanitization pass
+    # Step 4: Final sanitization pass
     out = sanitize_telugu_text(out)
 
     return out
+
 

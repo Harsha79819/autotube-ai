@@ -297,8 +297,11 @@ BRAND_DICTIONARY = {
     "friends": "ఫ్రెండ్స్",
     "Friend": "ఫ్రెండ్",
     "friend": "ఫ్రెండ్",
-    "Boss": "బాస్",
-    "boss": "బాస్",
+    "Boss": "Boss",
+    "boss": "Boss",
+    "Bigg Boss": "Bigg Boss",
+    "Biggboss": "Bigg Boss",
+    "bigg boss": "Bigg Boss",
     "Bro": "బ్రో",
     "bro": "బ్రో",
     "Guys": "గాయ్స్",
@@ -498,7 +501,233 @@ BRAND_DICTIONARY = {
     "specifications": "స్పెసిఫికేషన్స్",
     "Specs": "స్పెక్స్",
     "specs": "స్పెక్స్",
+
+    # Cinema, Reality TV, Roasting & Entertainment Creator Vocabulary
+    "Trailer": "ట్రైలర్",
+    "trailer": "ట్రైలర్",
+    "Trailers": "ట్రైలర్లు",
+    "trailers": "ట్రైలర్లు",
+    "Teaser": "టీజర్",
+    "teaser": "టీజర్",
+    "Teasers": "టీజర్లు",
+    "teasers": "టీజర్లు",
+    "Promo": "ప్రోమో",
+    "promo": "ప్రోమో",
+    "Promos": "ప్రోమోలు",
+    "promos": "ప్రోమోలు",
+    "Director": "డైరెక్టర్",
+    "director": "డైరెక్టర్",
+    "Directors": "డైరెక్టర్లు",
+    "directors": "డైరెక్టర్లు",
+    "Hero": "హీరో",
+    "hero": "హీరో",
+    "Heroes": "హీరోలు",
+    "heroes": "హీరోలు",
+    "Heroine": "హీరోయిన్",
+    "heroine": "హీరోయిన్",
+    "Heroines": "హీరోయిన్లు",
+    "heroines": "హీరోయిన్లు",
+    "Villain": "విలన్",
+    "villain": "విలన్",
+    "Blockbuster": "బ్లాక్‌బస్టర్",
+    "blockbuster": "బ్లాక్‌బస్టర్",
+    "Climax": "క్లైమాక్స్",
+    "climax": "క్లైమాక్స్",
+    "Collections": "కలెక్షన్స్",
+    "collections": "కలెక్షన్స్",
+    "Box Office": "బాక్సాఫీస్",
+    "box office": "బాక్సాఫీస్",
+    "Hit": "హిట్",
+    "hit": "హిట్",
+    "Flop": "ఫ్లాప్",
+    "flop": "ఫ్లాప్",
+    "Disaster": "డిజాస్టర్",
+    "disaster": "డిజాస్టర్",
+    "Audience": "ఆడియన్స్",
+    "audience": "ఆడియన్స్",
+    "Fans": "ఫ్యాన్స్",
+    "fans": "ఫ్యాన్స్",
+    "Fan": "ఫ్యాన్",
+    "fan": "ఫ్యాన్",
+    "Trolls": "ట్రోల్స్",
+    "trolls": "ట్రోల్స్",
+    "Troll": "ట్రోల్",
+    "troll": "ట్రోల్",
+    "Trolling": "ట్రోలింగ్",
+    "trolling": "ట్రోలింగ్",
+    "Nomination": "నామినేషన్",
+    "nomination": "నామినేషన్",
+    "Nominations": "నామినేషన్లు",
+    "nominations": "నామినేషన్లు",
+    "Elimination": "ఎలిమినేషన్",
+    "elimination": "ఎలిమినేషన్",
+    "Eliminations": "ఎలిమినేషన్లు",
+    "eliminations": "ఎలిమినేషన్లు",
+    "Eviction": "ఎవిక్షన్",
+    "eviction": "ఎవిక్షన్",
+    "Captaincy": "కెప్టెన్సీ",
+    "captaincy": "కెప్టెన్సీ",
+    "Captain": "కెప్టెన్",
+    "captain": "కెప్టెన్",
+    "Task": "టాస్క్",
+    "task": "టాస్క్",
+    "Tasks": "టాస్కులు",
+    "tasks": "టాస్కులు",
+    "Housemates": "హౌస్ మేట్స్",
+    "housemates": "హౌస్ మేట్స్",
+    "Housemate": "హౌస్ మేట్",
+    "housemate": "హౌస్ మేట్",
+    "House": "హౌస్",
+    "house": "హౌస్",
+    "Wildcard": "వైల్డ్ కార్డ్",
+    "wildcard": "వైల్డ్ కార్డ్",
+    "Wild Card": "వైల్డ్ కార్డ్",
+    "wild card": "వైల్డ్ కార్డ్",
+    "Secret Room": "సీక్రెట్ రూమ్",
+    "secret room": "సీక్రెట్ రూమ్",
+    "Danger Zone": "డేంజర్ జోన్",
+    "danger zone": "డేంజర్ జోన్",
+    "Safe Game": "సేఫ్ గేమ్",
+    "safe game": "సేఫ్ గేమ్",
+    "Mind Game": "మైండ్ గేమ్",
+    "mind game": "మైండ్ గేమ్",
+    "Mind Games": "మైండ్ గేమ్స్",
+    "mind games": "మైండ్ గేమ్స్",
+    "High Voltage": "హై వోల్టేజ్",
+    "high voltage": "హై వోల్టేజ్",
+    "Content": "కంటెంట్",
+    "content": "కంటెంట్",
+    "Strategy": "స్ట్రాటజీ",
+    "strategy": "స్ట్రాటజీ",
+    "Target": "టార్గెట్",
+    "target": "టార్గెట్",
+    "Banter": "బ్యాంటర్",
+    "banter": "బ్యాంటర్",
+    "Sarcasm": "సర్కాజం",
+    "sarcasm": "సర్కాజం",
+    "Roast": "రోస్ట్",
+    "roast": "రోస్ట్",
+    "Roasting": "రోస్టింగ్",
+    "roasting": "రోస్టింగ్",
+    "Punchline": "పంచ్ లైన్",
+    "punchline": "పంచ్ లైన్",
+    "Punchlines": "పంచ్ లైన్లు",
+    "punchlines": "పంచ్ లైన్లు",
+    "Punch": "పంచ్",
+    "punch": "పంచ్",
+    "Mass": "మాస్",
+    "mass": "మాస్",
+    "Class": "క్లాస్",
+    "class": "క్లాస్",
+    "Trophy": "ట్రోఫీ",
+    "trophy": "ట్రోఫీ",
+    "Drama": "డ్రామా",
+    "drama": "డ్రామా",
+    "Shock": "షాక్",
+    "shock": "షాక్",
+    "Shocking": "షాకింగ్",
+    "shocking": "షాకింగ్",
 }
+
+
+def normalize_show_and_reality_numbers(text: str) -> str:
+    """
+    Normalizes reality show titles, season numbers, day/week counters, top-lists,
+    and social media metrics into spoken English phonetics so Edge-TTS Mohan
+    sounds 100% like an authentic, energetic Telugu YouTube creator:
+    - 'Bigg Boss 10' / 'బిగ్ బాస్ 10' -> 'Bigg Boss Ten' (never 'బిగ్ బాస్ పది')
+    - 'Season 10' / 'సీజన్ 10' -> 'సీజన్ టెన్'
+    - 'Week 12' / 'వీక్ 12' -> 'వీక్ ట్వెల్వ్' (never 'వీక్ పన్నెండు')
+    - 'Day 80' / 'డే 80' -> 'డే ఎయిటీ' (never 'డే ఎనభై')
+    - 'Top 5' / 'టాప్ 5' -> 'టాప్ ఫైవ్' (never 'టాప్ ఐదు')
+    - 'Part 1' / 'పార్ట్ 1' -> 'పార్ట్ వన్'
+    - 'No. 1' / 'నంబర్ 1' / 'నెంబర్ 1' -> 'నెంబర్ వన్'
+    - '100%' -> 'హండ్రెడ్ పర్సెంట్'
+    - '10M' -> 'టెన్ మిలియన్', '100K' -> 'హండ్రెడ్ కే'
+    - '24/7' -> 'ట్వంటీ ఫోర్ సెవెన్'
+    """
+    if not text:
+        return ""
+
+    # Bigg Boss season numbers (keep in pure Telugu phonetics so Edge-TTS never says 'Baoss')
+    text = re.sub(
+        r"(?i)\b(?:Bigg\s*Boss|బిగ్[‌\s]*బాస్)\s*10\b",
+        "బిగ్ బాస్ టెన్",
+        text,
+    )
+    text = re.sub(
+        r"(?i)\b(?:Bigg\s*Boss|బిగ్[‌\s]*బాస్)\s*(\d+)\b",
+        lambda m: f"బిగ్ బాస్ {number_to_english_phonetic_telugu(int(m.group(1)))}",
+        text,
+    )
+    text = re.sub(r"(?i)\bBigg\s*Boss\b", "బిగ్ బాస్", text)
+    text = re.sub(r"(?i)\bBoss\b", "బాస్", text)
+
+    # Season numbers (Season 10, సీజన్ 10)
+    text = re.sub(
+        r"(?i)\b(?:Season|సీజన్)\s*(\d+)\b",
+        lambda m: f"సీజన్ {number_to_english_phonetic_telugu(int(m.group(1)))}",
+        text,
+    )
+
+    # Week numbers (Week 12, వీక్ 12)
+    text = re.sub(
+        r"(?i)\b(?:Week|వీక్)\s*(\d+)\b",
+        lambda m: f"వీక్ {number_to_english_phonetic_telugu(int(m.group(1)))}",
+        text,
+    )
+
+    # Day numbers (Day 80, డే 80)
+    text = re.sub(
+        r"(?i)\b(?:Day|డే)\s*(\d+)\b",
+        lambda m: f"డే {number_to_english_phonetic_telugu(int(m.group(1)))}",
+        text,
+    )
+
+    # Top rankings (Top 5, టాప్ 5, Top 10)
+    text = re.sub(
+        r"(?i)\b(?:Top|టాప్)\s*(\d+)\b",
+        lambda m: f"టాప్ {number_to_english_phonetic_telugu(int(m.group(1)))}",
+        text,
+    )
+
+    # Part numbers (Part 1, పార్ట్ 1, పార్ట్ 2)
+    text = re.sub(
+        r"(?i)\b(?:Part|పార్ట్)\s*(\d+)\b",
+        lambda m: f"పార్ట్ {number_to_english_phonetic_telugu(int(m.group(1)))}",
+        text,
+    )
+
+    # Number ranking (No. 1, నెంబర్ 1, నంబర్ 1)
+    text = re.sub(
+        r"(?i)\b(?:No\.?|నంబర్|నెంబర్)\s*(\d+)\b",
+        lambda m: f"నెంబర్ {number_to_english_phonetic_telugu(int(m.group(1)))}",
+        text,
+    )
+
+    # Percentages (100%, 50%, 90%)
+    text = re.sub(
+        r"(\d+)\s*[%％]",
+        lambda m: f"{number_to_english_phonetic_telugu(int(m.group(1)))} పర్సెంట్",
+        text,
+    )
+
+    # Follower / view counts with M and K (10M, 1M, 500K, 100K)
+    text = re.sub(
+        r"\b(\d+)\s*[mM]\b(?=\s*(?:సబ్‌స్క్రైబర్స్|ఫాలోవర్స్|views|వ్యూస్|views|మెంబర్స్|members|ఆడియన్స్|$))?",
+        lambda m: f"{number_to_english_phonetic_telugu(int(m.group(1)))} మిలియన్",
+        text,
+    )
+    text = re.sub(
+        r"\b(\d+)\s*[kK]\b(?=\s*(?:సబ్‌స్క్రైబర్స్|ఫాలోవర్స్|views|వ్యూస్|views|మెంబర్స్|members|ఆడియన్స్|$))?",
+        lambda m: f"{number_to_english_phonetic_telugu(int(m.group(1)))} కే",
+        text,
+    )
+
+    # 24/7 reality streaming / updates
+    text = re.sub(r"\b24\s*/\s*7\b", "ట్వంటీ ఫోర్ సెవెన్", text)
+
+    return text
 
 
 def normalize_smartphones_and_models(text: str) -> str:
@@ -619,6 +848,13 @@ def normalize_processors_and_chips(text: str) -> str:
     # Chipset digits (e.g. Snapdragon 8s, 8 Gen)
     text = re.sub(r"(?i)\bస్నాప్‌డ్రాగన్\s*8\b", "స్నాప్‌డ్రాగన్ ఎయిట్", text)
     text = re.sub(r"(?i)\bSnapdragon\s*8\b", "స్నాప్‌డ్రాగన్ ఎయిట్", text)
+
+    # Cryptography standards: RSA-2048 -> ఆర్‌ఎస్‌ఏ టూ థౌసండ్ ఫార్టీ ఎయిట్ (avoid digit-by-digit reading)
+    def replace_rsa_bits(m):
+        num = int(m.group(1))
+        return f"ఆర్‌ఎస్‌ఏ {number_to_english_phonetic_telugu(num)}"
+
+    text = re.sub(r"(?i)\b(?:RSA|ఆర్‌ఎస్‌ఏ|ఆర్ఎస్ఏ)[\s\-]+(\d{3,4})\b", replace_rsa_bits, text)
 
     return text
 
@@ -856,6 +1092,9 @@ def normalize_telugu_tech_script(script_text: str) -> str:
     # 1. Decades, eras and helplines (80s -> ఎయిటీస్, 90s -> నైంటీస్, 1930 -> నైన్టీన్ థర్టీ)
     text = normalize_decades_and_eras(text)
 
+    # 1b. Reality TV shows, seasons, days, weeks, top-lists and social metrics
+    text = normalize_show_and_reality_numbers(text)
+
     # 2. Exact phrase replacements from BRAND_DICTIONARY (longest keys first)
     sorted_brands = sorted(BRAND_DICTIONARY.keys(), key=len, reverse=True)
     for brand in sorted_brands:
@@ -950,22 +1189,47 @@ def normalize_roast_and_reality_phonetics(text: str) -> str:
         (r"(?<![\u0C00-\u0C7F])ముకేష్(?![\u0C00-\u0C7F])", "ముకేశ్"),
         (r"(?<![\u0C00-\u0C7F])ముకేష్ గౌడ(?![\u0C00-\u0C7F])", "ముకేశ్ గౌడ"),
         (r"(?<![\u0C00-\u0C7F])సుధీర్ రెడ్డి(?![\u0C00-\u0C7F])", "సుధీర్ రెడ్డి"),
+        (r"(?<![\u0C00-\u0C7F])నాగార్గన\s*(గారు)?", "నాగార్జున\\1"),
+        (r"(?<![\u0C00-\u0C7F])నాగార్గన్(?![\u0C00-\u0C7F])", "నాగార్జున"),
         (r"(?<![\u0C00-\u0C7F])నాగార్జున్(?![\u0C00-\u0C7F])", "నాగార్జున"),
     ]
     for pat, rep in name_fixes:
         text = re.sub(pat, rep, text, flags=re.IGNORECASE)
 
-    # 2. Roast loanwords and reality TV terms (clean spoken Telugu phonetics)
+    # 2. Roast loanwords, reality TV terms, and conversational Telugu replacements (clean creator speech)
     reality_fixes = [
-        (r"మైండ్‌గేమ్స్?", "మైండ్ గేమ్స్"),
-        (r"ఓవరాక్షన్", "ఓవర్ యాక్షన్"),
-        (r"ఎలిమినేషన్స్?", "ఎలిమినేషన్"),
-        (r"నామినేషన్స్?", "నామినేషన్లు"),
-        (r"కెప్టెన్సీ", "కెప్టెన్సీ"),
-        (r"వైల్డ్‌కార్డ్", "వైల్డ్ కార్డ్"),
-        (r"సేఫ్‌గేమ్", "సేఫ్ గేమ్"),
-        (r"డేంజర్‌జోన్", "డేంజర్ జోన్"),
-        (r"డబుల్‌స్టాండర్డ్స్?", "డబుల్ స్టాండర్డ్స్"),
+        # Conversational / Natural Creator Phrasing (Replacing stiff/robotic textbook words)
+        (r"పరిశీలించినట్లయితే", "గమనిస్తే"),
+        (r"పరిశీలిస్తే", "చూస్తే"),
+        (r"నిరూపించబడింది", "బయటపడింది"),
+        (r"స్పష్టమవుతోంది", "క్లియర్ గా తెలుస్తోంది"),
+        (r"ఆగ్రహం\s*వ్యక్తం\s*చేశారు", "ఫైర్ అయ్యారు"),
+        (r"ఆగ్రహం\s*వ్యక్తం\s*చేశాడు", "ఫైర్ అయ్యాడు"),
+        (r"ఆగ్రహం\s*వ్యక్తం\s*చేసింది", "ఫైర్ అయింది"),
+        (r"ఆశ్చర్యానికి\s*గురిచేసింది", "మైండ్ బ్లాంక్ చేసింది"),
+        (r"తీవ్రమైన\s*చర్చ", "భారీ రచ్చ"),
+        (r"తీవ్రమైన\s*విమర్శలు", "భారీ ట్రోలింగ్"),
+        (r"సంభాషణ\s*సాగింది", "మాటల యుద్ధం నడిచింది"),
+        (r"వైఫల్యం\s*చెందారు", "అట్టర్ ఫ్లాప్ అయ్యారు"),
+        (r"విజయం\s*సాధించారు", "గెలిచేశారు"),
+        (r"సవాలు\s*విసిరారు", "ఛాలెంజ్ చేశారు"),
+        (r"వివరణ\s*ఇచ్చారు", "క్లారిటీ ఇచ్చారు"),
+        (r"సమర్థించారు", "సపోర్ట్ చేశారు"),
+        (r"తీవ్ర\s*అసహనం", "ఫుల్ ఫ్రస్ట్రేషన్"),
+        (r"అసంతృప్తి", "ఫ్రస్ట్రేషన్"),
+        (r"ప్రతిస్పందన", "రియాక్షన్"),
+        (r"నిష్క్రమించారు", "ఎలిమినేట్ అయ్యారు"),
+        (r"ప్రవేశించారు", "ఎంట్రీ ఇచ్చారు"),
+        (r"రహస్య\s*గది", "సీక్రెట్ రూమ్"),
+        (r"ప్రమాదకర\s*జోన్", "డేంజర్ జోన్"),
+        (r"నాయకత్వం", "కెప్టెన్సీ"),
+        (r"బహిష్కరణ", "ఎలిమినేషన్"),
+        (r"ఓటింగ్\s*సరళి", "ఓటింగ్ ట్రెండ్"),
+        (r"ఉత్కంఠభరితమైన?", "హై వోల్టేజ్"),
+        (r"ప్రేక్షకులు", "ఆడియన్స్"),
+        (r"విమర్శకులు", "ట్రోలర్స్"),
+        (r"హౌస్‌మేట్స్", "హౌస్ మేట్స్"),
+        (r"హౌస్‌మేట్", "హౌస్ మేట్"),
         (r"హాస్య\s*ప్రాగల్భ్యత", "కామెడీ రచ్చ"),
         (r"సగటు\s*రోజులోనే", "టాస్క్ మొదలవగానే"),
         (r"ఏ\s*పిచ్చి\s*రాత్రి", "నిన్న రాత్రి జరిగిన రచ్చ"),
@@ -980,6 +1244,15 @@ def normalize_roast_and_reality_phonetics(text: str) -> str:
         (r"మోడ్\s*క్లోజ్\s*అయిపోయింది", "ఫ్యూజులు ఎగిరిపోయాయి"),
         (r"తాడుతో\s*బైండ్", "తాడుతో కట్టేసి"),
         (r"బైండ్\s*చేశాడు", "కట్టేశాడు"),
+        (r"మైండ్‌గేమ్స్?", "మైండ్ గేమ్స్"),
+        (r"ఓవరాక్షన్", "ఓవర్ యాక్షన్"),
+        (r"ఎలిమినేషన్స్?", "ఎలిమినేషన్"),
+        (r"నామినేషన్స్?", "నామినేషన్లు"),
+        (r"కెప్టెన్సీ", "కెప్టెన్సీ"),
+        (r"వైల్డ్‌కార్డ్", "వైల్డ్ కార్డ్"),
+        (r"సేఫ్‌గేమ్", "సేఫ్ గేమ్"),
+        (r"డేంజర్‌జోన్", "డేంజర్ జోన్"),
+        (r"డబుల్‌స్టాండర్డ్స్?", "డబుల్ స్టాండర్డ్స్"),
     ]
     for pat, rep in reality_fixes:
         text = re.sub(pat, rep, text, flags=re.IGNORECASE)
