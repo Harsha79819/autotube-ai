@@ -803,6 +803,11 @@ def synthesize_with_gemini_tts(speech_text: str, output_wav: str, voice_name: st
             url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key={k}"
             resp = requests.post(url, json=payload, timeout=timeout_sec)
             if resp.status_code != 200:
+                body_preview = (resp.text or "")[:200]
+                print(f"⚠️ [Gemini TTS] HTTP {resp.status_code}: {body_preview}")
+                if resp.status_code == 429 or "quota" in body_preview.lower() or "resource_exhausted" in body_preview.lower():
+                    print("Gemini TTS quota -> Edge fallback")
+                    return False
                 continue
             d = resp.json()
             part = d["candidates"][0]["content"]["parts"][0]["inlineData"]
@@ -815,9 +820,50 @@ def synthesize_with_gemini_tts(speech_text: str, output_wav: str, voice_name: st
                 wf.setframerate(24000)
                 wf.writeframes(raw)
             return Path(output_wav).exists() and Path(output_wav).stat().st_size > 2000
-        except Exception:
+        except Exception as e:
+            print(f"⚠️ [Gemini TTS] Error: {e}")
+            if "429" in str(e) or "quota" in str(e).lower() or "resource_exhausted" in str(e).lower():
+                print("Gemini TTS quota -> Edge fallback")
+                return False
             continue
     return False
+
+
+def align_gemini_tts_word_timestamps(audio_path: str, language: str = "te") -> list:
+    """Forced-align Gemini TTS audio with Whisper to produce exact word-level timestamps."""
+    t0 = time.time()
+    try:
+        import whisper
+
+        model_name = os.getenv("WHISPER_ALIGN_MODEL", "base")
+        try:
+            model = whisper.load_model(model_name)
+        except Exception:
+            model = whisper.load_model("small")
+        result = model.transcribe(
+            str(audio_path),
+            word_timestamps=True,
+            language=language,
+            fp16=False,
+        )
+        aligned = []
+        for seg in result.get("segments") or []:
+            for w in seg.get("words") or []:
+                txt = str(w.get("word") or w.get("text") or "").strip()
+                if not txt:
+                    continue
+                norm = re.sub(r"[^\w\u0C00-\u0C7F]+", "", txt).lower() or txt.lower()
+                aligned.append({
+                    "text": txt,
+                    "normalized": norm,
+                    "start": round(float(w.get("start", 0.0)), 3),
+                    "end": round(float(w.get("end", 0.0)), 3),
+                })
+        print(f"⏱️ [Gemini TTS Align] Aligned {len(aligned)} words via Whisper ({model_name}) in {time.time() - t0:.2f}s")
+        return aligned
+    except Exception as align_err:
+        print(f"⚠️ [Gemini TTS Align] Forced alignment skipped in {time.time() - t0:.2f}s ({align_err}); using fallback_script_word_timestamps.")
+        return []
 
 
 async def create_voice(
@@ -1373,6 +1419,7 @@ async def create_voice(
             ):
                 used_mode = "Gemini TTS (Kore)"
                 print(f"✅ [Gemini TTS] Synthesized natural Telugu voice -> {output_wav}")
+                captured_words = align_gemini_tts_word_timestamps(output_wav, language="te")
 
             if not used_mode and ("te-" in str(edge_voice_id).lower() or re.search(r"[\u0C00-\u0C7F]", speech_text)):
                 try:
